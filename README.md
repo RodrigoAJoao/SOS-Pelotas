@@ -156,7 +156,7 @@ Precisa do [Android SDK](https://developer.android.com/studio) (variável `ANDRO
 npm run apk
 ```
 
-Funciona no Linux e no Windows. O APK de teste sai em `sos-pelotas/apk/android/app/build/outputs/apk/debug/app-debug.apk` e conversa com `https://sos.pelotas.workers.dev`. Publique o servidor antes (`npm run deploy`) para os dois estarem na mesma versão. No iPhone, o caminho é o PWA: abrir o site no Safari e "Adicionar à Tela de Início".
+Funciona no Linux e no Windows. O APK sai em **`sos-pelotas/apk/SOS-Pelotas.apk`** (é esse arquivo que vai para os celulares) e conversa com `https://sos.pelotas.workers.dev`. Publique o servidor antes (`npm run deploy`) para os dois estarem na mesma versão. No iPhone, o caminho é o PWA: abrir o site no Safari e "Adicionar à Tela de Início".
 
 ---
 

@@ -33,7 +33,7 @@ npm start                # com IA: lê ../secret.env (OPENROUTER_API_KEY, AI_MOD
 | `npm test` | Testes do servidor, do Worker e dos módulos do app |
 | `npm run paginas` | Gera `public/index.html`, `morador.html` e `gestor.html` a partir do protótipo |
 | `npm run deploy` | Gera as páginas e publica os dois Workers na Cloudflare (precisa de `npm install` e `npx wrangler login` em `cloudflare/`) |
-| `npm run apk` | Gera as páginas e o APK de teste apontando para `https://sos.pelotas.workers.dev` (precisa de `npm install` em `apk/` e do Android SDK) |
+| `npm run apk` | Gera as páginas e o APK `apk/SOS-Pelotas.apk`, apontando para `https://sos.pelotas.workers.dev` (precisa de `npm install` em `apk/` e do Android SDK) |
 
 ## Pastas
 
