@@ -11,7 +11,6 @@ import { URL_IA } from '../ia.js';
 const fixture = (nome) => new URL(`../../data/fixtures/${nome}`, import.meta.url);
 const lerFixture = (nome) => JSON.parse(readFileSync(fixture(nome), 'utf8'));
 const AGORA = Date.parse('2026-12-13T02:00:00Z'); // 12/12/2026 23:00 em Pelotas
-const PIN = '482915';
 const CHAVE_FALSA = 'sk-teste-0123456789abcdef0123456789abcdef';
 
 let dir, app, porta, respostaIA, chamadasIA, linhasDeLog;
@@ -36,7 +35,6 @@ function pedir(metodo, caminho, { corpo, cabecalhos = {}, bruto } = {}) {
     req.end();
   });
 }
-const comPin = { 'x-gestor-pin': PIN };
 
 before(async () => {
   dir = mkdtempSync(path.join(os.tmpdir(), 'elo-servidor-'));
@@ -65,7 +63,7 @@ before(async () => {
   };
   linhasDeLog = [];
   const registrar = (t) => linhasDeLog.push(String(t));
-  const env = { GESTOR_PIN: PIN, OPENROUTER_API_KEY: CHAVE_FALSA, AI_MODEL: 'modelo-de-teste' };
+  const env = { OPENROUTER_API_KEY: CHAVE_FALSA, AI_MODEL: 'modelo-de-teste' };
   const fontes = criarFontes({ arquivoCache: path.join(data, 'cache-fontes.json'), env, fetchImpl, registrar, agora: () => AGORA });
   await fontes.lerAgora('furg');
   await fontes.lerAgora('inmet');
@@ -146,58 +144,25 @@ test('API: saúde, estado inicial e ao-vivo no formato do contrato', async () =>
   assert.equal(v.json.inmet.avisos.length, 4);
 });
 
-test('API: PIN errado ou ausente => 401 em todas as rotas de escrita, e nada é gravado', async () => {
-  const rotas = [
-    ['PUT', '/api/alertas', [{ id: 1 }]],
-    ['PUT', '/api/abrigos', [{ id: 1 }]],
-    ['POST', '/api/nivel', { valor_m: 2, tipo: 'observado', referencia: 'r', por: 'x' }],
-    ['DELETE', '/api/nivel', undefined],
-    ['POST', '/api/resumo', {}],
-    ['POST', '/api/resumo/aprovar', { id: 'x', aprovado_por: 'y' }],
-  ];
-  for (const [metodo, caminho, corpo] of rotas) {
-    const semPin = await pedir(metodo, caminho, { corpo });
-    assert.equal(semPin.status, 401, `${metodo} ${caminho} sem PIN`);
-    assert.equal(typeof semPin.json.erro, 'string');
-  }
-  const errado = await pedir('PUT', '/api/alertas', { corpo: [{ id: 1 }], cabecalhos: { 'x-gestor-pin': '000000' } });
-  assert.equal(errado.status, 401);
-  const conferir = await pedir('POST', '/api/pin/conferir', { cabecalhos: { 'x-gestor-pin': '111111' } });
-  assert.equal(conferir.status, 401);
-  assert.equal(conferir.json.ok, false);
-  assert.deepEqual((await pedir('GET', '/api/estado')).json.alertas, []);
-  assert.equal(chamadasIA.length, 0);
-  // muitas tentativas erradas => 429, até para o PIN certo
-  let ultimo;
-  for (let i = 0; i < 10; i++) ultimo = await pedir('POST', '/api/pin/conferir', { cabecalhos: { 'x-gestor-pin': 'errado' } });
-  assert.equal(ultimo.status, 429);
-  assert.ok(Number(ultimo.cabecalhos['retry-after']) > 0);
-  assert.equal((await pedir('POST', '/api/pin/conferir', { cabecalhos: comPin })).status, 429);
-});
+test('API: grava listas e nível sem senha; valida entradas', async () => {
 
-test('API: com o PIN certo grava listas e nível; valida entradas', async (t) => {
-  // o teste anterior esgotou as tentativas deste IP: libera a janela de 1 minuto
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 61_000 });
-  assert.deepEqual((await pedir('POST', '/api/pin/conferir', { cabecalhos: comPin })).json, { ok: true });
-  assert.deepEqual((await pedir('POST', '/api/pin/conferir', { corpo: { pin: PIN } })).json, { ok: true });
-
-  const a = await pedir('PUT', '/api/alertas', { corpo: [{ id: 'a1', titulo: 'Teste' }], cabecalhos: comPin });
+  const a = await pedir('PUT', '/api/alertas', { corpo: [{ id: 'a1', titulo: 'Teste' }] });
   assert.equal(a.status, 200);
   assert.equal(a.json.total, 1);
-  const b = await pedir('PUT', '/api/abrigos', { corpo: [{ id: 'h1', beds: 120, used: 85 }, { id: 'h2', beds: 40, used: 10 }], cabecalhos: comPin });
+  const b = await pedir('PUT', '/api/abrigos', { corpo: [{ id: 'h1', beds: 120, used: 85 }, { id: 'h2', beds: 40, used: 10 }] });
   assert.equal(b.status, 200);
 
-  assert.equal((await pedir('PUT', '/api/alertas', { corpo: { nao: 'lista' }, cabecalhos: comPin })).status, 400);
-  assert.equal((await pedir('PUT', '/api/alertas', { corpo: Array.from({ length: 501 }, () => 1), cabecalhos: comPin })).status, 400);
-  assert.equal((await pedir('PUT', '/api/alertas', { bruto: '{quebrado', cabecalhos: comPin })).status, 400);
-  const grande = await pedir('PUT', '/api/alertas', { bruto: JSON.stringify(['x'.repeat(1024 * 1024 + 10)]), cabecalhos: comPin });
+  assert.equal((await pedir('PUT', '/api/alertas', { corpo: { nao: 'lista' } })).status, 400);
+  assert.equal((await pedir('PUT', '/api/alertas', { corpo: Array.from({ length: 501 }, () => 1) })).status, 400);
+  assert.equal((await pedir('PUT', '/api/alertas', { bruto: '{quebrado' })).status, 400);
+  const grande = await pedir('PUT', '/api/alertas', { bruto: JSON.stringify(['x'.repeat(1024 * 1024 + 10)]) });
   assert.equal(grande.status, 413);
 
   for (const ruim of [{ valor_m: 6.1, tipo: 'observado', por: 'x' }, { valor_m: -1, tipo: 'observado', por: 'x' }, { valor_m: '2', tipo: 'observado', por: 'x' },
     { valor_m: 2, tipo: 'chute', por: 'x' }, { valor_m: 2, tipo: 'previsto' }]) {
-    assert.equal((await pedir('POST', '/api/nivel', { corpo: ruim, cabecalhos: comPin })).status, 400, JSON.stringify(ruim));
+    assert.equal((await pedir('POST', '/api/nivel', { corpo: ruim })).status, 400, JSON.stringify(ruim));
   }
-  const n = await pedir('POST', '/api/nivel', { corpo: { valor_m: 2.5, tipo: 'previsto', referencia: 'boletim', por: 'Coordenação' }, cabecalhos: comPin });
+  const n = await pedir('POST', '/api/nivel', { corpo: { valor_m: 2.5, tipo: 'previsto', referencia: 'boletim', por: 'Coordenação' } });
   assert.equal(n.status, 200);
 
   const e = (await pedir('GET', '/api/estado')).json;
@@ -222,7 +187,7 @@ test('API: resumo com IA (falsa), com cenário de exemplo, e aprovação', async
       + 'No cenário de exemplo, 790 domicílios ficam fora do dique. Há 2 abrigos cadastrados.',
     sugestoes: ['Confirmar a leitura com a FURG.', 'Checar os 2 abrigos.'],
   });
-  const r = await pedir('POST', '/api/resumo', { corpo: { nivel_m: 2.5 }, cabecalhos: comPin });
+  const r = await pedir('POST', '/api/resumo', { corpo: { nivel_m: 2.5 } });
   assert.equal(r.status, 200);
   assert.deepEqual(Object.keys(r.json).slice(0, 10), ['id', 'fatos', 'texto', 'sugestoes', 'conferencia', 'origem', 'tentativas', 'modelo', 'gerado_em', 'aviso']);
   assert.equal(r.json.origem, 'ia');
@@ -241,9 +206,9 @@ test('API: resumo com IA (falsa), com cenário de exemplo, e aprovação', async
   assert.equal(chamadasIA.at(-1).headers.Authorization, `Bearer ${CHAVE_FALSA}`);
   assert.ok(!r.texto.includes(CHAVE_FALSA));
 
-  assert.equal((await pedir('POST', '/api/resumo/aprovar', { corpo: { id: r.json.id }, cabecalhos: comPin })).status, 400);
-  assert.equal((await pedir('POST', '/api/resumo/aprovar', { corpo: { id: 'nao-existe', aprovado_por: 'Ana' }, cabecalhos: comPin })).status, 404);
-  const ap = await pedir('POST', '/api/resumo/aprovar', { corpo: { id: r.json.id, aprovado_por: 'Ana' }, cabecalhos: comPin });
+  assert.equal((await pedir('POST', '/api/resumo/aprovar', { corpo: { id: r.json.id } })).status, 400);
+  assert.equal((await pedir('POST', '/api/resumo/aprovar', { corpo: { id: 'nao-existe', aprovado_por: 'Ana' } })).status, 404);
+  const ap = await pedir('POST', '/api/resumo/aprovar', { corpo: { id: r.json.id, aprovado_por: 'Ana' } });
   assert.equal(ap.status, 200);
   const e = (await pedir('GET', '/api/estado')).json;
   assert.equal(ap.json.aprovado_em, e.resumo_aprovado.aprovado_em);
@@ -251,13 +216,13 @@ test('API: resumo com IA (falsa), com cenário de exemplo, e aprovação', async
   assert.equal(e.resumo_aprovado.texto, r.json.texto);
   assert.equal(e.resumo_aprovado.aprovado_por, 'Ana');
   // o mesmo id não aprova duas vezes
-  assert.equal((await pedir('POST', '/api/resumo/aprovar', { corpo: { id: r.json.id, aprovado_por: 'Ana' }, cabecalhos: comPin })).status, 404);
+  assert.equal((await pedir('POST', '/api/resumo/aprovar', { corpo: { id: r.json.id, aprovado_por: 'Ana' } })).status, 404);
 });
 
 test('API: IA inventa número duas vezes => texto-modelo conferido; nivel_m inválido => 400', async () => {
   const antes = chamadasIA.length;
   respostaIA = () => JSON.stringify({ texto: 'Há 9.999 domicílios em risco e o centro está seguro.', sugestoes: [] });
-  const r = await pedir('POST', '/api/resumo', { corpo: {}, cabecalhos: comPin });
+  const r = await pedir('POST', '/api/resumo', { corpo: {} });
   assert.equal(r.status, 200);
   assert.equal(r.json.origem, 'modelo');
   assert.equal(r.json.tentativas, 2);
@@ -265,17 +230,20 @@ test('API: IA inventa número duas vezes => texto-modelo conferido; nivel_m inv�
   assert.deepEqual(r.json.conferencia, { ok: true, numeros_fora: [], palavras_proibidas: [] });
   assert.ok(!r.json.texto.includes('9.999'));
   assert.ok(!r.json.fatos.some((f) => f.chave.startsWith('cenario_')));
-  assert.equal((await pedir('POST', '/api/resumo', { corpo: { nivel_m: 7 }, cabecalhos: comPin })).status, 400);
-  assert.equal((await pedir('POST', '/api/resumo', { corpo: { nivel_m: 'alto' }, cabecalhos: comPin })).status, 400);
+  assert.equal((await pedir('POST', '/api/resumo', { corpo: { nivel_m: 7 } })).status, 400);
+  assert.equal((await pedir('POST', '/api/resumo', { corpo: { nivel_m: 'alto' } })).status, 400);
 });
 
-test('segredos: a chave e o PIN não aparecem em resposta nem em log', async () => {
+test('segredos: a chave não aparece em resposta nem em log', async () => {
   const respostas = [];
   for (const c of ['/api/saude', '/api/estado', '/api/ao-vivo', '/api/nada', '/']) respostas.push((await pedir('GET', c)).texto);
-  respostas.push((await pedir('POST', '/api/resumo', { corpo: {}, cabecalhos: comPin })).texto);
+  respostas.push((await pedir('POST', '/api/resumo', { corpo: {} })).texto);
   const tudo = respostas.join('\n') + '\n' + linhasDeLog.join('\n') + '\n' + readFileSync(path.join(dir, 'data', 'estado.json'), 'utf8');
   assert.ok(linhasDeLog.length > 5);
   assert.ok(!tudo.includes(CHAVE_FALSA));
   assert.ok(!tudo.includes(CHAVE_FALSA.slice(0, 16)));
-  assert.ok(!tudo.includes(PIN));
+});
+
+test('API: a rota antiga de conferência de senha não existe mais', async () => {
+  assert.equal((await pedir('POST', '/api/pin/conferir', { corpo: {} })).status, 404);
 });

@@ -12,7 +12,7 @@ npm start
 ```
 
 - Abre em `http://127.0.0.1:8787`. Link direto do morador: `http://127.0.0.1:8787/?p=cidadao-app`.
-- O PIN do gestor aparece no console ao iniciar. Para fixar um: variável `GESTOR_PIN`.
+- O painel do gestor não tem senha: use o servidor só no próprio computador (127.0.0.1) ou numa rede de confiança.
 - A chave da IA vem de `../secret.env` (`OPENROUTER_API_KEY`, `AI_MODEL`). Sem chave, `npm run start:sem-ia`: o resumo sai de um texto-modelo.
 - `HOST` e `PORT` mudam o endereço. `DCRS_ATIVO=1` liga a leitura da rede da Defesa Civil RS (só com autorização deles).
 - Testes do servidor: `npm test`.
@@ -43,14 +43,11 @@ python -I gerar_tabelas.py
 
 Lê o material de apoio do evento (pasta `HackaPel 2026 - Material de Apoio` na raiz, ou `--kit <pasta>`). Leva cerca de 30 segundos e usa só a biblioteca padrão do Python.
 
-Depois, a camada "Alagou em 2024" do mapa (células de cerca de 44 m com endereços da lista oficial de alagados, só dentro dos bairros):
+Postos de combustível, igrejas e mercados da aba Abrigo vêm do OpenStreetMap (© colaboradores do OpenStreetMap, licença ODbL), em `dados/locais_osm.json`. Para atualizar, rode a consulta Overpass descrita no topo de `dados/gerar_locais_osm.mjs`, salve a resposta e rode `node dados/gerar_locais_osm.mjs <resposta.json>` em `elo/`; depois gere as páginas de novo. São locais de referência, sem confirmação de que acolhem pessoas.
 
-```
-python -I gerar_mapa_alagamento.py
-cd .. && node desmembrar-elo.mjs ../Elo-Seguranca.html public
-```
+Os chamados de ajuda das abas Mapa e Info do gestor são fictícios, gerados por `node dados/gerar_chamados_exemplo.mjs` (rodar em `elo/`) em `public/dados/exemplo/chamados.json`. O formato (protocolo, bairro, tipo, prioridade, status, pessoas) é uma proposta para a integração com a triagem por WhatsApp; para usar dados reais, troque a origem em `public/js/chamados.js`.
 
-Ela substitui os 28 polígonos desenhados à mão do KMZ de complementação, que avançavam sobre a Laguna e o Canal São Gonçalo.
+A camada "Histórico de alagamento" do mapa está vazia de propósito: os dados dela serão definidos depois. Para preenchê-la, troque o `[]` de `geo.flood` no `desmembrar-elo.mjs` pela lista de caminhos SVG na projeção do mapa (`x=(lon+52.477)*4340`, `y=(-31.635-lat)*5100`). O script `dados/gerar_mapa_alagamento.py` gera uma opção a partir dos endereços alagados em 2024, mas não está ligado.
 
 ## Regras do produto
 

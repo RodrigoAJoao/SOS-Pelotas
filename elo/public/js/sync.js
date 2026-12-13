@@ -9,7 +9,6 @@
   const bridge = parent.eloBridge
   const KEYS = { alertas: 'seg-pelotas-boletins-6', abrigos: 'seg-abrigos-v1' }
   const CACHE = { estado: 'elo-estado-v1', aoVivo: 'elo-aovivo-v1' }
-  const PIN_KEY = 'elo-gestor-pin'
   const T_ESTADO = 20000, T_AOVIVO = 60000, T_ENVIO = 2500
 
   // Mesma regra do app: armazenamento local se existir, senão a ponte do lançador.
@@ -19,11 +18,9 @@
 
   const S = {
     estado: parse(read(CACHE.estado)), aoVivo: parse(read(CACHE.aoVivo)),
-    online: false, tentou: false, sincronizadoEm: null, erro: null, pinRecusado: false
+    online: false, tentou: false, sincronizadoEm: null, erro: null
   }
   if (S.estado && S.estado._lido_em) S.sincronizadoEm = S.estado._lido_em
-  let pin = ''
-  try { pin = sessionStorage.getItem(PIN_KEY) || '' } catch { }
   const listeners = []
   const enviado = { alertas: null, abrigos: null } // último texto que o servidor e este navegador têm em comum
   let enviando = false, ultimoEnvio = 0
@@ -32,7 +29,6 @@
   async function call(method, path, body, ms) {
     const headers = {}
     if (body !== undefined) headers['content-type'] = 'application/json'
-    if (pin && method !== 'GET') headers['x-gestor-pin'] = pin
     const r = await fetch(url(path), {
       method, headers, cache: 'no-store',
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -46,25 +42,7 @@
     return j
   }
 
-  function pedirPin() {
-    const v = window.prompt('PIN do gestor (aparece no console do servidor):', '')
-    if (v === null || !v.trim()) { S.pinRecusado = true; pintar(); return false }
-    pin = v.trim(); S.pinRecusado = false
-    try { sessionStorage.setItem(PIN_KEY, pin) } catch { }
-    pintar(); enviar()
-    return true
-  }
-  // Envio com PIN: pede o PIN se faltar ou se o servidor recusar, e tenta mais uma vez.
-  async function send(method, path, body) {
-    if (!pin && !pedirPin()) { const e = new Error('PIN do gestor não informado'); e.status = 401; throw e }
-    try { return await call(method, path, body) }
-    catch (e) {
-      if (e.status !== 401) throw e
-      pin = ''; try { sessionStorage.removeItem(PIN_KEY) } catch { }
-      if (!pedirPin()) throw e
-      return call(method, path, body)
-    }
-  }
+  const send = (method, path, body) => call(method, path, body)
 
   function aplicar(e) {
     let mudou = false
@@ -108,7 +86,7 @@
     } catch { }
   }
   async function enviar() {
-    if (!isManager || enviando || !S.online || !pin) return
+    if (!isManager || enviando || !S.online) return
     enviando = true
     try {
       for (const k of ['alertas', 'abrigos']) {
@@ -117,10 +95,7 @@
         const lista = parse(local, [])
         if (!Array.isArray(lista)) continue
         try { await call('PUT', '/api/' + k, lista); enviado[k] = local; ultimoEnvio = Date.now(); S.erro = null }
-        catch (e) {
-          if (e.status === 401) { pin = ''; try { sessionStorage.removeItem(PIN_KEY) } catch { } }
-          S.erro = String(e.message || e); break
-        }
+        catch (e) { S.erro = String(e.message || e); break }
       }
     } finally { enviando = false; pintar() }
   }
@@ -140,23 +115,20 @@
     document.head.appendChild(st)
     faixa = document.createElement('div'); faixa.id = 'eloSync'; faixa.setAttribute('role', 'status')
     main.insertBefore(faixa, main.firstChild)
-    faixa.addEventListener('click', ev => { if (ev.target.closest('button')) pedirPin() })
   }
   function pintar() {
     if (!faixa) return
-    let txt = '', alerta = false, botao = false
+    let txt = '', alerta = false
     if (!S.tentou) txt = 'Conectando ao servidor…'
     else if (S.online) {
       txt = 'Atualizado ' + quando(S.sincronizadoEm)
-      if (isManager && !pin) { txt = 'Alterações ficam só neste navegador até informar o PIN.'; alerta = true; botao = true }
-      else if (pendente()) txt += ' · enviando alterações…'
+      if (pendente()) txt += ' · enviando alterações…'
     } else {
       alerta = true
       txt = S.sincronizadoEm ? 'Sem conexão. Mostrando os dados guardados ' + quando(S.sincronizadoEm) + '.' : 'Sem conexão com o servidor. Mostrando só o que está neste aparelho.'
     }
     faixa.className = alerta ? 'alerta' : ''
     faixa.textContent = txt
-    if (botao) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Informar PIN'; faixa.appendChild(b) }
   }
   function avisar() {
     pintar()
@@ -170,9 +142,7 @@
     aoVivo: () => S.aoVivo,
     status: () => ({ online: S.online, sincronizadoEm: S.sincronizadoEm, erro: S.erro }),
     onChange: f => { listeners.push(f) },
-    sincronizar: async () => { await puxar(); if (isManager) await puxarAoVivo() },
-    temPin: () => !!pin,
-    pedirPin
+    sincronizar: async () => { await puxar(); if (isManager) await puxarAoVivo() }
   }
 
   montarFaixa(); pintar()
