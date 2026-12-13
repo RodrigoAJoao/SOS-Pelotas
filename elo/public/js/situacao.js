@@ -82,7 +82,7 @@
     try { return Promise.resolve(a.send('POST', caminho, corpo)) } catch (e) { return Promise.reject(e) }
   }
   function msgErro(e, oQue) {
-    // Quando o servidor do Elo recusa, ele manda um texto próprio; sem texto, o erro veio de outro lugar.
+    // Quando o servidor do SOS Pelotas recusa, ele manda um texto próprio; sem texto, o erro veio de outro lugar.
     const dito = e && e.message && !/^Erro \d+$/.test(e.message) ? String(e.message).replace(/[.\s]+$/, '') : ''
     let m
     if (e && e.semServidor) m = 'Sem servidor nesta página.'
