@@ -8,7 +8,7 @@ do slide da demo (no centro da tela).
 .\espelhar.ps1 -TamanhoPct 96               # um pouco menor que a tela da moldura
 .\espelhar.ps1 -DeslocaX 4 -DeslocaY -6     # ajuste fino, em pixels
 .\espelhar.ps1 -ComBorda                    # janela com borda, para conferir a posição
-.\espelhar.ps1 -X 760 -Y 80 -Altura 920     # posição fixa, em pixels
+.\espelhar.ps1 -X 745 -Y 75 -Altura 930     # posição fixa, em pixels (a moldura em 1920 x 1080)
 .\espelhar.ps1 -NaDireita                   # sem a moldura: no lado direito da tela
 #>
 param(
@@ -29,7 +29,7 @@ param(
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
 
-function Start-Espelho([string]$Scrcpy, [string]$Adb, [string[]]$Argumentos, $Geo) {
+function Start-Espelho([string]$Scrcpy, [string]$Adb, [string[]]$Argumentos) {
     # O scrcpy é programa de console. Rodando por um cmd escondido, aparece só a janela do celular,
     # e o que ele escreve vai para um arquivo de log, lido se der erro.
     $partes = @('"' + $Scrcpy + '"') + @($Argumentos | ForEach-Object { '"' + $_ + '"' })
@@ -43,16 +43,10 @@ function Start-Espelho([string]$Scrcpy, [string]$Adb, [string[]]$Argumentos, $Ge
     $psi.WorkingDirectory = Split-Path $Scrcpy
     $p = [System.Diagnostics.Process]::Start($psi)
 
-    # Se o scrcpy fechar nos primeiros segundos, algo deu errado. Enquanto espera, põe a janela
-    # no lugar assim que ela aparece ($Geo vem vazio quando a janela tem borda).
+    # Se o scrcpy fechar nos primeiros segundos, algo deu errado.
     for ($i = 0; $i -lt 12; $i++) {
         Start-Sleep -Milliseconds 500
         if ($p.HasExited) { break }
-        if ($Geo) {
-            $aberto = Get-Process -Name 'scrcpy' -ErrorAction SilentlyContinue |
-                Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1
-            if ($aberto) { [void](Move-Janela $aberto.MainWindowHandle $Geo) }
-        }
     }
     if ($p.HasExited) {
         $log = ''
@@ -99,8 +93,7 @@ try {
     if (-not $Oculto) {
         Write-Host "Celular $serial | janela em x=$($geo.X) y=$($geo.Y), $($geo.Largura)x$($geo.Altura) px"
     }
-    $ajuste = if ($ComBorda) { $null } else { $geo }
-    Start-Espelho $scrcpy $adb $argumentos $ajuste
+    Start-Espelho $scrcpy $adb $argumentos
     if (-not $Oculto) { Write-Host 'Espelho aberto. Para fechar: fechar-espelho.bat ou Ctrl+Alt+F.' }
     exit 0
 }

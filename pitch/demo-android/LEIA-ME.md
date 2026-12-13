@@ -37,7 +37,7 @@ Se mover esta pasta de lugar, rode `instalar.bat` de novo, porque os atalhos apo
 ## 3. Ensaiar no projetor do evento
 
 1. **Win+P > Duplicar.** O espelho abre no monitor principal; em "Estender", ele não aparece no telão.
-2. Abra o PowerPoint no slide 6, o da moldura de celular, em tela cheia (Shift+F5 começa no slide atual) e aperte **Ctrl+Alt+E**. O celular aparece dentro da moldura em 2 ou 3 segundos. A janela pode abrir fora do lugar e ir para a moldura logo em seguida: é o ajuste automático da posição.
+2. Abra o PowerPoint no slide 6, o da moldura de celular, em tela cheia (Shift+F5 começa no slide atual) e aperte **Ctrl+Alt+E**. O celular aparece dentro da moldura em 2 ou 3 segundos.
 3. O celular inteiro é encaixado na tela da moldura. Se o celular da demo for mais largo ou mais estreito que ela, sobra uma faixa escura dos lados ou em cima e embaixo, da cor da moldura.
 4. Se a posição não ficar boa, ajuste e teste de novo:
 
@@ -46,7 +46,7 @@ Se mover esta pasta de lugar, rode `instalar.bat` de novo, porque os atalhos apo
    abrir-espelho.bat -TamanhoPct 96              (um pouco menor que a tela da moldura)
    abrir-espelho.bat -DeslocaX 4 -DeslocaY -6    (ajuste fino em pixels: para a direita e para cima)
    abrir-espelho.bat -ComBorda                   (janela com borda, para ver onde ela está)
-   abrir-espelho.bat -X 760 -Y 80 -Altura 920    (posição fixa, em pixels)
+   abrir-espelho.bat -X 745 -Y 75 -Altura 930    (posição fixa, em pixels: a moldura numa tela de 1920 x 1080)
    ```
 
    Achando o ajuste certo, troque os valores padrão no topo de `espelhar.ps1` (`$TamanhoPct = 100`, `$DeslocaX = 0`, `$DeslocaY = 0`) para o atalho usar os mesmos.
@@ -102,7 +102,7 @@ Limites do plano B:
 | "O celular ainda não autorizou este computador" | Desbloqueie e toque em Permitir. Se a pergunta não aparecer: Opções do desenvolvedor > Revogar autorizações de depuração USB, e ligue o cabo de novo |
 | Erro com `INJECT_EVENTS` (Xiaomi) | Passo 3 da preparação do celular |
 | O espelho ficou atrás do PowerPoint | Ctrl+Alt+F e Ctrl+Alt+E de novo, com a apresentação já em tela cheia |
-| O celular fica fora da moldura | Confira Win+P > Duplicar e se o slide 6 está em tela cheia. O script põe a janela no lugar logo depois de abrir, também com o Windows em escala de 125% ou 150%. Se ainda ficar fora, ajuste com `-DeslocaX`, `-DeslocaY` e `-TamanhoPct`, ou fixe com `-X`, `-Y` e `-Altura` |
+| O celular fica fora da moldura | Confira Win+P > Duplicar e se o slide 6 está em tela cheia. O script mede a tela em pixels reais, então a escala do Windows (125% ou 150%) não muda a posição. Se ainda ficar fora, ajuste com `-DeslocaX`, `-DeslocaY` e `-TamanhoPct`, ou fixe com `-X`, `-Y` e `-Altura` |
 | O atalho não responde | Rode `instalar.bat` de novo (a pasta pode ter mudado) ou use `abrir-espelho.bat` |
 | O passador de slides mexe no celular | O foco ficou no espelho: clique uma vez no slide |
 | O espelho fecha logo depois de abrir | A mensagem mostra o fim do log. Log completo: `%TEMP%\sos-pelotas-espelho.log` |

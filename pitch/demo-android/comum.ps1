@@ -142,8 +142,27 @@ function Get-TelaCelular([string]$Adb, [string]$Serial) {
 # 1920 x 1080. Os mesmos números estão em pitch/build_deck.py (QUADRO). Ao mudar aqui, mude lá.
 $script:QuadroSlide = @{ X = 745; Y = 75; Largura = 430; Altura = 930 }
 
-# Monitor principal. Com o projetor em "Duplicar" (Win+P), é o que aparece no telão.
+# Monitor principal, em pixels reais. Com o projetor em "Duplicar" (Win+P), é o que aparece no telão.
+# O scrcpy posiciona a janela em pixels reais. Com a escala do Windows em 125% ou 150%, a medida
+# comum da tela vem reduzida (1920 x 1080 vira 1536 x 864), então a medida real é pedida ao Windows.
 function Get-Monitor {
+    try {
+        Add-Type -Namespace SosPelotas -Name Tela -MemberDefinition @'
+[DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr hWnd);
+[DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr hWnd, IntPtr hDC);
+[DllImport("gdi32.dll")] public static extern int GetDeviceCaps(IntPtr hdc, int nIndex);
+'@
+        $dc = [SosPelotas.Tela]::GetDC([IntPtr]::Zero)
+        try {
+            $w = [SosPelotas.Tela]::GetDeviceCaps($dc, 118)   # DESKTOPHORZRES: largura real
+            $h = [SosPelotas.Tela]::GetDeviceCaps($dc, 117)   # DESKTOPVERTRES: altura real
+        } finally {
+            [void][SosPelotas.Tela]::ReleaseDC([IntPtr]::Zero, $dc)
+        }
+        if ($w -gt 0 -and $h -gt 0) {
+            return [pscustomobject]@{ X = 0; Y = 0; Largura = $w; Altura = $h }
+        }
+    } catch { }
     try {
         Add-Type -AssemblyName System.Windows.Forms
         $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -188,22 +207,6 @@ function Get-Geometria($Monitor, $Tela, [int]$TamanhoPct = 100, [int]$DeslocaX =
     return [pscustomobject]@{
         X = [int][math]::Round($px); Y = [int][math]::Round($py)
         Largura = [int][math]::Round($w); Altura = [int][math]::Round($h)
-    }
-}
-
-# Põe a janela do espelho na posição calculada, por cima de tudo. O scrcpy já recebe a posição
-# ao abrir; isto garante o lugar quando ele lê os números em outra escala (Windows em 125% ou
-# 150%), porque quem mede a tela e quem move a janela é o mesmo programa.
-function Move-Janela([IntPtr]$Janela, $Geo) {
-    try {
-        if (-not $script:WinOk) {
-            Add-Type -Namespace SosPelotas -Name Win -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);'
-            $script:WinOk = $true
-        }
-        # -1: por cima de tudo. 0x0010: sem mudar o foco. 0x0040: mostrar.
-        return [SosPelotas.Win]::SetWindowPos($Janela, [IntPtr](-1), $Geo.X, $Geo.Y, $Geo.Largura, $Geo.Altura, [uint32]0x0050)
-    } catch {
-        return $false
     }
 }
 
