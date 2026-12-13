@@ -22,6 +22,7 @@
     nivelUser: null,       // nível que o usuário escolheu no controle (null = segue o publicado)
     verTodos: false,
     abertos: {},           // <details> abertos, por chave
+    ano: null,             // ano escolhido no resumo de chamados
     pub: { valor: '', tipo: 'observado', referencia: REF_PADRAO, por: '', enviando: false, msg: '', falhou: false, erros: {} },
     nivelLocal: null,      // nível recém-publicado, até o servidor devolver o mesmo no /api/estado
     resumo: { dados: null, nivel: null, gerando: false, erro: '', pedido: 0, recebidoEm: null },
@@ -92,7 +93,6 @@
     const dito = e && e.message && !/^Erro \d+$/.test(e.message) ? String(e.message).replace(/[.\s]+$/, '') : ''
     let m
     if (e && e.semServidor) m = 'Sem servidor nesta página.'
-    else if (e && e.status === 401) m = 'PIN do gestor não informado ou recusado.'
     else if (e && e.status && dito) m = 'O servidor recusou: ' + dito + '.'
     else if (e && [404, 405, 501].includes(e.status)) m = 'Este endereço não tem o servidor do Elo (erro ' + e.status + ').'
     else if (e && e.status) m = 'O servidor respondeu com erro ' + e.status + '.'
@@ -215,6 +215,16 @@
 § .es-tab thead th{background:var(--lilac);color:var(--ink)}
 § .es-tab tbody th{background:transparent;color:var(--ink);font-weight:600;text-align:left;font-size:inherit}
 § .es-tab .numeric{text-align:right}
+§ .es-mais>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;min-height:44px}
+§ .es-mais>summary::-webkit-details-marker{display:none}
+§ .es-mais>summary::after{content:'+';font-size:1.4em;color:var(--p);line-height:1}
+§ .es-mais[open]>summary::after{content:'−'}
+§ .es-mais>summary h2{margin:0}
+§ .es-anoTopo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+§ .es-anoTopo select{width:auto;min-width:120px}
+§ .es-kpi{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:2px}
+§ .es-chips{display:flex;flex-wrap:wrap;gap:8px}
+§ .es-chips b{padding:4px 10px;border-radius:999px;color:#fff;font-weight:600}
 @media(max-width:760px){§ .es-duo{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:680px){
  § .es-tab,§ .es-tab tbody{display:block}
@@ -244,27 +254,14 @@
     const n = nivelCenario()
     return `
 <div id="esExemplo" class="es-exemplo" role="note" hidden></div>
+<section id="esAno" class="panel box es-sec" aria-labelledby="esTA">
+ <div class="es-anoTopo"><h2 id="esTA">Chamados de ajuda no ano</h2><label>Ano <select id="esAnoSel"></select></label></div>
+ <div id="esAnoOut" class="es-bloco"></div>
+</section>
 <section id="esAgora" class="panel box es-sec" aria-labelledby="esT1">
  <h2 id="esT1">Agora</h2>
  <p class="muted">Cada estação mede com uma referência diferente. Os valores não se somam nem se comparam.</p>
  <div id="esConexao"></div>
- <div class="es-card">
-   <h3>Nível publicado pelo gestor</h3>
-   <div class="es-duo">
-    <div id="esNivelPub" class="es-bloco"></div>
-    <div class="es-pub" role="group" aria-labelledby="esPubT">
-     <p id="esPubT" class="es-rot">Publicar novo nível</p>
-     <div class="fields">
-      <label for="esPubValor">Valor em metros (0 a 6)<input id="esPubValor" type="text" inputmode="decimal" autocomplete="off" maxlength="8" aria-describedby="esPubMsg" value="${esc(S.pub.valor)}"></label>
-      <label for="esPubTipo">Tipo<select id="esPubTipo"><option value="observado"${S.pub.tipo === 'observado' ? ' selected' : ''}>Observado (medido)</option><option value="previsto"${S.pub.tipo === 'previsto' ? ' selected' : ''}>Previsto</option></select></label>
-      <label for="esPubRef">Referência da medida<input id="esPubRef" type="text" autocomplete="off" maxlength="120" aria-describedby="esPubMsg" value="${esc(S.pub.referencia)}"></label>
-      <label for="esPubPor">Quem informa<input id="esPubPor" type="text" autocomplete="name" maxlength="80" aria-describedby="esPubMsg" value="${esc(S.pub.por)}"></label>
-     </div>
-     <div class="tools"><button type="button" class="primary" id="esPubBtn" data-es="publicar">Publicar nível</button></div>
-     <div id="esPubMsg" role="status"></div>
-    </div>
-   </div>
- </div>
  <div class="es-grid">
   <div class="es-card" id="esFurg"></div>
   <div class="es-card" id="esDcrs"></div>
@@ -272,8 +269,8 @@
  </div>
  <p class="muted" id="esDcrsOff" hidden>Rede da Defesa Civil RS: leitura desligada</p>
 </section>
-<section id="esCenario" class="panel box es-sec" aria-labelledby="esT2">
- <h2 id="esT2">Cenário por nível</h2>
+<details id="esCenario" class="panel box es-sec es-mais" data-k="cenario">
+ <summary><h2 id="esT2">Cenário por nível</h2></summary>
  <div>
   <div class="es-sl-top"><label for="esNivel">Nível da água para simular</label><output id="esNivelOut" for="esNivel" class="es-num">${esc(metros(n))}</output></div>
   <input id="esNivel" type="range" min="${N_MIN}" max="${N_MAX}" step="0.1" value="${n}" aria-valuetext="${esc(nf(n, 1, 1))} metros">
@@ -281,9 +278,9 @@
  </div>
  <div id="esCenOut" class="es-bloco"></div>
  <p class="muted" id="esCenNota"></p>
-</section>
-<section id="esResumo" class="panel box es-sec" aria-labelledby="esT3">
- <div class="es-head"><h2 id="esT3">Resumo da situação</h2><span class="es-ia" title="Texto escrito por inteligência artificial">IA</span></div>
+</details>
+<details id="esResumo" class="panel box es-sec es-mais" data-k="resumo">
+ <summary><div class="es-head"><h2 id="esT3">Resumo da situação</h2><span class="es-ia" title="Texto escrito por inteligência artificial">IA</span></div></summary>
  <p class="advice">A IA só escreve. Os números vêm do código e são conferidos; uma pessoa aprova.</p>
  <div id="esResOut" class="es-bloco"></div>
  <div id="esResMsg" role="status"></div>
@@ -294,11 +291,12 @@
  </div>
  <div id="esAprovMsg" role="status"></div>
  <div id="esAprovado" class="es-bloco"></div>
-</section>`
+</details>`
   }
 
   function montar(c) {
     c.innerHTML = esqueleto()
+    c.querySelectorAll('details[data-k]').forEach(d => { d.open = !!S.abertos[d.dataset.k] })
     c.addEventListener('click', aoClicar)
     c.addEventListener('input', aoDigitar)
     c.addEventListener('change', aoDigitar)
@@ -330,6 +328,7 @@
     if (S.cenario.status === 'nao-pedido') carregarCenario()
     if (!c.querySelector('#esAgora')) montar(c)
     pintarExemplo(c)
+    pintarAno(c)
     pintarAgora(c)
     pintarCenario(c)
     pintarResumo(c)
@@ -342,6 +341,42 @@
     el.hidden = !pasta
     trocar(el, pasta ? `<span>DADOS DE EXEMPLO. O cenário abaixo vem de dados/${esc(pasta)}/ e não vale para decisão.</span><button type="button" data-es="reais">Voltar aos dados reais</button>` : '')
   }
+
+  // ----- bloco 0: chamados de ajuda no ano (dados de chamados.js) -----
+  function pintarAno(c) {
+    const out = q(c, 'esAnoOut'), sel = q(c, 'esAnoSel'), CH = window.eloChamados
+    if (!out || !sel) return
+    if (!CH) { trocar(out, '<p class="muted">Chamados indisponíveis.</p>'); return }
+    CH.carregar().then(() => { const c2 = document.getElementById(ID); if (c2 && !c2._anoOk) { c2._anoOk = true; pintarAno(c2) } }, () => {
+      trocar(out, '<p class="es-erro">Não foi possível carregar os chamados.</p>')
+    })
+    let dados = null
+    try { dados = CH.dadosAgora ? CH.dadosAgora() : null } catch (e) { }
+    if (!dados) { trocar(out, '<p class="muted">Carregando chamados…</p>'); return }
+    const lista = dados.chamados
+    const anos = [...new Set(lista.map(x => anoDe(x.aberto_em)))].filter(Boolean).sort((a, b) => b - a)
+    if (!anos.length) { trocar(out, '<p class="muted">Nenhum chamado registrado.</p>'); return }
+    if (S.ano === null || !anos.includes(S.ano)) S.ano = anos[0]
+    if (sel.options.length !== anos.length) sel.innerHTML = anos.map(a => `<option value="${a}">${a}</option>`).join('')
+    sel.value = String(S.ano)
+    const doAno = lista.filter(x => anoDe(x.aberto_em) === S.ano)
+    const n = doAno.length
+    const conta = f => { const m = new Map(); for (const x of doAno) { const k = f(x); m.set(k, (m.get(k) || 0) + 1) } return [...m.entries()].sort((a, b) => b[1] - a[1]) }
+    const graves = doAno.filter(x => x.prioridade === 'critica' || x.prioridade === 'alta').length
+    const concl = doAno.filter(x => x.status === 'concluido').length
+    const pessoas = doAno.reduce((a, x) => a + (Number(x.pessoas) || 0), 0)
+    const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+    const pico = conta(x => mesDe(x.aberto_em))[0]
+    const pct = v => n ? Math.round(v * 100 / n) + '%' : '0%'
+    const kpi = (rot, val, det) => `<div class="es-kpi"><span class="es-st">${rot}</span><span class="es-num">${esc(val)}</span>${det ? `<span class="es-st">${esc(det)}</span>` : ''}</div>`
+    const lst = (pares, max) => `<ul class="es-fatos">${pares.slice(0, max).map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(nf(v))}</b></li>`).join('')}</ul>`
+    trocar(out, `${dados.exemplo ? '<p class="muted">Dados de exemplo: chamados fictícios para a demonstração.</p>' : ''}
+<div class="es-tot">${kpi('Chamados', nf(n), pico ? 'Pico em ' + MES[pico[0]] + ' (' + nf(pico[1]) + ')' : '')}${kpi('Prioridade crítica ou alta', nf(graves), pct(graves) + ' do total')}${kpi('Concluídos', nf(concl), nf(n - concl) + ' em aberto')}${kpi('Pessoas envolvidas', nf(pessoas), '')}</div>
+<div class="es-chips">${CH.ORDEM.map(p => `<b style="background:${CH.COR[p]}">${CH.NOME[p]} · ${nf(doAno.filter(x => x.prioridade === p).length)}</b>`).join('')}</div>
+<div class="es-grid"><div class="es-card"><h3>Tipos mais frequentes</h3>${lst(conta(x => x.tipo), 4)}</div><div class="es-card"><h3>Bairros com mais chamados</h3>${lst(conta(x => x.bairro_nome), 5)}</div></div>`)
+  }
+  function anoDe(iso) { const p = partes(iso); return p ? Number(p.dia.slice(0, 4)) : null }
+  function mesDe(iso) { const p = partes(iso); return p ? Number(p.dia.slice(5, 7)) - 1 : 0 }
 
   // ----- bloco 1: Agora -----
   function statusDe(f) {
@@ -688,6 +723,7 @@ ${R.nivel !== null && Math.abs(R.nivel - n) > 0.001 ? `<p class="advice">O cená
         if (c) { pintarCenario(c); pintarResumo(c) }
         break
       }
+      case 'esAnoSel': { S.ano = Number(t.value) || null; const c = document.getElementById(ID); if (c) pintarAno(c); break }
       case 'esPubValor': P.valor = t.value; limparPub('valor'); break
       case 'esPubTipo': P.tipo = t.value === 'previsto' ? 'previsto' : 'observado'; break
       case 'esPubRef': P.referencia = t.value; limparPub('referencia'); break

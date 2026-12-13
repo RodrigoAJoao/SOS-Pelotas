@@ -13,7 +13,6 @@ const RAIZ = path.resolve(AQUI, '..');
 
 const LIMITE_CORPO = 1024 * 1024; // 1 MB
 const MAX_ITENS = 500; // tamanho máximo das listas de alertas e de abrigos
-const FALHAS_PIN_POR_MINUTO = 8;
 const RESUMOS_POR_HORA = 30;
 const RESUMOS_GUARDADOS = 20;
 const AUSENTE = Symbol('arquivo ausente');
@@ -116,7 +115,7 @@ export function caminhoEstatico(dirPublic, caminhoUrl) {
 }
 
 /**
- * Monta o servidor (sem abrir a porta). Devolve { servidor, fontes, pin, pinGerado }.
+ * Monta o servidor (sem abrir a porta). Devolve { servidor, fontes }.
  */
 export async function criarApp({
   dirPublic = path.join(RAIZ, 'public'),
@@ -135,48 +134,8 @@ export async function criarApp({
   const semSegredo = (t) => (chaveIA ? String(t).split(chaveIA).join('[oculto]') : String(t));
   const log = (t) => registrar(semSegredo(t));
 
-  const pinGerado = !(env.GESTOR_PIN ?? '').trim();
-  const pin = pinGerado ? String(crypto.randomInt(0, 1_000_000)).padStart(6, '0') : env.GESTOR_PIN.trim();
-  const resumoPin = crypto.createHash('sha256').update(pin).digest();
-
   const estado = await abrirEstado(path.join(dirData, 'estado.json'), { registrar: log });
   const fontes = fontesDeFora ?? criarFontes({ arquivoCache: path.join(dirData, 'cache-fontes.json'), env, fetchImpl, registrar: log });
-
-  // ----- PIN -----
-  const falhas = new Map(); // ip -> { n, ate }
-  // Atrás de um túnel todos chegam como 127.0.0.1: nesse caso vale o último endereço que o túnel acrescentou.
-  const ipDe = (req) => {
-    const ip = req.socket.remoteAddress ?? 'desconhecido';
-    if (/^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/.test(ip)) {
-      const x = String(req.headers['x-forwarded-for'] ?? '').split(',').pop().trim();
-      if (x) return x.slice(0, 64);
-    }
-    return ip;
-  };
-  const geral = { n: 0, ate: 0 }; // teto de falhas somando todos os endereços
-  function pinConfere(req, candidato) {
-    const ip = ipDe(req);
-    const agora = Date.now();
-    let f = falhas.get(ip);
-    if (f && f.ate <= agora) { falhas.delete(ip); f = undefined; }
-    if (f && f.n >= FALHAS_PIN_POR_MINUTO) {
-      throw new ErroHttp(429, 'Muitas tentativas de PIN. Espere um minuto.', { 'Retry-After': String(Math.ceil((f.ate - agora) / 1000)) });
-    }
-    if (geral.ate <= agora) { geral.n = 0; geral.ate = agora + 60_000; }
-    const dado = crypto.createHash('sha256').update(typeof candidato === 'string' ? candidato : '').digest();
-    const ok = crypto.timingSafeEqual(dado, resumoPin); // tempo constante
-    if (!ok) {
-      if (++geral.n > FALHAS_PIN_POR_MINUTO * 25) throw new ErroHttp(429, 'Muitas tentativas de PIN. Espere um minuto.', { 'Retry-After': '60' });
-      if (f) f.n++;
-      else falhas.set(ip, { n: 1, ate: agora + 60_000 });
-      if (falhas.size > 5000) falhas.clear();
-    }
-    return ok;
-  }
-  function exigirPin(req) {
-    const cab = req.headers['x-gestor-pin'];
-    if (!pinConfere(req, Array.isArray(cab) ? cab[0] : cab)) throw new ErroHttp(401, 'PIN do gestor ausente ou incorreto.');
-  }
 
   // ----- cenário -----
   async function carregarCenario() {
@@ -218,7 +177,6 @@ export async function criarApp({
     'PUT /api/abrigos': async (req) => gravarLista(req, 'abrigos'),
 
     'POST /api/nivel': async (req) => {
-      exigirPin(req);
       const c = await lerCorpo(req);
       if (typeof c.valor_m !== 'number' || !Number.isFinite(c.valor_m) || c.valor_m < 0 || c.valor_m > 6) {
         throw new ErroHttp(400, 'valor_m deve ser um número entre 0 e 6 (metros).');
@@ -238,21 +196,11 @@ export async function criarApp({
     },
 
     'DELETE /api/nivel': async (req) => {
-      exigirPin(req);
       const novo = await estado.alterar((e) => { e.nivel = null; });
       return { ok: true, nivel: null, atualizado_em: novo.atualizado_em };
     },
 
-    'POST /api/pin/conferir': async (req) => {
-      const c = await lerCorpo(req);
-      const cab = req.headers['x-gestor-pin'];
-      const candidato = (Array.isArray(cab) ? cab[0] : cab) ?? (typeof c.pin === 'string' ? c.pin : '');
-      if (!pinConfere(req, candidato)) return { __status: 401, ok: false, erro: 'PIN incorreto.' };
-      return { ok: true };
-    },
-
     'POST /api/resumo': async (req) => {
-      exigirPin(req);
       const c = await lerCorpo(req);
       let nivel_m = null;
       if (c.nivel_m !== undefined && c.nivel_m !== null) {
@@ -293,7 +241,6 @@ export async function criarApp({
     },
 
     'POST /api/resumo/aprovar': async (req) => {
-      exigirPin(req);
       const c = await lerCorpo(req);
       const aprovado_por = textoCurto(c.aprovado_por, 80);
       if (typeof c.id !== 'string' || !c.id) throw new ErroHttp(400, 'Informe o id do resumo.');
@@ -317,7 +264,6 @@ export async function criarApp({
   };
 
   async function gravarLista(req, campo) {
-    exigirPin(req);
     const lista = await lerCorpo(req);
     if (!Array.isArray(lista)) throw new ErroHttp(400, `O corpo deve ser a lista inteira de ${campo}.`);
     if (lista.length > MAX_ITENS) throw new ErroHttp(400, `Lista de ${campo} com mais de ${MAX_ITENS} itens.`);
@@ -398,7 +344,7 @@ export async function criarApp({
   servidor.requestTimeout = 60_000;
   servidor.headersTimeout = 20_000;
 
-  return { servidor, fontes, pin, pinGerado, versao, iaConfigurada: Boolean(chaveIA), modeloIA };
+  return { servidor, fontes, versao, iaConfigurada: Boolean(chaveIA), modeloIA };
 }
 
 // ----- início (quando chamado direto: node server/server.js) -----
@@ -416,8 +362,7 @@ if (chamadoDireto) {
   app.servidor.listen(PORT, HOST, async () => {
     console.log(`Elo ${app.versao} em http://${HOST}:${PORT}`);
     console.log(app.iaConfigurada ? `IA configurada (modelo ${app.modeloIA}).` : 'IA não configurada: o resumo usa o texto-modelo.');
-    console.log(app.pinGerado ? `PIN do gestor (gerado agora, vale até o servidor parar): ${app.pin}` : 'PIN do gestor: o definido em GESTOR_PIN.');
-    if (!['127.0.0.1', 'localhost', '::1'].includes(HOST)) console.log('Atenção: servidor acessível pela rede, sem HTTPS. Use um PIN forte em GESTOR_PIN.');
+    if (!['127.0.0.1', 'localhost', '::1'].includes(HOST)) console.log('Atenção: servidor acessível pela rede, sem HTTPS e sem senha do gestor: qualquer pessoa na rede pode publicar alertas.');
     await app.fontes.iniciar();
   });
   const encerrar = () => {
