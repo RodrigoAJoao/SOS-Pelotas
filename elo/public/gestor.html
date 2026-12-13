@@ -1,20 +1,20 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Elo Segurança · Gestor</title></head><body data-role="gestor"><div id="elo" lang="pt-BR"><style>*{box-sizing:border-box}html,body{margin:0}#elo{--p:#613c76;--rose:#d8174c;--muted:#675f70;--line:#e2dce6;--lilac:#f7f4f9;--ink:#30273a;color:var(--ink);background:#f8f7fa;min-height:100vh;font:15px/1.46 Noka,"Segoe UI",Arial,sans-serif;text-align:left;color-scheme:light}
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SOS Pelotas · Gestor</title><link rel="stylesheet" href="sos.css"></head><body data-role="gestor"><div id="elo" lang="pt-BR"><style>*{box-sizing:border-box}html,body{margin:0}#elo{--p:#102b45;--rose:#d8174c;--muted:#102b45;--line:#d2dce5;--lilac:#ffffff;--ink:#102b45;color:var(--ink);background:#ffffff;min-height:100vh;font:15px/1.46 Noka,"Segoe UI",Arial,sans-serif;text-align:left;color-scheme:light}
 #elo [hidden]{display:none!important}#elo :is(button,select,input,textarea){font:inherit;color:inherit}#elo button,#elo select{cursor:pointer}#elo button{background:transparent;border:0;padding:0}#elo button:disabled{cursor:not-allowed;opacity:.55}#elo :focus-visible{outline:3px solid #c76e17;outline-offset:2px}#elo :is(h1,h2,h3,p,fieldset,ul){margin:0;padding:0;border:0}#elo header{background:white;border-bottom:1px solid var(--line)}#elo .frame{width:min(94%,1280px);margin:auto}
 #elo .bar,#elo nav,#elo .line,#elo .tools,#elo .actions,#elo .title,#elo .inline{display:flex;align-items:center;gap:12px}#elo .bar,#elo .title,#elo .line{justify-content:space-between}#elo .bar{min-height:75px}#elo .brand{display:flex;gap:9px;align-items:center;font-size:23px;letter-spacing:-1.2px;color:var(--p);white-space:nowrap}#elo .brand b{font:800 31px "Segoe UI",Arial;letter-spacing:-1.9px;display:flex;align-items:center}#elo .brand i{display:inline-block;width:25px;height:25px;border:5px solid var(--p);border-right-color:#f68327;border-bottom-color:#de204d;border-radius:50%;margin:3px 1px 0 2px;transform:rotate(-35deg)}
 #elo nav{align-self:stretch;gap:clamp(18px,2.7vw,46px)}#elo nav button{position:relative;font-weight:500;font-size:15px;align-self:stretch;color:var(--p);white-space:nowrap}#elo nav button:hover,#elo nav [aria-current]{color:var(--rose)}#elo nav [aria-current]{font-weight:650}#elo nav [aria-current]:after{content:"";position:absolute;inset:auto 0 -1px;height:3px;background:var(--rose)}
 
 #elo main{padding-bottom:10px}#elo .title{padding:29px 0 23px;flex-wrap:wrap}#elo h1{font-size:clamp(28px,3vw,39px);font-weight:400;color:var(--p);line-height:1.14;letter-spacing:-1.3px}#elo h1 em{font-style:normal;color:var(--rose)}#elo .title p{margin-top:6px}#elo .title p,#elo .muted,#elo small{color:var(--muted);font-size:14px}
 #elo .cols,#elo .fields,#elo .mapcols{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(290px,31%);align-items:start}#elo .fields{grid-template-columns:1fr 1fr;gap:16px 20px}#elo .fields>*{min-width:0}#elo .full{grid-column:1/-1}#elo .panel{background:white;border:1px solid var(--line);border-radius:11px;min-width:0;overflow:hidden}#elo .pad{padding:23px 25px}#elo .stack{display:grid;gap:16px;min-width:0}#elo h2{font-size:19px;font-weight:620;color:var(--p);letter-spacing:-.4px}#elo h3,#elo .ttl{font-size:15px;font-weight:650}#elo .section{border-bottom:1px solid var(--line);padding:17px 22px}
-#elo .cap,#elo label,#elo legend{display:block;font-size:14px;font-weight:600;color:#473753}#elo :is(select,input:not([type=radio]):not([type=checkbox]),textarea){border:1px solid #cfc6d6;padding:10px 12px;width:100%;display:block;background:white;border-radius:6px;min-height:44px;font:400 15px/1.4 "Segoe UI",Arial,sans-serif;max-width:100%;min-width:0;color:#30273a}#elo label :is(select,input:not([type=radio]),textarea){margin-top:6px}#elo textarea{resize:vertical;min-height:96px}#elo .radios{display:flex;gap:10px;flex-wrap:wrap;margin-top:7px}#elo .radios label{display:flex;align-items:center;gap:7px;padding:10px 13px;border:1px solid #d6cfdb;border-radius:6px;cursor:pointer;font-weight:450;flex:1;white-space:nowrap}#elo input[type=radio],#elo input[type=checkbox]{accent-color:var(--p);width:16px;height:16px;margin:0}#elo .radios label:has(:checked){border-color:var(--p);background:#f7f1fa;color:var(--p);font-weight:650}#elo .radios label:first-child:has(:checked){border-color:#c63447;background:#fff2f3;color:#922533}
-#elo .actions,#elo .line,#elo .tools{flex-wrap:wrap}#elo .actions{justify-content:flex-end;gap:10px}#elo .endbar{border-top:1px solid var(--line);padding:16px 24px;background:#fdfcfe}#elo .primary,#elo .second,#elo .link{font-size:14px;font-weight:600;padding:11px 17px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;line-height:1.3}#elo .primary{background:var(--p);color:white;border:1px solid var(--p)}#elo .primary:hover{background:#482859}#elo .second{background:white;border:1px solid #d2c4dc;color:var(--p)}#elo .second:hover,#elo .case:hover,#elo .maprow:hover{background:#f8f4fa}#elo .link{padding:4px 2px;color:var(--p);min-height:32px;text-decoration:underline;text-underline-offset:3px}#elo .alert,#elo .advice,#elo .ok{padding:13px 15px;font-size:14px;background:#fff2ef;border-left:3px solid #c13532;color:#7b2626;border-radius:3px;overflow-wrap:anywhere}#elo .advice{background:#f4eff7;color:#573766;border-color:#815895}#elo .ok{background:#edf8f2;border-color:#27704d;color:#155636}
-#elo .listline{padding:12px 0;border-bottom:1px solid #ede9f0;display:flex;align-items:center;justify-content:space-between;gap:10px}#elo .listline:last-child{border:0}#elo .listline b{text-align:right;color:var(--p)}#elo .count{font-size:25px;font-weight:600;color:var(--p)}#elo .badge{padding:4px 8px;border-radius:4px;font-size:12px;font-weight:650;white-space:nowrap;line-height:1.35;display:inline-block;background:#f1edf4;color:#644578}#elo .p0{--tint:#b81939;--tbg:#feeaee}#elo .p1{--tint:#9e4700;--tbg:#fff0d9}#elo .p2{--tint:#245f88;--tbg:#e9f3ff}#elo .p3{--tint:#716978;--tbg:#f1eef3}#elo .badge[class*=" p"]{color:var(--tint);background:var(--tbg)}
-#elo .mapcols{grid-template-columns:minmax(0,1.7fr) minmax(325px,1fr)}#elo .plot{position:relative;aspect-ratio:1.42;background:#f3f1f6;overflow:hidden;isolation:isolate;touch-action:none;user-select:none}#elo #city{display:block;width:100%;height:100%;cursor:grab;position:absolute;inset:0}#elo .area{stroke:#c4b7cc;stroke-width:.65;vector-effect:non-scaling-stroke;cursor:pointer}#elo .outer,#elo .historic{fill:none;stroke:#826992;stroke-width:1.4;vector-effect:non-scaling-stroke;pointer-events:none}#elo .historic{fill:#4f92d35e;stroke:#4483b5;stroke-width:1;fill-rule:evenodd}
-#elo .mapkey{display:flex;align-items:center;gap:9px 15px;font-size:12px;flex-wrap:wrap;padding:13px 16px;border-top:1px solid var(--line);color:#504657}#elo .keydot{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:100%;background:var(--tint)}#elo .zoom{position:absolute;right:10px;top:10px;display:grid;border:1px solid var(--line);border-radius:6px;overflow:hidden}#elo .zoom button{background:white;border-bottom:1px solid var(--line);font-size:20px;color:var(--p);height:36px;width:37px}#elo .zoom button:hover{background:var(--lilac)}#elo .maprow,#elo .case{display:block;width:100%;text-align:left;padding:14px 17px;border-bottom:1px solid var(--line);border-left:3px solid transparent;overflow-wrap:anywhere}#elo .case.selected{background:var(--lilac);border-left-color:var(--p)}#elo .case small,#elo .maprow small{display:block;margin-top:4px;font-size:13px}#elo .scroll{max-height:560px;overflow:auto}#elo .detailcols{grid-template-columns:minmax(260px,29%) minmax(0,1fr)}#elo .detailbody{display:grid;gap:18px;min-width:0}
-#elo .materials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 20px}#elo .materials label{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #eee8f1;padding-bottom:7px;font-weight:500}#elo .materials input[type=number]{width:80px!important;padding:6px 8px!important;min-height:36px!important;margin:0!important}#elo .tablewrap{overflow:auto}#elo table{width:100%;border-collapse:collapse;font-size:14px;text-align:left;font-variant-numeric:tabular-nums}#elo th{color:#574461;background:var(--lilac);font-weight:600;font-size:13px;white-space:nowrap}#elo td,#elo th{padding:13px 15px;border-bottom:1px solid var(--line);vertical-align:middle}#elo .numeric{text-align:right}#elo .negative{color:#ab1c37;font-weight:700}#elo details>summary{cursor:pointer;color:var(--p);font-weight:600}#elo details[open]>summary{margin-bottom:12px}#elo .tight{font-size:13px}#elo .subtle{font-size:13px;font-weight:400;color:var(--muted)}#elo .sep{height:1px;background:var(--line)}#elo .noteText{overflow-wrap:anywhere;white-space:pre-line}#elo .rowinput{display:grid;grid-template-columns:1fr 1fr 100px auto;gap:13px;align-items:end}#elo .check{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:500}#elo .check input{margin:0!important}#elo .needit{display:block;font-size:12px;color:var(--muted);margin:4px 0}#elo .switch{width:auto!important;max-width:100%}#elo .totals{padding:12px 0;display:flex;flex-wrap:wrap;gap:8px}
+#elo .cap,#elo label,#elo legend{display:block;font-size:14px;font-weight:600;color:#102b45}#elo :is(select,input:not([type=radio]):not([type=checkbox]),textarea){border:1px solid #d2dce5;padding:10px 12px;width:100%;display:block;background:white;border-radius:6px;min-height:44px;font:400 15px/1.4 "Segoe UI",Arial,sans-serif;max-width:100%;min-width:0;color:#102b45}#elo label :is(select,input:not([type=radio]),textarea){margin-top:6px}#elo textarea{resize:vertical;min-height:96px}#elo .radios{display:flex;gap:10px;flex-wrap:wrap;margin-top:7px}#elo .radios label{display:flex;align-items:center;gap:7px;padding:10px 13px;border:1px solid #d2dce5;border-radius:6px;cursor:pointer;font-weight:450;flex:1;white-space:nowrap}#elo input[type=radio],#elo input[type=checkbox]{accent-color:var(--p);width:16px;height:16px;margin:0}#elo .radios label:has(:checked){border-color:var(--p);background:#ffffff;color:var(--p);font-weight:650}#elo .radios label:first-child:has(:checked){border-color:#c63447;background:#fff2f3;color:#922533}
+#elo .actions,#elo .line,#elo .tools{flex-wrap:wrap}#elo .actions{justify-content:flex-end;gap:10px}#elo .endbar{border-top:1px solid var(--line);padding:16px 24px;background:#ffffff}#elo .primary,#elo .second,#elo .link{font-size:14px;font-weight:600;padding:11px 17px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;line-height:1.3}#elo .primary{background:var(--p);color:white;border:1px solid var(--p)}#elo .primary:hover{background:#102b45}#elo .second{background:white;border:1px solid #d2dce5;color:var(--p)}#elo .second:hover,#elo .case:hover,#elo .maprow:hover{background:#ffffff}#elo .link{padding:4px 2px;color:var(--p);min-height:32px;text-decoration:underline;text-underline-offset:3px}#elo .alert,#elo .advice,#elo .ok{padding:13px 15px;font-size:14px;background:#fff2ef;border-left:3px solid #c13532;color:#7b2626;border-radius:3px;overflow-wrap:anywhere}#elo .advice{background:#ffffff;color:#102b45;border-color:#8da2b4}#elo .ok{background:#edf8f2;border-color:#27704d;color:#155636}
+#elo .listline{padding:12px 0;border-bottom:1px solid #edf3f8;display:flex;align-items:center;justify-content:space-between;gap:10px}#elo .listline:last-child{border:0}#elo .listline b{text-align:right;color:var(--p)}#elo .count{font-size:25px;font-weight:600;color:var(--p)}#elo .badge{padding:4px 8px;border-radius:4px;font-size:12px;font-weight:650;white-space:nowrap;line-height:1.35;display:inline-block;background:#edf3f8;color:#102b45}#elo .p0{--tint:#b81939;--tbg:#feeaee}#elo .p1{--tint:#9e4700;--tbg:#fff0d9}#elo .p2{--tint:#245f88;--tbg:#e9f3ff}#elo .p3{--tint:#102b45;--tbg:#edf3f8}#elo .badge[class*=" p"]{color:var(--tint);background:var(--tbg)}
+#elo .mapcols{grid-template-columns:minmax(0,1.7fr) minmax(325px,1fr)}#elo .plot{position:relative;aspect-ratio:1.42;background:#ffffff;overflow:hidden;isolation:isolate;touch-action:none;user-select:none}#elo #city{display:block;width:100%;height:100%;cursor:grab;position:absolute;inset:0}#elo .area{stroke:#d2dce5;stroke-width:.65;vector-effect:non-scaling-stroke;cursor:pointer}#elo .outer,#elo .historic{fill:none;stroke:#8da2b4;stroke-width:1.4;vector-effect:non-scaling-stroke;pointer-events:none}#elo .historic{fill:#4f92d35e;stroke:#4483b5;stroke-width:1;fill-rule:evenodd}
+#elo .mapkey{display:flex;align-items:center;gap:9px 15px;font-size:12px;flex-wrap:wrap;padding:13px 16px;border-top:1px solid var(--line);color:#102b45}#elo .keydot{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:100%;background:var(--tint)}#elo .zoom{position:absolute;right:10px;top:10px;display:grid;border:1px solid var(--line);border-radius:6px;overflow:hidden}#elo .zoom button{background:white;border-bottom:1px solid var(--line);font-size:20px;color:var(--p);height:36px;width:37px}#elo .zoom button:hover{background:var(--lilac)}#elo .maprow,#elo .case{display:block;width:100%;text-align:left;padding:14px 17px;border-bottom:1px solid var(--line);border-left:3px solid transparent;overflow-wrap:anywhere}#elo .case.selected{background:var(--lilac);border-left-color:var(--p)}#elo .case small,#elo .maprow small{display:block;margin-top:4px;font-size:13px}#elo .scroll{max-height:560px;overflow:auto}#elo .detailcols{grid-template-columns:minmax(260px,29%) minmax(0,1fr)}#elo .detailbody{display:grid;gap:18px;min-width:0}
+#elo .materials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 20px}#elo .materials label{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #edf3f8;padding-bottom:7px;font-weight:500}#elo .materials input[type=number]{width:80px!important;padding:6px 8px!important;min-height:36px!important;margin:0!important}#elo .tablewrap{overflow:auto}#elo table{width:100%;border-collapse:collapse;font-size:14px;text-align:left;font-variant-numeric:tabular-nums}#elo th{color:#102b45;background:var(--lilac);font-weight:600;font-size:13px;white-space:nowrap}#elo td,#elo th{padding:13px 15px;border-bottom:1px solid var(--line);vertical-align:middle}#elo .numeric{text-align:right}#elo .negative{color:#ab1c37;font-weight:700}#elo details>summary{cursor:pointer;color:var(--p);font-weight:600}#elo details[open]>summary{margin-bottom:12px}#elo .tight{font-size:13px}#elo .subtle{font-size:13px;font-weight:400;color:var(--muted)}#elo .sep{height:1px;background:var(--line)}#elo .noteText{overflow-wrap:anywhere;white-space:pre-line}#elo .rowinput{display:grid;grid-template-columns:1fr 1fr 100px auto;gap:13px;align-items:end}#elo .check{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:500}#elo .check input{margin:0!important}#elo .needit{display:block;font-size:12px;color:var(--muted);margin:4px 0}#elo .switch{width:auto!important;max-width:100%}#elo .totals{padding:12px 0;display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:1020px){#elo .bar{flex-wrap:wrap;padding-top:12px}#elo nav{order:3;width:100%;min-height:43px;justify-content:space-between;gap:6px}#elo .cols{grid-template-columns:minmax(0,1fr) 290px}#elo .detailcols{grid-template-columns:255px minmax(0,1fr)}#elo .mapcols{grid-template-columns:minmax(0,1fr) 310px}#elo .pad{padding:18px}#elo .fields{gap:13px}#elo .rowinput{grid-template-columns:1fr 1fr}}
 @media(max-width:810px){#elo .cols,#elo .mapcols{grid-template-columns:1fr}#elo .scroll{max-height:325px}#elo .detailcols .scroll{max-height:170px}#elo .title{padding:20px 0 15px}#elo .frame{width:93%}#elo .detailcols{gap:14px}#elo nav button{font-size:14px}#elo .rowinput{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){#elo .fields,#elo .materials{grid-template-columns:1fr}#elo nav{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#elo nav button{text-align:left;min-height:39px}#elo .brand{font-size:20px}#elo .section,#elo .pad,#elo .endbar{padding:15px}#elo .radios{gap:6px}#elo .radios label{flex:auto;font-size:13px;padding:9px}#elo .plot{aspect-ratio:1.2}#elo .actions button{flex:1}#elo .title p,#elo .muted{font-size:13px}#elo .zoom button{width:32px;height:34px}#elo .inline{flex-wrap:wrap}#elo .rowinput{grid-template-columns:1fr}#elo input,#elo select,#elo textarea{font-size:16px!important}#elo h1{font-size:29px}#elo .bar{gap:5px}#elo .title .tools{width:100%}#elo .title .switch{width:100%!important}}
-#elo .listline span{overflow-wrap:anywhere}#elo .mapkey span{white-space:nowrap}#elo select:disabled{opacity:1;background:#f5f3f6!important}#elo input:disabled{opacity:1}#elo table details{min-width:140px}
+#elo .listline span{overflow-wrap:anywhere}#elo .mapkey span{white-space:nowrap}#elo select:disabled{opacity:1;background:#ffffff!important}#elo input:disabled{opacity:1}#elo table details{min-width:140px}
 @media(max-width:370px){#elo .zoom button{width:28px;height:29px}}
 
 #elo .entrygrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
@@ -29,10 +29,10 @@
 #elo .areaFilters{flex-wrap:wrap;gap:9px}
 #elo .areaFilters select{max-width:260px}
 #elo .mapkey .swatch{display:inline-block;border-radius:2px;width:13px;height:12px;vertical-align:-1px;margin-right:6px}
-#elo .empty{border:1px solid #baadc4;background:white}
-#elo .area:hover{filter:brightness(.89);stroke:#533569;stroke-width:1.5}
-#elo .selectedSector{fill:none;pointer-events:none;stroke:#442355;stroke-width:2;vector-effect:non-scaling-stroke}
-#elo #placeLabels{pointer-events:none;fill:#5a4665;text-anchor:middle;stroke:#fff;font-weight:600;paint-order:stroke}
+#elo .empty{border:1px solid #d2dce5;background:white}
+#elo .area:hover{filter:brightness(.89);stroke:#102b45;stroke-width:1.5}
+#elo .selectedSector{fill:none;pointer-events:none;stroke:#102b45;stroke-width:2;vector-effect:non-scaling-stroke}
+#elo #placeLabels{pointer-events:none;fill:#102b45;text-anchor:middle;stroke:#fff;font-weight:600;paint-order:stroke}
 #elo .qty{font-family:"Segoe UI",Arial,sans-serif;fill:#fff;font-weight:800;cursor:pointer;paint-order:stroke;stroke-linejoin:round}
 #elo .historic{fill:url(#hatchElo);stroke-width:1.2}
 #elo .plot{aspect-ratio:1.37}
@@ -45,14 +45,14 @@
 @media(max-width:500px){#elo .areaFilters{grid-template-columns:1fr}#elo .intake .endbar{gap:5px}#elo .intake .endbar button{font-size:13px;padding:10px 6px}}
 
 #elo .bar{gap:24px}#elo .brand{letter-spacing:-.7px}#elo .bulletin{margin-bottom:16px;padding:14px 19px}
-#elo .inset{background:#f9f7fb;border:1px solid var(--line);padding:14px;border-radius:8px;overflow-wrap:anywhere}
+#elo .inset{background:#ffffff;border:1px solid var(--line);padding:14px;border-radius:8px;overflow-wrap:anywhere}
 #elo .bulletin form,#elo .checks form{margin-top:12px}
 #elo .bullet{padding:12px 0 3px;border-top:1px solid var(--line);margin-top:11px;overflow-wrap:anywhere;font-size:14px}
 #elo .bullet p{margin:4px 0}#elo .bullet .link{text-align:left;min-height:28px;padding:3px 0}
 #elo .boundary path{fill:none;stroke:#0a736a;stroke-width:2;stroke-dasharray:6 3;vector-effect:non-scaling-stroke;pointer-events:none}
-#elo .poi{cursor:pointer}#elo .poi:hover rect{fill:#17112a}
+#elo .poi{cursor:pointer}#elo .poi:hover rect{fill:#102b45}
 #elo .checks details{margin-top:10px;font-size:14px}#elo .checks .pts{max-height:238px}
-#elo .spot{background:#f6f0fa;padding:9px;border-radius:6px}
+#elo .spot{background:#ffffff;padding:9px;border-radius:6px}
 #elo .progress{border-top:1px solid var(--line);padding-top:18px}
 #elo .progress .fields,#elo .bulletin .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 #elo .detailcols .stack,#elo .detailbody,#elo .progress,#elo .inset,#elo #checks form{grid-template-columns:minmax(0,1fr)}
@@ -74,7 +74,7 @@
 @media(max-width:810px){#elo .mapcols .scroll{max-height:265px}#elo .mapcols .panel{width:100%}#elo .mapcols,#elo .cols,#elo .stack{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:590px){#elo .progress .fields,#elo .bulletin .fields{grid-template-columns:minmax(0,1fr)}#elo .bulletin{padding:13px}#elo .brand span{display:none}#elo .tools{gap:8px}#elo .inset{padding:10px}#elo .intake .endbar button{font-size:15px}#elo .plot{aspect-ratio:1.11}#elo .mapcols .section{padding:12px 13px}#elo .badge{white-space:normal}}
 #elo #record,#elo #progress{scroll-margin-top:16px}
-#elo .case.selected{box-shadow:inset 0 0 0 1px #dfd0e9}
+#elo .case.selected{box-shadow:inset 0 0 0 1px #edf3f8}
 #elo .compact .link{min-height:26px}
 #elo #results{position:relative}
 #elo .checks details summary{overflow-wrap:anywhere}
@@ -99,28 +99,28 @@
  #elo .detailbody .stack{gap:13px}
 }
 
-#elo{font-family:"Segoe UI",Arial,sans-serif;--p:#563768;--ink:#30273a;--rose:#bb1948;--line:#dedbe5;--muted:#635e70;background:#f6f6fa}
+#elo{font-family:"Segoe UI",Arial,sans-serif;--p:#102b45;--ink:#102b45;--rose:#bb1948;--line:#d2dce5;--muted:#102b45;background:#f6f6fa}
 #elo .frame{max-width:1280px;width:93%}
 #elo .brand{font-size:20px;gap:5px;font-weight:400;letter-spacing:-.8px}
 #elo .brand b{font-size:28px;letter-spacing:-1.6px}
 #elo .brand i{width:22px;height:22px;border-width:4px}
-#elo .brand .role{border:0;display:inline-block;background:#f1ecf5;border-radius:5px;padding:4px 8px;font-size:12px;letter-spacing:.1px;color:var(--p);font-weight:650}
+#elo .brand .role{border:0;display:inline-block;background:#edf3f8;border-radius:5px;padding:4px 8px;font-size:12px;letter-spacing:.1px;color:var(--p);font-weight:650}
 #elo .bar{min-height:72px;gap:20px}
 #elo .bar nav{margin:auto;align-self:stretch;margin-top:0;margin-bottom:0;gap:clamp(16px,2vw,32px)}
-#elo .bar nav button{display:flex;gap:8px;align-items:center;font-weight:550;font-size:14px;color:#5a5064;padding:0 2px}
+#elo .bar nav button{display:flex;gap:8px;align-items:center;font-weight:550;font-size:14px;color:#102b45;padding:0 2px}
 #elo .bar nav [aria-current]{color:var(--rose)}
 #elo .bar nav [aria-current]:after{bottom:-1px;border-radius:3px}
 #elo .bar .mini{display:none}
 #elo .switcher{display:flex;gap:5px;align-items:center}
 #elo .switcher button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:7px;height:37px;padding:5px 9px;font-size:13px;color:var(--p);font-weight:600}
-#elo .switcher button:hover{background:#f5f2f7}
+#elo .switcher button:hover{background:#ffffff}
 #elo #profiles{border:1px solid var(--line)}
 #elo .title{padding:23px 0 19px}
-#elo h1{font-weight:620;font-size:clamp(26px,2.1vw,34px);letter-spacing:-1px;color:#40294f}
+#elo h1{font-weight:620;font-size:clamp(26px,2.1vw,34px);letter-spacing:-1px;color:#102b45}
 #elo h1 em{color:inherit}
-#elo .panel{box-shadow:0 2px 5px #32124303;border-color:#dfdce6}
-#elo .section h2,#elo h2{font-size:18px;letter-spacing:-.3px;color:#513462}
-#elo .primary{background:#5d396e;border-color:#5d396e}
+#elo .panel{box-shadow:0 2px 5px #102b4503;border-color:#d2dce5}
+#elo .section h2,#elo h2{font-size:18px;letter-spacing:-.3px;color:#102b45}
+#elo .primary{background:#102b45;border-color:#102b45}
 #elo :is(.primary,.second,.link){gap:7px}
 #elo .advice,#elo .alert,#elo .ok{border-radius:6px}
 #elo svg{flex:none}
@@ -146,7 +146,7 @@
  #elo .brand{font-size:19px}
  #elo .brand b{font-size:25px}
  #elo .brand i{width:20px;height:20px}
- #elo .bar nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;inset:auto 0 0;z-index:40;gap:0;width:100%;padding:6px 4px calc(5px + env(safe-area-inset-bottom));background:white;border-top:1px solid var(--line);box-shadow:0 -3px 14px #33194208}
+ #elo .bar nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;inset:auto 0 0;z-index:40;gap:0;width:100%;padding:6px 4px calc(5px + env(safe-area-inset-bottom));background:white;border-top:1px solid var(--line);box-shadow:0 -3px 14px #102b4508}
  #elo .bar nav button{justify-content:center;flex-direction:column;min-height:53px;gap:4px;font-size:12px;padding:0;letter-spacing:0}
  #elo .bar nav svg{width:22px;height:22px}
  #elo .bar nav [aria-current]:after{inset:-6px 25% auto}
@@ -186,13 +186,13 @@
 #elo .guide .muted{margin-top:12px}
 #elo .guide ul{padding-left:19px;font-size:15px;line-height:1.7}
 #elo .numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0 0;gap:0 20px}
-#elo .numbers a,#elo .dc,#elo .building{color:var(--ink);font-size:14px;text-decoration:none;padding:12px 0;border-bottom:1px solid #ebe7ef;text-align:left}
+#elo .numbers a,#elo .dc,#elo .building{color:var(--ink);font-size:14px;text-decoration:none;padding:12px 0;border-bottom:1px solid #edf3f8;text-align:left}
 #elo .numbers a:hover,#elo .dc:hover{color:var(--rose)}
 #elo .numbers b{font-size:20px;color:var(--p);letter-spacing:-.4px}
-#elo .numbers svg{margin-left:auto;color:#755488}
+#elo .numbers svg{margin-left:auto;color:#8da2b4}
 #elo .dc{justify-content:space-between;flex-wrap:wrap;border:0;padding:13px 0 0;font-size:13px;gap:3px}
-#elo .condition{padding:14px;background:#f4f2f7;color:#3f3350;border-radius:7px}
-#elo .condition p{font-size:14px;margin-top:4px;color:#514762}
+#elo .condition{padding:14px;background:#ffffff;color:#102b45;border-radius:7px}
+#elo .condition p{font-size:14px;margin-top:4px;color:#102b45}
 #elo .quick{display:flex;gap:10px;flex-wrap:wrap}
 #elo .quick button{flex:1 1 auto;min-height:47px;padding-inline:10px}
 #elo .help{background:#b81942;border-color:#b81942}
@@ -200,18 +200,18 @@
 #elo .atlas{width:100%;position:relative;aspect-ratio:1.28;overflow:hidden;background:#e8eff3;border-block:1px solid #d7dce5}
 #elo .atlas.preview{aspect-ratio:1.66}
 #elo .atlas #land{position:absolute;display:block;width:100%;height:100%;inset:0;user-select:none;cursor:grab}
-#elo .region,#elo .edge,#elo .highlight,#elo .flood{vector-effect:non-scaling-stroke;stroke:#c7bfce;stroke-width:.85;fill:#fffeff;cursor:pointer}
+#elo .region,#elo .edge,#elo .highlight,#elo .flood{vector-effect:non-scaling-stroke;stroke:#d2dce5;stroke-width:.85;fill:#fffeff;cursor:pointer}
 #elo .region.atRisk{fill:#f8c4be}
-#elo .region.here:not(.atRisk){fill:#d8c6ea}
+#elo .region.here:not(.atRisk){fill:#edf3f8}
 #elo .region:hover{filter:brightness(.94)}
-#elo .edge,#elo .highlight,#elo .flood{pointer-events:none;stroke:#8a749c;stroke-width:1.4;fill:none}
-#elo .highlight{stroke:#663482;stroke-width:2.6}
+#elo .edge,#elo .highlight,#elo .flood{pointer-events:none;stroke:#8da2b4;stroke-width:1.4;fill:none}
+#elo .highlight{stroke:#102b45;stroke-width:2.6}
 #elo .flood{fill:url(#stripes);fill-rule:evenodd;stroke:#3983ac;stroke-width:.85}
-#elo #words{pointer-events:none;font-size:12px;fill:#554861;stroke:white;stroke-width:3.5;paint-order:stroke;stroke-linejoin:round;text-anchor:middle;font-weight:600}
-#elo #words .major{font-size:14px;fill:#472055}
-#elo .enlarge{position:absolute;right:11px;bottom:10px;box-shadow:0 2px 7px #2b153618;padding:8px 11px;min-height:36px}
+#elo #words{pointer-events:none;font-size:12px;fill:#102b45;stroke:white;stroke-width:3.5;paint-order:stroke;stroke-linejoin:round;text-anchor:middle;font-weight:600}
+#elo #words .major{font-size:14px;fill:#102b45}
+#elo .enlarge{position:absolute;right:11px;bottom:10px;box-shadow:0 2px 7px #102b4518;padding:8px 11px;min-height:36px}
 #elo .legend{flex-wrap:wrap;gap:7px 14px;margin-bottom:8px;font-size:12px}
-#elo .legend span:before{content:"";display:inline-block;margin-right:6px;vertical-align:-1px;width:11px;height:11px;background:#d8c6ea;border:1.5px solid #734997;border-radius:2px}
+#elo .legend span:before{content:"";display:inline-block;margin-right:6px;vertical-align:-1px;width:11px;height:11px;background:#edf3f8;border:1.5px solid #8da2b4;border-radius:2px}
 #elo .legend span:nth-child(2):before{background:#f8c4be;border-color:#c95147}
 #elo .legend span:nth-child(3):before{background:repeating-linear-gradient(45deg,white,white 2px,#327097 3px,#327097 4px);border-color:#3983ac}
 #elo .brief{background:#fff2eb;border:1px solid #f6d3bf;border-radius:8px;padding:15px 16px;overflow-wrap:anywhere}
@@ -223,7 +223,7 @@
 #elo .building{width:100%;justify-content:space-between;padding-inline:4px}
 #elo .building small{display:block;color:var(--muted);margin-top:4px}
 #elo .building strong{font-weight:600;font-size:13px}
-#elo .building:hover,#elo .building.picked{background:#f3eef9}
+#elo .building:hover,#elo .building.picked{background:#ffffff}
 #elo .emptyBox{text-align:center;padding:48px 20px;color:var(--p)}
 #elo .emptyBox h2{justify-content:center;margin:12px 0 5px}
 #elo .emptyBox p{color:var(--muted);margin-bottom:16px}
@@ -287,7 +287,7 @@
 #elo .brand{font-size:18px}
 #elo .brand .role{font-size:12px}
 #elo #nav{max-width:100%}
-#elo .heroHint{color:#635a68;font-size:13px}
+#elo .heroHint{color:#102b45;font-size:13px}
 #elo .signal{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 #elo .signal:last-child{border-bottom:0}
 #elo .signal p{margin-top:6px}
@@ -302,7 +302,7 @@
 #elo .houses{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(350px,100%),1fr))}
 #elo .house,#elo .shelterHint,#elo .alertInner{overflow-wrap:anywhere;min-width:0}
 #elo .house .line>b{white-space:nowrap;color:var(--p)}
-#elo .shelterHint{display:grid;gap:6px;background:#f6f2f8;border-left:3px solid var(--p);padding:12px 14px;border-radius:8px}
+#elo .shelterHint{display:grid;gap:6px;background:#ffffff;border-left:3px solid var(--p);padding:12px 14px;border-radius:8px}
 #elo .shelterHint h3{font-size:16px}
 #elo .shelterHint button{justify-self:start}
 #elo .supply{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line);padding:12px 0}
@@ -315,8 +315,8 @@
 #elo #houseMap{cursor:crosshair;max-height:330px}
 #elo .steps{padding:0 0 0 20px;margin:4px 0;display:grid;gap:5px;line-height:1.4}
 #elo .steps li::marker{color:var(--rose)}
-#elo #alertBox{border:none;border-radius:16px;padding:0;width:min(460px,96vw);max-width:96vw;max-height:94dvh;background:#fff;color:var(--ink);box-shadow:0 12px 80px #23112b45;overscroll-behavior:contain}
-#elo #alertBox::backdrop{background:#22162bbc}
+#elo #alertBox{border:none;border-radius:16px;padding:0;width:min(460px,96vw);max-width:96vw;max-height:94dvh;background:#fff;color:var(--ink);box-shadow:0 12px 80px #102b4545;overscroll-behavior:contain}
+#elo #alertBox::backdrop{background:#102b45bc}
 body:has(dialog[open]){overflow:hidden}
 #elo .alertBand{display:flex;align-items:center;gap:10px;background:var(--p);padding:12px 20px;font-weight:750;text-transform:uppercase;color:white;letter-spacing:.6px}
 #elo .band3{background:#b81240}
@@ -334,7 +334,7 @@ body:has(dialog[open]){overflow:hidden}
 #elo .models{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #elo .models button{font-size:14px;padding:9px 12px}
 #elo #guidance{min-height:88px}
-#elo .alertInner small,#elo .shelterHint small{color:#5d5366}
+#elo .alertInner small,#elo .shelterHint small{color:#102b45}
 @media(max-width:760px){#elo #nav{grid-template-columns:repeat(var(--tabs),minmax(0,1fr))}#elo .bar nav button{font-size:11px}#elo .alertInner{padding:13px 14px}#elo .readBar{padding:10px 12px}#elo .readBar button{padding:10px 12px;font-size:14px}#elo .alertBand{padding:11px 14px}#elo .overview .tools{gap:6px}#elo .house{gap:11px}#elo .supply strong{font-size:16px}}
 
 #elo .whereBar,#elo .whereBar>div{display:flex;align-items:center;gap:10px}
@@ -345,8 +345,8 @@ body:has(dialog[open]){overflow:hidden}
 #elo .whereBar small{font-size:12px;color:var(--muted)}
 #elo .whereBar strong{font-size:15px}
 #elo .whereBar button{flex:none;min-height:42px}
-#elo #locDialog{width:min(440px,94vw);max-width:94vw;max-height:93dvh;background:#fff;border-radius:15px;color:var(--ink);padding:0;border:0;box-shadow:0 14px 72px #25163442;overscroll-behavior:contain}
-#elo #locDialog::backdrop{background:#22162baa}
+#elo #locDialog{width:min(440px,94vw);max-width:94vw;max-height:93dvh;background:#fff;border-radius:15px;color:var(--ink);padding:0;border:0;box-shadow:0 14px 72px #102b4542;overscroll-behavior:contain}
+#elo #locDialog::backdrop{background:#102b45aa}
 #elo #locDialog .stack{gap:12px;grid-template-columns:minmax(0,1fr)}
 #elo #locDialog .tools{justify-content:space-between}
 #elo #useArea{margin-left:auto}
@@ -360,15 +360,15 @@ body:has(dialog[open]){overflow:hidden}
 
 #noticeDock,#elo #incoming{margin:14px 0}
 #noticeDock[hidden],#elo #incoming[hidden]{display:none}
-#noticeDock .eloPush,#elo .eloPush{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;width:100%;border:1px solid #e6c6a6;border-left:5px solid #ae480b;border-radius:12px;padding:14px 17px;color:#332637;background:#fff9f2;line-height:1.35;text-align:left;overflow-wrap:anywhere;font:15px/1.4 "Segoe UI",Arial,sans-serif}
+#noticeDock .eloPush,#elo .eloPush{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;width:100%;border:1px solid #e6c6a6;border-left:5px solid #ae480b;border-radius:12px;padding:14px 17px;color:#102b45;background:#fff9f2;line-height:1.35;text-align:left;overflow-wrap:anywhere;font:15px/1.4 "Segoe UI",Arial,sans-serif}
 #noticeDock .eloPush.extreme,#elo .eloPush.extreme{background:#fff5f7;border-color:#efcad4;border-left-color:#b51440}
-#noticeDock .eloPush small,#elo .eloPush small{font-weight:700;font-size:11px;letter-spacing:.7px;color:#695873;text-transform:uppercase}
+#noticeDock .eloPush small,#elo .eloPush small{font-weight:700;font-size:11px;letter-spacing:.7px;color:#102b45;text-transform:uppercase}
 #noticeDock .eloPush strong,#elo .eloPush strong{font-size:18px;color:#883508}
 #noticeDock .eloPush.extreme strong,#elo .eloPush.extreme strong{color:#a41138}
-#noticeDock .eloPush span,#elo .eloPush span{font-size:13px;color:#5a4f60}
-#noticeDock .eloPush p,#elo .eloPush p{font-size:16px;margin:3px 0;color:#271e2d;line-height:1.33;font-weight:550}
-#noticeDock .eloPush b,#elo .eloPush b{font-size:14px;color:#603974}
-#noticeDock .eloPush:hover,#elo button.eloPush:hover{box-shadow:0 0 0 2px #653776}
+#noticeDock .eloPush span,#elo .eloPush span{font-size:13px;color:#102b45}
+#noticeDock .eloPush p,#elo .eloPush p{font-size:16px;margin:3px 0;color:#102b45;line-height:1.33;font-weight:550}
+#noticeDock .eloPush b,#elo .eloPush b{font-size:14px;color:#102b45}
+#noticeDock .eloPush:hover,#elo button.eloPush:hover{box-shadow:0 0 0 2px #102b45}
 #elo .preferences{border-top:1px solid var(--line);padding-top:9px}
 #elo .preferences summary{font-weight:600;color:var(--p)}
 #elo .preferences p,#elo .preferences small{display:block;margin:8px 0}
@@ -379,9 +379,9 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:760px){#elo .previewRow{grid-template-columns:1fr;gap:10px}#noticeDock .eloPush,#elo .eloPush{padding:12px 14px;gap:3px}}
 
 #elo .callNow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#elo .callNow a{display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #d8ccdf;border-radius:8px;padding:11px 8px;flex:1;font-size:14px;line-height:1.3;min-height:46px;font-weight:600;color:var(--p);text-decoration:none;background:white;text-align:center}
+#elo .callNow a{display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #d2dce5;border-radius:8px;padding:11px 8px;flex:1;font-size:14px;line-height:1.3;min-height:46px;font-weight:600;color:var(--p);text-decoration:none;background:white;text-align:center}
 #elo .callNow a:first-child{background:#a91a3e;color:white;border-color:#a91a3e}
-#elo .callNow a:hover{box-shadow:0 0 0 2px #72527a}
+#elo .callNow a:hover{box-shadow:0 0 0 2px #102b45}
 #elo .callTop{margin:0 0 16px;max-width:620px}
 #elo .callTop small{display:block;margin-top:5px;color:var(--muted)}
 #elo .brief.level2{border-left:4px solid #ae480b}
@@ -411,7 +411,7 @@ body:has(dialog[open]){overflow:hidden}
 #elo .brief button {white-space:normal}
 #elo .region.atRisk.extremeRisk{fill:#c82b50}
 #elo .region.atRisk.severeRisk{fill:#f59f50}
-#elo .atlas .highlight{fill:none;stroke:#382242}
+#elo .atlas .highlight{fill:none;stroke:#102b45}
 #elo #serviceFilter{min-width:0}
 #elo .serviceChoice{margin-bottom:14px}
 @media(max-width:520px){#elo .serviceChoice .tools button{min-width:110px;padding:8px;font-size:13px}#elo .legend{gap:8px}}
@@ -436,8 +436,8 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:520px){#elo .smsBox .tools button{width:100%}}
 
 /* Preferências de leitura compartilhadas */
-html{--page:#f5f5fa;--card:#fff;--text:#261f31;--sub:#52495e;--main:#543167;--fill:#5c336f;--onfill:#fff;--soft:#f1eaf7;--edge:#d8d2e2;--outline:#9686a2;--highlight:#a30f3e;--focus:#185cbe;--field:#fff;--sea:#e1eef4;--land:#fff;--border:#aea4b9;--chosen:#c7b3e8;--mapwords:#372841;--access:#176148;--blue:#105b8e;--positive:#e0f4e8;--press:#fce6ed;--bodySize:1.125rem;--subSize:1rem;--labelSize:1.0625rem;--titleSize:1.85rem;--sectionSize:1.36rem;--navSize:1.06rem;--phoneNav:.91rem;color-scheme:light}
-html.dark{color-scheme:dark;--page:#14121c;--card:#211e2c;--text:#f8f6fb;--sub:#d5cfe1;--main:#e0c0ff;--fill:#d9b8fa;--onfill:#2c123e;--soft:#362940;--edge:#4b4359;--outline:#9387a3;--highlight:#ff98b5;--focus:#ffd464;--field:#191623;--sea:#132431;--land:#302e40;--border:#635c75;--chosen:#624886;--mapwords:#fff;--access:#8be3bc;--blue:#9ed9ff;--positive:#153929;--press:#522139}
+html{--page:#f5f5fa;--card:#fff;--text:#102b45;--sub:#102b45;--main:#102b45;--fill:#102b45;--onfill:#fff;--soft:#ffffff;--edge:#d2dce5;--outline:#8da2b4;--highlight:#a30f3e;--focus:#185cbe;--field:#fff;--sea:#e1eef4;--land:#fff;--border:#8da2b4;--chosen:#edf3f8;--mapwords:#102b45;--access:#176148;--blue:#105b8e;--positive:#e0f4e8;--press:#fce6ed;--bodySize:1.125rem;--subSize:1rem;--labelSize:1.0625rem;--titleSize:1.85rem;--sectionSize:1.36rem;--navSize:1.06rem;--phoneNav:.91rem;color-scheme:light}
+html.dark{color-scheme:dark;--page:#102b45;--card:#102b45;--text:#ffffff;--sub:#d2dce5;--main:#ffffff;--fill:#ffffff;--onfill:#102b45;--soft:#102b45;--edge:#102b45;--outline:#8da2b4;--highlight:#ff98b5;--focus:#ffd464;--field:#102b45;--sea:#132431;--land:#102b45;--border:#102b45;--chosen:#8da2b4;--mapwords:#fff;--access:#8be3bc;--blue:#9ed9ff;--positive:#153929;--press:#522139}
 html.large{--bodySize:1.375rem;--subSize:1.19rem;--labelSize:1.29rem;--titleSize:2.12rem;--sectionSize:1.6rem;--navSize:1.19rem;--phoneNav:1.045rem}
 html body{margin:0;background:var(--page);color:var(--text)}
 html button,html a,html label,html summary{touch-action:manipulation}
@@ -528,8 +528,8 @@ html #elo #words,html #elo #words .major{font-size:15px;fill:var(--mapwords);str
 html #elo #words .major{font-size:17px}
 html.large #elo #words{font-size:17px}
 html.large #elo #words .major{font-size:19px}
-html.dark #elo :is(.locmap,#pickMap) :is([fill="#eeeaf2"],[fill="#ede8f3"]){fill:var(--land);stroke:var(--border)}
-html.dark #elo :is(.locmap,#pickMap) :is([fill="#cbb6dc"],[fill="#c4abd9"]){fill:var(--chosen)}
+html.dark #elo :is(.locmap,#pickMap) :is([fill="#edf3f8"],[fill="#edf3f8"]){fill:var(--land);stroke:var(--border)}
+html.dark #elo :is(.locmap,#pickMap) :is([fill="#d2dce5"],[fill="#d2dce5"]){fill:var(--chosen)}
 html #elo .zoom button{font-size:25px;width:46px;height:46px;color:var(--main)}
 html #elo :is(.zoom,#nav) button:focus-visible{outline-offset:-4px}
 html #elo #alertBox .alertInner h2{color:var(--text);font-size:var(--titleSize)}
@@ -588,7 +588,7 @@ html #elo #content h1[tabindex="-1"]:focus{outline:none}
 html #elo .alertInner .steps,html #elo .alertInner h2{overflow-wrap:anywhere}
 html #elo .numbers a:first-child{padding-top:6px}
 html #elo .alertInner small,html #elo .shelterHint small{color:var(--sub)}
-</style><header><div class="frame bar"><div class="brand"><b>EL<i aria-hidden="true"></i></b><span class="brandName">Segurança</span><span class="role">Gestor</span></div><nav id="nav" aria-label="Operação"></nav><div class="switcher"><div class="readTools" role="group" aria-label="Opções de leitura"><button type="button" id="readSize" aria-label="Letras maiores" aria-pressed="false" title="Aumentar a letra">A+</button></div><div class="viewTools" role="group" aria-label="Tela e perfil"><button type="button" id="screen"></button><button type="button" id="profiles" title="Voltar à escolha de perfil" aria-label="Voltar à escolha de perfil"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Voltar</span></button></div></div></div></header><main class="frame"><noscript>Abra este arquivo em um navegador com JavaScript habilitado.</noscript><div id="status" style="margin-top:15px" class="advice" role="status" hidden></div><div id="content"></div></main></div><style>#elo .serviceChoice .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}html body #elo#elo .serviceChoice .tools>button{width:100%;min-width:0;margin:0;height:auto;padding-inline:8px;line-height:1.25;font-size:min(var(--labelSize),4.2vw)}html body #elo#elo section[aria-label="Telefones de emergência"] .numbers{margin-top:0}html body #elo#elo section[aria-label="Telefones de emergência"] .numbers>a:first-child{padding-top:0}html body #elo#elo .legend :is(.kindKey,.poiKey)::before{background:var(--k)!important;border-color:var(--k)!important}html body #elo#elo .legend .kindKey::before{border-radius:50%}html body #elo#elo .poiGroup{border-top:1px solid var(--line)}html body #elo#elo .poiGroup>summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;font-weight:600}html body #elo#elo .poiGroup>summary small{margin-left:auto;color:var(--muted);font-weight:400}html body #elo#elo .poiDot{width:12px;height:12px;border-radius:3px;display:inline-block}html body #elo#elo .waBtn{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:14px;margin-bottom:6px;border-radius:10px;background:#16723f;color:#fff;text-decoration:none;font-weight:600}html body #elo#elo .waBtn .waNum{display:inline-flex;align-items:center;gap:8px;font-size:1.15em;font-weight:700}html body #elo#elo .waBtn .waIco{flex:none}html body #elo#elo .waBtn b{background:#fff;color:#16723f;border-radius:999px;padding:8px 16px;white-space:nowrap}html #elo svg .histZona{fill:#2f7fb8;stroke:#1f5f8f;stroke-width:.6;pointer-events:none}html #elo svg .histZona.n1{fill-opacity:.3}html #elo svg .histZona.n2{fill-opacity:.52}html #elo svg .histZona.n3{fill-opacity:.75}html #elo svg .histRegiao{fill:url(#stripes);stroke:#3983ac;stroke-width:.5;opacity:.6;pointer-events:none}#elo .histSel{position:relative;margin:12px 0 10px}#elo .histSelRotulo{display:block;font-size:14px;font-weight:650;color:#40294f;margin-bottom:6px}html body #elo#elo .histSelBotao{width:100%;display:flex;align-items:center;gap:10px;min-height:52px;padding:12px 14px;margin:0;background:#fff;border:1.5px solid #d2c4dc;border-radius:12px;color:var(--p);font-size:16px;font-weight:650;line-height:1.2;text-align:left;cursor:pointer;box-shadow:0 1px 3px #3212430f;transition:border-color .15s,box-shadow .15s}html body #elo#elo .histSelBotao:hover{border-color:#a98bbd}html body #elo#elo .histSelBotao[aria-expanded="true"],html body #elo#elo .histSelBotao:focus-visible{border-color:var(--p);box-shadow:0 0 0 3px #5d396e26;outline:none}#elo .histSelBotao small{margin-left:auto;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}#elo .histSelSeta{flex:none;transition:transform .15s}#elo .histSelBotao[aria-expanded="true"] .histSelSeta{transform:rotate(180deg)}#elo .histSelLista{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid #dfdce6;border-radius:14px;box-shadow:0 12px 32px #2b153630;outline:none}#elo .histSelLista[hidden]{display:none}#elo .histSelLista li{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 12px;border-radius:10px;font-size:16px;color:#40294f;cursor:pointer}#elo .histSelLista li small{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}#elo .histSelLista li:hover,#elo .histSelLista li.ativo{background:#f6f0f9}#elo .histSelLista li[aria-selected="true"]{background:#efe5f5;color:var(--p);font-weight:650}#elo .histSelMarca{flex:none;width:16px;height:16px;display:inline-flex;color:var(--p)}#elo .histTexto{margin:6px 0;font-size:14px;line-height:1.45;color:#40294f}#elo .histLegenda{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:8px 0}#elo .histLegenda span::before{content:"";display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px;border:1.5px solid #1f5f8f;border-radius:2px;background:#2f7fb8}#elo .histLegenda .n1::before{opacity:.35}#elo .histLegenda .n2::before{opacity:.6}#elo .histLegenda .reg::before{background:repeating-linear-gradient(45deg,white,white 2px,#327097 3px,#327097 4px);border-color:#3983ac}</style><script>window.eloExt={afterRender:[]}</script><script src="js/sync.js"></script><script src="js/historico.js"></script><script src="js/chamados.js"></script><script src="js/situacao.js"></script><script src="js/impacto.js"></script><script>(function(){
+</style><header><div class="frame bar"><div class="brand"><img class="sos-logo" src="sos.svg" alt="SOS Pelotas" width="89" height="40"><span class="role">Gestor</span></div><nav id="nav" aria-label="Operação"></nav><div class="switcher"><div class="readTools" role="group" aria-label="Opções de leitura"><button type="button" id="readSize" aria-label="Letras maiores" aria-pressed="false" title="Aumentar a letra">A+</button></div><div class="viewTools" role="group" aria-label="Tela e perfil"><button type="button" id="screen"></button><button type="button" id="profiles" title="Voltar à escolha de perfil" aria-label="Voltar à escolha de perfil"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Voltar</span></button></div></div></div></header><main class="frame"><noscript>Abra este arquivo em um navegador com JavaScript habilitado.</noscript><div id="status" style="margin-top:15px" class="advice" role="status" hidden></div><div id="content"></div></main></div><style>#elo .serviceChoice .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}html body #elo#elo .serviceChoice .tools>button{width:100%;min-width:0;margin:0;height:auto;padding-inline:8px;line-height:1.25;font-size:min(var(--labelSize),4.2vw)}html body #elo#elo section[aria-label="Telefones de emergência"] .numbers{margin-top:0}html body #elo#elo section[aria-label="Telefones de emergência"] .numbers>a:first-child{padding-top:0}html body #elo#elo .legend :is(.kindKey,.poiKey)::before{background:var(--k)!important;border-color:var(--k)!important}html body #elo#elo .legend .kindKey::before{border-radius:50%}html body #elo#elo .poiGroup{border-top:1px solid var(--line)}html body #elo#elo .poiGroup>summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;font-weight:600}html body #elo#elo .poiGroup>summary small{margin-left:auto;color:var(--muted);font-weight:400}html body #elo#elo .poiDot{width:12px;height:12px;border-radius:3px;display:inline-block}html body #elo#elo .waBtn{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:14px;margin-bottom:6px;border-radius:10px;background:#16723f;color:#fff;text-decoration:none;font-weight:600}html body #elo#elo .waBtn .waNum{display:inline-flex;align-items:center;gap:8px;font-size:1.15em;font-weight:700}html body #elo#elo .waBtn .waIco{flex:none}html body #elo#elo .waBtn b{background:#fff;color:#16723f;border-radius:999px;padding:8px 16px;white-space:nowrap}html #elo svg .histZona{fill:#2f7fb8;stroke:#1f5f8f;stroke-width:.6;pointer-events:none}html #elo svg .histZona.n1{fill-opacity:.3}html #elo svg .histZona.n2{fill-opacity:.52}html #elo svg .histZona.n3{fill-opacity:.75}html #elo svg .histRegiao{fill:url(#stripes);stroke:#3983ac;stroke-width:.5;opacity:.6;pointer-events:none}#elo .histSel{position:relative;margin:12px 0 10px}#elo .histSelRotulo{display:block;font-size:14px;font-weight:650;color:#102b45;margin-bottom:6px}html body #elo#elo .histSelBotao{width:100%;display:flex;align-items:center;gap:10px;min-height:52px;padding:12px 14px;margin:0;background:#fff;border:1.5px solid #d2dce5;border-radius:12px;color:var(--p);font-size:16px;font-weight:650;line-height:1.2;text-align:left;cursor:pointer;box-shadow:0 1px 3px #102b450f;transition:border-color .15s,box-shadow .15s}html body #elo#elo .histSelBotao:hover{border-color:#8da2b4}html body #elo#elo .histSelBotao[aria-expanded="true"],html body #elo#elo .histSelBotao:focus-visible{border-color:var(--p);box-shadow:0 0 0 3px #102b4526;outline:none}#elo .histSelBotao small{margin-left:auto;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}#elo .histSelSeta{flex:none;transition:transform .15s}#elo .histSelBotao[aria-expanded="true"] .histSelSeta{transform:rotate(180deg)}#elo .histSelLista{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid #d2dce5;border-radius:14px;box-shadow:0 12px 32px #102b4530;outline:none}#elo .histSelLista[hidden]{display:none}#elo .histSelLista li{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 12px;border-radius:10px;font-size:16px;color:#102b45;cursor:pointer}#elo .histSelLista li small{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}#elo .histSelLista li:hover,#elo .histSelLista li.ativo{background:#ffffff}#elo .histSelLista li[aria-selected="true"]{background:#edf3f8;color:var(--p);font-weight:650}#elo .histSelMarca{flex:none;width:16px;height:16px;display:inline-flex;color:var(--p)}#elo .histTexto{margin:6px 0;font-size:14px;line-height:1.45;color:#102b45}#elo .histLegenda{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:8px 0}#elo .histLegenda span::before{content:"";display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px;border:1.5px solid #1f5f8f;border-radius:2px;background:#2f7fb8}#elo .histLegenda .n1::before{opacity:.35}#elo .histLegenda .n2::before{opacity:.6}#elo .histLegenda .reg::before{background:repeating-linear-gradient(45deg,white,white 2px,#327097 3px,#327097 4px);border-color:#3983ac}</style><script>window.eloExt={afterRender:[]}</script><script src="js/sync.js"></script><script src="js/historico.js"></script><script src="js/chamados.js"></script><script src="js/situacao.js"></script><script src="js/impacto.js"></script><script>(function(){
 'use strict'
 
 const strokes={
@@ -987,7 +987,7 @@ function brief(b){
 }
 
 let inDialog='',firstVisit=true
-const notifPrefs=()=>`<details class="preferences"><summary>Notificações</summary><p>Os alertas severos e extremos da área salva aparecem na entrada e dentro do Elo. A confirmação de leitura fica no detalhe.</p>
+const notifPrefs=()=>`<details class="preferences"><summary>Notificações</summary><p>Os alertas severos e extremos da área salva aparecem na entrada e dentro do SOS Pelotas. A confirmação de leitura fica no detalhe.</p>
  ${bridge.canNotify()&&!bridge.notificationUnavailable?button(bridge.wantsNotify()?'Desativar avisos do navegador':'Ativar avisos do navegador','notify','second'):''}
  <small id="notifyStatus" role="status"></small></details>`
 async function preferences(btn){
@@ -995,7 +995,7 @@ async function preferences(btn){
  const ok=await bridge.enableNotice()
  btn.disabled=false
  btn.textContent=bridge.wantsNotify()?'Desativar avisos do navegador':'Ativar avisos do navegador'
- $('notifyStatus').textContent=ok?(bridge.wantsNotify()?'Ativados. Mantenha o Elo aberto em segundo plano.':'Desativados. Os alertas continuam dentro do Elo.'):'Avisos do sistema indisponíveis ou sem permissão. Os alertas continuam dentro do Elo.'
+ $('notifyStatus').textContent=ok?(bridge.wantsNotify()?'Ativados. Mantenha o SOS Pelotas aberto em segundo plano.':'Desativados. Os alertas continuam dentro do SOS Pelotas.'):'Avisos do sistema indisponíveis ou sem permissão. Os alertas continuam dentro do SOS Pelotas.'
 }
 if(!isManager){
  $('content').insertAdjacentHTML('beforebegin','<div id="incoming" role="alert" aria-atomic="true" hidden></div>')
@@ -1501,7 +1501,7 @@ function bulletinPanel(){
  <label>Válido até<input id="expiry" type="datetime-local" value="${b?.until||''}" required></label>
  <label>Gravidade informada<select id="severity">${options(severities,b?last(b).severity||0:0)}</select></label><label>Nível previsto do canal (m) · opcional<input id="alertLevel" type="number" inputmode="decimal" min="0" max="6" step="0.01" placeholder="Ex.: 2,5" value="${b&&last(b).level_m!=null?last(b).level_m:''}"></label><label class="full">Orientação recebida<textarea id="guidance" required maxlength="320" placeholder="Ação recomendada pelo órgão emissor">${e(b?last(b).action:'')}</textarea></label></div>
 
- <div><div id="previewCard" class="eloPush"><small>Elo Segurança</small><strong id="previewTitle"></strong><span id="previewArea"></span><b>Ver alerta completo →</b></div><small id="previewFlag"></small></div>
+ <div><div id="previewCard" class="eloPush"><small>SOS Pelotas</small><strong id="previewTitle"></strong><span id="previewArea"></span><b>Ver alerta completo →</b></div><small id="previewFlag"></small></div>
  <div class="tools"><button class="primary">Publicar alerta</button>${btn('Cancelar','cancelB','link')}</div></form></div>`
 
 }

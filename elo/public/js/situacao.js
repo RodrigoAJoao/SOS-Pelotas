@@ -1,4 +1,4 @@
-// situacao.js: tela "Situação agora" do gestor (Elo).
+// situacao.js: tela "Situação agora" do gestor (SOS Pelotas).
 // Três blocos, nesta ordem: Agora, Cenário por nível, Resumo da situação (IA).
 // O app recria o contêiner #eloSituacao vazio a cada render; este módulo guarda o estado
 // (nível escolhido, campos digitados, resumo gerado) e repinta a partir dele.
@@ -89,12 +89,12 @@
     try { return Promise.resolve(a.send('POST', caminho, corpo)) } catch (e) { return Promise.reject(e) }
   }
   function msgErro(e, oQue) {
-    // Quando o servidor do Elo recusa, ele manda um texto próprio; sem texto, o erro veio de outro lugar.
+    // Quando o servidor do SOS Pelotas recusa, ele manda um texto próprio; sem texto, o erro veio de outro lugar.
     const dito = e && e.message && !/^Erro \d+$/.test(e.message) ? String(e.message).replace(/[.\s]+$/, '') : ''
     let m
     if (e && e.semServidor) m = 'Sem servidor nesta página.'
     else if (e && e.status && dito) m = 'O servidor recusou: ' + dito + '.'
-    else if (e && [404, 405, 501].includes(e.status)) m = 'Este endereço não tem o servidor do Elo (erro ' + e.status + ').'
+    else if (e && [404, 405, 501].includes(e.status)) m = 'Este endereço não tem o servidor do SOS Pelotas (erro ' + e.status + ').'
     else if (e && e.status) m = 'O servidor respondeu com erro ' + e.status + '.'
     else if (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) m = 'O servidor demorou demais para responder.'
     else m = 'Sem conexão com o servidor.'
