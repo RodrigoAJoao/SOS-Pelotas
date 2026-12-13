@@ -23,7 +23,7 @@ function page(html,role){
            "window.eloApp={isManager,geo,keys:{pubKey,houseKey},state:()=>({page,area,pointer,focus}),refresh:()=>{before='';refresh()},go,ic,setLoc:(c,p)=>setLoc(c,p)}\nframeZone();render();before=signature()\n",'api');
   // 4) módulos carregados antes do script principal
   // config.js primeiro: diz ao sync.js onde está o servidor (vazio = o mesmo do site; no APK, o hospedado)
-  const mods=['config.js','sync.js','locais-fora.js','mapa-gestos.js','mapa-base.js',...(role==='gestor'?['historico.js','vendaval.js','risco.js','chamados.js','situacao.js','impacto.js']:['historico.js','vendaval.js','risco.js','impacto.js'])].map(m=>`<script src="js/${m}"></script>`).join('');
+  const mods=['config.js','sync.js','locais-fora.js','mapa-gestos.js','mapa-base.js','rua-local.js','seletor.js',...(role==='gestor'?['historico.js','vendaval.js','risco.js','chamados.js','situacao.js','impacto.js']:['historico.js','vendaval.js','risco.js','impacto.js'])].map(m=>`<script src="js/${m}"></script>`).join('');
   const css='<style>#elo .serviceChoice .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}'+
     'html body #elo#elo .serviceChoice .tools>button{width:100%;min-width:0;margin:0;height:auto;padding-inline:8px;line-height:1.25;font-size:min(var(--labelSize),4.2vw)}'+
     'html body #elo#elo section[aria-label="Telefones de emergência"] .numbers{margin-top:0}'+
@@ -290,6 +290,34 @@ function page(html,role){
     s=once(s,"function contacts(){","function dadosGuardados(){\n const st=window.eloApi&&eloApi.status?eloApi.status():null\n if(!st||st.online||!st.erro)return ''\n const t=st.sincronizadoEm?new Date(st.sincronizadoEm).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''\n return `<p class=\"eloGuardado\">Sem conexão com o servidor: alertas novos não chegam. ${t?'Este aparelho conferiu os alertas pela última vez em '+e(t)+'.':'Este aparelho ainda não recebeu alertas do servidor.'}</p>`\n}\nfunction semSinal(){\n const itens=['Mande SMS a um familiar com seu endereço: a mensagem costuma passar quando a ligação não completa.','Procure um lugar mais alto ou aberto para pegar sinal, sem se arriscar.','Ouça o rádio: a Defesa Civil passa orientações por ele.','Ficou ilhado? Fique no ponto mais alto e sinalize com pano claro ou lanterna.']\n return `<section class=\"panel box stack semSinal\"><h2>Sem sinal?</h2><ul>${itens.map(t=>'<li>'+t+'</li>').join('')}</ul><button class=\"second\" type=\"button\" data-do=\"page:4\">Ver pontos de apoio (funciona sem internet)</button></section>`\n}\nfunction contacts(){",'dados guardados e sem sinal');
     s=once(s,"${emergency()}","${emergency()}${semSinal()}",'sem sinal nos contatos');
   }
+  // ---- ajustes de 13/12: alerta mais curto, leitura confirmada antes de sair, rua e bairro, WhatsApp sem internet ----
+  // rua da posição (js/rua-local.js) como subtítulo da localização
+  s=once(s,"function locationBar(){","function ruaDoPonto(){const p=pointer;if(!p||!window.eloRuaLocal)return '';const lat=Number.isFinite(+p.lat)?+p.lat:-31.635-p.y/5100,lon=Number.isFinite(+p.lon)?+p.lon:p.x/4340-52.477;return window.eloRuaLocal.de(lat,lon)}\nfunction ruaBairro(){const z=atHome(),r=ruaDoPonto();return z&&r?`<small class=\"locSub\">${e(r)} · ${e(titleOf(z))}</small>`:''}\nfunction locationBar(){",'rua: funções');
+  s=once(s,"<strong>${z?e(locName(z)):'Não definida'}</strong></div></div>","<strong>${z?e(locName(z)):'Não definida'}</strong>${ruaBairro()}</div></div>",'rua: barra de localização');
+  s=once(s,"${local?'':' · Confira a área do aviso'}</p>","${local?'':' · Confira a área do aviso'}</p>${ruaBairro()}",'rua: janela do alerta');
+  // janela do alerta: sem o texto do INMET (a orientação escrita pela Defesa Civil continua)
+  if(role==="morador") s=once(s,"${q.action?`<div class=\"alertaTexto\"><p class=\"vd-rot\">${b.inmet?'O que diz o INMET':'Orientação do alerta'}</p><p>${e(q.action)}</p></div>`:''}","${q.action&&!b.inmet?`<div class=\"alertaTexto\"><p class=\"vd-rot\">Orientação do alerta</p><p>${e(q.action)}</p></div>`:''}",'alerta: sem o texto do INMET');
+  // "Li o alerta": o botão só fica sólido depois da caixa marcada; sair sem marcar (fechar ou ir aos guias) avisa em vermelho
+  s=once(s,"<div class=\"readBar\"><label class=\"check\"><input type=\"checkbox\" id=\"confirmRead\">Li o alerta</label><button class=\"primary\" type=\"button\" id=\"dismiss\" disabled>Confirmar e fechar</button></div>","<div class=\"readBar\"><label class=\"check\" id=\"readCheck\"><input type=\"checkbox\" id=\"confirmRead\" aria-describedby=\"readWarn\">Li o alerta</label><button class=\"primary readPend\" type=\"button\" id=\"dismiss\" aria-describedby=\"readWarn\">Confirmar e fechar</button><p id=\"readWarn\" class=\"readWarn\" role=\"alert\"></p></div>",'leitura: barra');
+  s=once(s,"$('confirmRead').onchange=()=>{$('dismiss').disabled=!$('confirmRead').checked}","$('confirmRead').onchange=()=>{const ok=$('confirmRead').checked;$('dismiss').classList.toggle('readPend',!ok);if(ok){$('readCheck').classList.remove('readFalta');$('readWarn').textContent=''}}",'leitura: caixa');
+  s=once(s,"$('confirmRead').checked=checked;$('dismiss').disabled=!checked;","$('confirmRead').checked=checked;$('dismiss').classList.toggle('readPend',!checked);",'leitura: sincronizar com o alerta aberto');
+  s=once(s,"if(!$('confirmRead').checked)return\n","if(!$('confirmRead').checked)return readWarn()\n",'leitura: fechar');
+  s=once(s,"function alertTab(n){\n","function readWarn(){const c=$('readCheck'),w=$('readWarn');if(c)c.classList.add('readFalta');if(w)w.textContent='Marque “Li o alerta” antes de sair do alerta.';$('confirmRead')?.focus()}\nfunction alertTab(n){\n if($('alertBox')?.open&&$('confirmRead')){if(!$('confirmRead').checked)return readWarn();alertRead={...alertRead,...safeGet('seg-read-6',{}),[inDialog]:true};safeSet('seg-read-6',alertRead)}\n",'leitura: sair pelos guias');
+  // abrigo marcado pelo gestor a partir de um local padrão: a descrição aparece no cartão
+  s=once(s,"<div><strong>${placeKinds[kindOf(r)]}</strong>${r.access?'<small> · Acesso adaptado</small>':''}</div>","<div><strong>${placeKinds[kindOf(r)]}</strong>${r.access?'<small> · Acesso adaptado</small>':''}</div>${r.descricao?`<p class=\"placeDesc\">${e(r.descricao)}</p>`:''}",'abrigo: descrição');
+  if(role==="gestor") s=once(s,"const rows=houses(),r={...spot,id:editingHouse||Date.now(),","const rows=houses(),antigo=rows.find(q=>q.id===editingHouse)||{},r={...spot,...(antigo.origem?{origem:antigo.origem}:{}),...(antigo.descricao?{descricao:antigo.descricao}:{}),id:editingHouse||Date.now(),",'abrigo: editar mantém descrição');
+  // WhatsApp sem internet: riscado, com aviso
+  if(role==="morador"){
+    s=once(s,"<a class=\"waBtn\" href=\"https://wa.me/5553997007575\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"WhatsApp da Defesa Civil de Pelotas, (53) 99700-7575: preciso de atendimento\">","<a class=\"waBtn${semRede()?' semRede':''}\" href=\"https://wa.me/5553997007575\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"WhatsApp da Defesa Civil de Pelotas, (53) 99700-7575: ${semRede()?'sem internet, não funciona agora':'preciso de atendimento'}\">",'whatsapp: sem internet');
+    s=once(s,"<b>Preciso de atendimento</b></a>","<b>Preciso de atendimento</b></a>${semRede()?'<p class=\"waAviso\">Sem internet: o WhatsApp não funciona agora. Se houver sinal de celular, ligue para os números abaixo.</p>':''}",'whatsapp: aviso');
+    s=once(s,"function contacts(){","const semRede=()=>{try{return navigator.onLine===false||localStorage.getItem('elo-debug-offline')==='1'}catch{return navigator.onLine===false}}\naddEventListener('online',()=>window.eloApp&&eloApp.refresh());addEventListener('offline',()=>window.eloApp&&eloApp.refresh())\nfunction contacts(){",'whatsapp: estado da rede');
+  }
+  s=once(s,"</head>","<style id=\"eloAjustes13\">html body #elo .locSub{display:block;margin:1px 0 0;color:var(--muted);font-size:.86em;font-weight:500}html body #elo .placeDesc{margin:4px 0 0}"+
+    "html body #elo#elo .readFalta{color:#a3112e;background:#fdeef3;outline:2px solid #b81240;outline-offset:2px;border-radius:6px;padding:2px 6px}"+
+    "html body #elo#elo .readBar #dismiss.readPend{background:transparent!important;color:var(--ink,#102b45)!important;border:2px solid currentColor!important;box-shadow:none!important}"+
+    "html body #elo#elo .readWarn{flex-basis:100%;margin:0;color:#a3112e;font-weight:650}html body #elo#elo .readWarn:empty{display:none}"+
+    "html body #elo#elo .waBtn.semRede{background:#e6e9ed;color:#4a525c}html body #elo#elo .waBtn.semRede :is(.waTit,.waNum,b){text-decoration:line-through}"+
+    "html body #elo#elo .waAviso{margin:0 0 8px;color:#a3112e;font-weight:650;text-align:center}</style></head>",'css ajustes 13/12');
   s=once(s,"</head>","<style id=\"eloLocaisCss\">html body #elo .placeSub{display:block;margin:2px 0 0;color:var(--ink)}"+
     "html body #elo#elo button.alertaNivel{width:100%;justify-content:flex-start;text-align:left}"+
     "html body #elo .eloGuardado,html body #elo .rk-baixo{margin:6px 0 0}html body #elo .eloGuardado{color:var(--muted);font-size:.92em}"+
@@ -357,7 +385,7 @@ idx=once(idx,'<title>Elo Pelotas · Segurança e localização</title>',
   '<link rel="apple-touch-icon" href="icones/icone-180.png"><meta name="theme-color" content="#102b45">'+
   '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">'+
   '<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="SOS Pelotas">'+
-  '<script src="js/config.js"></script><script src="js/instalar.js" defer></script>','pwa');
+  '<script src="js/config.js"></script><script src="js/instalar.js" defer></script><script src="js/seletor.js" defer></script>','pwa');
 idx=once(idx,"navigator.serviceWorker.register('sw.js').catch(()=>{})\n</script></body></html>","navigator.serviceWorker.register('sw.js').catch(()=>{})\n// app instalado: pede ao navegador para não apagar os dados guardados quando faltar espaço\nif(navigator.storage&&navigator.storage.persist&&(window.ELO_APK===true||matchMedia('(display-mode: standalone)').matches))navigator.storage.persist().catch(()=>{})\n</script></body></html>",'armazenamento permanente');
 idx=once(idx,"get('p')||defaultStart\n","get('p')||(window.ELO_APK===true||matchMedia('(display-mode: standalone)').matches?'cidadao-app':'')||defaultStart\n",'app instalado abre no cidadao');
 // App instalado (Android 15+ desenha por baixo das barras do sistema): o contêiner ganha margem do tamanho das
@@ -384,6 +412,7 @@ idx=once(idx,'</style></head><body>','#view{box-sizing:border-box;padding:env(sa
 fs.mkdirSync(OUT+'/js',{recursive:true});
 // Acessibilidade (WCAG 2.5.3): o nome do botão "A+" começa pelo texto visível, para quem usa comando de voz.
 {const nomeA=t=>t.split('aria-label="Letras maiores"').join('aria-label="A+ letras maiores"').split('aria-label=\\"Letras maiores\\"').join('aria-label=\\"A+ letras maiores\\"'); idx=nomeA(idx); gestor=nomeA(gestor); morador=nomeA(morador);}
+{const loc=t=>t.split('Localidade de Pelotas').join('Localização em Pelotas').replace(/Localidade/g,'Localização').replace(/localidade/g,'localização'); idx=loc(idx); gestor=loc(gestor); morador=loc(morador);}
 fs.writeFileSync(OUT+'/index.html',idx); fs.writeFileSync(OUT+'/gestor.html',gestor); fs.writeFileSync(OUT+'/morador.html',morador);
 for(const m of ['sync.js','situacao.js','minha-rua.js','chat.js','chamados.js','historico.js','impacto.js']){const p=OUT+'/js/'+m; if(!fs.existsSync(p)) fs.writeFileSync(p,`// ${m}: módulo do Elo (a preencher). Registra funções em window.eloExt.afterRender.\n`)}
 console.log('ok', {index:idx.length, gestor:gestor.length, morador:morador.length});

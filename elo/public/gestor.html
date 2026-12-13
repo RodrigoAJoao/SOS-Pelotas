@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SOS Pelotas · Gestor</title><style id="eloLocaisCss">html body #elo .placeSub{display:block;margin:2px 0 0;color:var(--ink)}html body #elo#elo button.alertaNivel{width:100%;justify-content:flex-start;text-align:left}html body #elo .eloGuardado,html body #elo .rk-baixo{margin:6px 0 0}html body #elo .eloGuardado{color:var(--muted);font-size:.92em}html body #elo .semSinal ul{margin:0;padding-left:1.2em;display:grid;gap:4px}html body #elo .inmetFonte{margin:2px 0 0;font-weight:600}html body #elo .alertaTexto{display:grid;gap:2px}html body #elo .inmetDepois{margin:2px 0 0;color:var(--muted)}html body #elo .alertaTexto p{margin:0}html body #elo#elo button.alertaNivel.band3{background:#b81240!important;border-color:#b81240!important;color:#fff!important}html body #elo#elo button.alertaNivel.band2{background:#a84108!important;border-color:#a84108!important;color:#fff!important}html body #elo#elo button.alertaNivel:is(.band0,.band1){background:#f8c4be!important;border-color:#d9738b!important;color:#5c1430!important}</style><link rel="stylesheet" href="sos.css"></head><body data-role="gestor"><div id="elo" lang="pt-BR"><style>*{box-sizing:border-box}html,body{margin:0}#elo{--p:#102b45;--rose:#d8174c;--muted:#102b45;--line:#d2dce5;--lilac:#ffffff;--ink:#102b45;color:var(--ink);background:#ffffff;min-height:100vh;font:15px/1.46 Noka,"Segoe UI",Arial,sans-serif;text-align:left;color-scheme:light}
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SOS Pelotas · Gestor</title><style id="eloAjustes13">html body #elo .locSub{display:block;margin:1px 0 0;color:var(--muted);font-size:.86em;font-weight:500}html body #elo .placeDesc{margin:4px 0 0}html body #elo#elo .readFalta{color:#a3112e;background:#fdeef3;outline:2px solid #b81240;outline-offset:2px;border-radius:6px;padding:2px 6px}html body #elo#elo .readBar #dismiss.readPend{background:transparent!important;color:var(--ink,#102b45)!important;border:2px solid currentColor!important;box-shadow:none!important}html body #elo#elo .readWarn{flex-basis:100%;margin:0;color:#a3112e;font-weight:650}html body #elo#elo .readWarn:empty{display:none}html body #elo#elo .waBtn.semRede{background:#e6e9ed;color:#4a525c}html body #elo#elo .waBtn.semRede :is(.waTit,.waNum,b){text-decoration:line-through}html body #elo#elo .waAviso{margin:0 0 8px;color:#a3112e;font-weight:650;text-align:center}</style><style id="eloLocaisCss">html body #elo .placeSub{display:block;margin:2px 0 0;color:var(--ink)}html body #elo#elo button.alertaNivel{width:100%;justify-content:flex-start;text-align:left}html body #elo .eloGuardado,html body #elo .rk-baixo{margin:6px 0 0}html body #elo .eloGuardado{color:var(--muted);font-size:.92em}html body #elo .semSinal ul{margin:0;padding-left:1.2em;display:grid;gap:4px}html body #elo .inmetFonte{margin:2px 0 0;font-weight:600}html body #elo .alertaTexto{display:grid;gap:2px}html body #elo .inmetDepois{margin:2px 0 0;color:var(--muted)}html body #elo .alertaTexto p{margin:0}html body #elo#elo button.alertaNivel.band3{background:#b81240!important;border-color:#b81240!important;color:#fff!important}html body #elo#elo button.alertaNivel.band2{background:#a84108!important;border-color:#a84108!important;color:#fff!important}html body #elo#elo button.alertaNivel:is(.band0,.band1){background:#f8c4be!important;border-color:#d9738b!important;color:#5c1430!important}</style><link rel="stylesheet" href="sos.css"></head><body data-role="gestor"><div id="elo" lang="pt-BR"><style>*{box-sizing:border-box}html,body{margin:0}#elo{--p:#102b45;--rose:#d8174c;--muted:#102b45;--line:#d2dce5;--lilac:#ffffff;--ink:#102b45;color:var(--ink);background:#ffffff;min-height:100vh;font:15px/1.46 Noka,"Segoe UI",Arial,sans-serif;text-align:left;color-scheme:light}
 #elo [hidden]{display:none!important}#elo :is(button,select,input,textarea){font:inherit;color:inherit}#elo button,#elo select{cursor:pointer}#elo button{background:transparent;border:0;padding:0}#elo button:disabled{cursor:not-allowed;opacity:.55}#elo :focus-visible{outline:3px solid #c76e17;outline-offset:2px}#elo :is(h1,h2,h3,p,fieldset,ul){margin:0;padding:0;border:0}#elo header{background:white;border-bottom:1px solid var(--line)}#elo .frame{width:min(94%,1280px);margin:auto}
 #elo .bar,#elo nav,#elo .line,#elo .tools,#elo .actions,#elo .title,#elo .inline{display:flex;align-items:center;gap:12px}#elo .bar,#elo .title,#elo .line{justify-content:space-between}#elo .bar{min-height:75px}#elo .brand{display:flex;gap:9px;align-items:center;font-size:23px;letter-spacing:-1.2px;color:var(--p);white-space:nowrap}#elo .brand b{font:800 31px "Segoe UI",Arial;letter-spacing:-1.9px;display:flex;align-items:center}#elo .brand i{display:inline-block;width:25px;height:25px;border:5px solid var(--p);border-right-color:#f68327;border-bottom-color:#de204d;border-radius:50%;margin:3px 1px 0 2px;transform:rotate(-35deg)}
 #elo nav{align-self:stretch;gap:clamp(18px,2.7vw,46px)}#elo nav button{position:relative;font-weight:500;font-size:15px;align-self:stretch;color:var(--p);white-space:nowrap}#elo nav button:hover,#elo nav [aria-current]{color:var(--rose)}#elo nav [aria-current]{font-weight:650}#elo nav [aria-current]:after{content:"";position:absolute;inset:auto 0 -1px;height:3px;background:var(--rose)}
@@ -588,7 +588,7 @@ html #elo #content h1[tabindex="-1"]:focus{outline:none}
 html #elo .alertInner .steps,html #elo .alertInner h2{overflow-wrap:anywhere}
 html #elo .numbers a:first-child{padding-top:6px}
 html #elo .alertInner small,html #elo .shelterHint small{color:var(--sub)}
-</style><header><div class="frame bar"><div class="brand"><img class="sos-logo" src="sos.svg" alt="SOS Pelotas" width="89" height="40"><span class="role">Gestor</span></div><nav id="nav" aria-label="Operação"></nav><div class="switcher"><div class="readTools" role="group" aria-label="Opções de leitura"><button type="button" id="readSize" aria-label="A+ letras maiores" aria-pressed="false" title="Aumentar a letra">A+</button></div><div class="viewTools" role="group" aria-label="Tela e perfil"><button type="button" id="screen"></button><button type="button" id="profiles" title="Voltar à escolha de perfil" aria-label="Voltar à escolha de perfil"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Voltar</span></button></div></div></div></header><main class="frame"><noscript>Abra este arquivo em um navegador com JavaScript habilitado.</noscript><div id="status" style="margin-top:15px" class="advice" role="status" hidden></div><div id="content"></div></main></div><style>#elo .serviceChoice .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}html body #elo#elo .serviceChoice .tools>button{width:100%;min-width:0;margin:0;height:auto;padding-inline:8px;line-height:1.25;font-size:min(var(--labelSize),4.2vw)}html body #elo#elo section[aria-label="Telefones de emergência"] .numbers{margin-top:0}html body #elo#elo section[aria-label="Telefones de emergência"] .numbers>a:first-child{padding-top:0}html body #elo#elo .legend :is(.kindKey,.poiKey)::before{background:var(--k)!important;border-color:var(--k)!important}html body #elo#elo .legend .kindKey::before{border-radius:50%}html body #elo#elo .poiGroup{border-top:1px solid var(--line)}html body #elo#elo .poiGroup>summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;font-weight:600}html body #elo#elo .poiGroup>summary small{margin-left:auto;color:var(--muted);font-weight:400}html body #elo#elo .poiDot{width:12px;height:12px;border-radius:3px;display:inline-block}html body #elo#elo .waBtn{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:14px;margin-bottom:6px;border-radius:10px;background:#16723f;color:#fff;text-decoration:none;font-weight:600}html body #elo#elo .waBtn .waNum{display:inline-flex;align-items:center;gap:8px;font-size:1.15em;font-weight:700}html body #elo#elo .waBtn .waIco{flex:none}html body #elo#elo .waBtn b{background:#fff;color:#16723f;border-radius:999px;padding:8px 16px;white-space:nowrap}html #elo svg .histZona{fill:#2f7fb8;stroke:#1f5f8f;stroke-width:.6;pointer-events:none}html #elo svg .histZona.n1{fill-opacity:.3}html #elo svg .histZona.n2{fill-opacity:.52}html #elo svg .histZona.n3{fill-opacity:.75}html #elo svg .histRegiao{fill:url(#stripes);stroke:#3983ac;stroke-width:.5;opacity:.6;pointer-events:none}#elo .histSel{position:relative;margin:12px 0 10px}#elo .histSelRotulo{display:block;font-size:14px;font-weight:650;color:#102b45;margin-bottom:6px}html body #elo#elo .histSelBotao{width:100%;display:flex;align-items:center;gap:10px;min-height:52px;padding:12px 14px;margin:0;background:#fff;border:1.5px solid #d2dce5;border-radius:12px;color:var(--p);font-size:16px;font-weight:650;line-height:1.2;text-align:left;cursor:pointer;box-shadow:0 1px 3px #102b450f;transition:border-color .15s,box-shadow .15s}html body #elo#elo .histSelBotao:hover{border-color:#8da2b4}html body #elo#elo .histSelBotao[aria-expanded="true"],html body #elo#elo .histSelBotao:focus-visible{border-color:var(--p);box-shadow:0 0 0 3px #102b4526}#elo .histSelBotao small{margin-left:auto;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}#elo .histSelSeta{flex:none;transition:transform .15s}#elo .histSelBotao[aria-expanded="true"] .histSelSeta{transform:rotate(180deg)}#elo .histSelLista{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid #d2dce5;border-radius:14px;box-shadow:0 12px 32px #102b4530;outline:none}#elo .histSelLista[hidden]{display:none}#elo .histSelLista li{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 12px;border-radius:10px;font-size:16px;color:#102b45;cursor:pointer}#elo .histSelLista li small{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}#elo .histSelLista li:hover,#elo .histSelLista li.ativo{background:#ffffff}#elo .histSelLista li[aria-selected="true"]{background:#edf3f8;color:var(--p);font-weight:650}#elo .histSelLista:focus li.ativo{box-shadow:inset 0 0 0 2px var(--p)}#elo .histSelMarca{flex:none;width:16px;height:16px;display:inline-flex;color:var(--p)}#elo .histTexto{margin:6px 0;font-size:14px;line-height:1.45;color:#102b45}#elo .histLegenda{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:8px 0}#elo .histLegenda span::before{content:"";display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px;border:1.5px solid #1f5f8f;border-radius:2px;background:#2f7fb8}#elo .histLegenda .n1::before{opacity:.35}#elo .histLegenda .n2::before{opacity:.6}#elo .histLegenda .reg::before{background:repeating-linear-gradient(45deg,white,white 2px,#327097 3px,#327097 4px);border-color:#3983ac}</style><script>window.eloExt={afterRender:[]}</script><script src="js/config.js"></script><script src="js/sync.js"></script><script src="js/locais-fora.js"></script><script src="js/mapa-gestos.js"></script><script src="js/mapa-base.js"></script><script src="js/historico.js"></script><script src="js/vendaval.js"></script><script src="js/risco.js"></script><script src="js/chamados.js"></script><script src="js/situacao.js"></script><script src="js/impacto.js"></script><script>(function(){
+</style><header><div class="frame bar"><div class="brand"><img class="sos-logo" src="sos.svg" alt="SOS Pelotas" width="89" height="40"><span class="role">Gestor</span></div><nav id="nav" aria-label="Operação"></nav><div class="switcher"><div class="readTools" role="group" aria-label="Opções de leitura"><button type="button" id="readSize" aria-label="A+ letras maiores" aria-pressed="false" title="Aumentar a letra">A+</button></div><div class="viewTools" role="group" aria-label="Tela e perfil"><button type="button" id="screen"></button><button type="button" id="profiles" title="Voltar à escolha de perfil" aria-label="Voltar à escolha de perfil"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Voltar</span></button></div></div></div></header><main class="frame"><noscript>Abra este arquivo em um navegador com JavaScript habilitado.</noscript><div id="status" style="margin-top:15px" class="advice" role="status" hidden></div><div id="content"></div></main></div><style>#elo .serviceChoice .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}html body #elo#elo .serviceChoice .tools>button{width:100%;min-width:0;margin:0;height:auto;padding-inline:8px;line-height:1.25;font-size:min(var(--labelSize),4.2vw)}html body #elo#elo section[aria-label="Telefones de emergência"] .numbers{margin-top:0}html body #elo#elo section[aria-label="Telefones de emergência"] .numbers>a:first-child{padding-top:0}html body #elo#elo .legend :is(.kindKey,.poiKey)::before{background:var(--k)!important;border-color:var(--k)!important}html body #elo#elo .legend .kindKey::before{border-radius:50%}html body #elo#elo .poiGroup{border-top:1px solid var(--line)}html body #elo#elo .poiGroup>summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;font-weight:600}html body #elo#elo .poiGroup>summary small{margin-left:auto;color:var(--muted);font-weight:400}html body #elo#elo .poiDot{width:12px;height:12px;border-radius:3px;display:inline-block}html body #elo#elo .waBtn{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:14px;margin-bottom:6px;border-radius:10px;background:#16723f;color:#fff;text-decoration:none;font-weight:600}html body #elo#elo .waBtn .waNum{display:inline-flex;align-items:center;gap:8px;font-size:1.15em;font-weight:700}html body #elo#elo .waBtn .waIco{flex:none}html body #elo#elo .waBtn b{background:#fff;color:#16723f;border-radius:999px;padding:8px 16px;white-space:nowrap}html #elo svg .histZona{fill:#2f7fb8;stroke:#1f5f8f;stroke-width:.6;pointer-events:none}html #elo svg .histZona.n1{fill-opacity:.3}html #elo svg .histZona.n2{fill-opacity:.52}html #elo svg .histZona.n3{fill-opacity:.75}html #elo svg .histRegiao{fill:url(#stripes);stroke:#3983ac;stroke-width:.5;opacity:.6;pointer-events:none}#elo .histSel{position:relative;margin:12px 0 10px}#elo .histSelRotulo{display:block;font-size:14px;font-weight:650;color:#102b45;margin-bottom:6px}html body #elo#elo .histSelBotao{width:100%;display:flex;align-items:center;gap:10px;min-height:52px;padding:12px 14px;margin:0;background:#fff;border:1.5px solid #d2dce5;border-radius:12px;color:var(--p);font-size:16px;font-weight:650;line-height:1.2;text-align:left;cursor:pointer;box-shadow:0 1px 3px #102b450f;transition:border-color .15s,box-shadow .15s}html body #elo#elo .histSelBotao:hover{border-color:#8da2b4}html body #elo#elo .histSelBotao[aria-expanded="true"],html body #elo#elo .histSelBotao:focus-visible{border-color:var(--p);box-shadow:0 0 0 3px #102b4526}#elo .histSelBotao small{margin-left:auto;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}#elo .histSelSeta{flex:none;transition:transform .15s}#elo .histSelBotao[aria-expanded="true"] .histSelSeta{transform:rotate(180deg)}#elo .histSelLista{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid #d2dce5;border-radius:14px;box-shadow:0 12px 32px #102b4530;outline:none}#elo .histSelLista[hidden]{display:none}#elo .histSelLista li{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 12px;border-radius:10px;font-size:16px;color:#102b45;cursor:pointer}#elo .histSelLista li small{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}#elo .histSelLista li:hover,#elo .histSelLista li.ativo{background:#ffffff}#elo .histSelLista li[aria-selected="true"]{background:#edf3f8;color:var(--p);font-weight:650}#elo .histSelLista:focus li.ativo{box-shadow:inset 0 0 0 2px var(--p)}#elo .histSelMarca{flex:none;width:16px;height:16px;display:inline-flex;color:var(--p)}#elo .histTexto{margin:6px 0;font-size:14px;line-height:1.45;color:#102b45}#elo .histLegenda{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:8px 0}#elo .histLegenda span::before{content:"";display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px;border:1.5px solid #1f5f8f;border-radius:2px;background:#2f7fb8}#elo .histLegenda .n1::before{opacity:.35}#elo .histLegenda .n2::before{opacity:.6}#elo .histLegenda .reg::before{background:repeating-linear-gradient(45deg,white,white 2px,#327097 3px,#327097 4px);border-color:#3983ac}</style><script>window.eloExt={afterRender:[]}</script><script src="js/config.js"></script><script src="js/sync.js"></script><script src="js/locais-fora.js"></script><script src="js/mapa-gestos.js"></script><script src="js/mapa-base.js"></script><script src="js/rua-local.js"></script><script src="js/seletor.js"></script><script src="js/historico.js"></script><script src="js/vendaval.js"></script><script src="js/risco.js"></script><script src="js/chamados.js"></script><script src="js/situacao.js"></script><script src="js/impacto.js"></script><script>(function(){
 'use strict'
 
 const strokes={
@@ -695,17 +695,19 @@ function remember(){
 }
 function positionInfo(z){
  const p=pointFor(z)
- if(!p)return z?'Localidade selecionada manualmente.':'Escolha uma localidade ou use a posição do aparelho.'
+ if(!p)return z?'Localização selecionada manualmente.':'Escolha uma localização ou use a posição do aparelho.'
  if(p.manual)return 'Ponto marcado em '+fmt(p.at)+(hasPoint()?'.':'. Marque novamente para comparar distâncias.')
  const age=locationFailed?999:Math.round((Date.now()-p.at)/60000)
  return `${age>=5?'Última posição salva':'Posição obtida'} em ${e(p.time)} · precisão estimada de ${p.accuracy} m${age>=5?'. Atualize antes de usar.':''}`
 }
 let draftPoint=null
 const hasPoint=()=>gpsFresh()||!!(pointer?.manual&&(pointer.street||Date.now()-pointer.at>=0&&Date.now()-pointer.at<=900000))
+function ruaDoPonto(){const p=pointer;if(!p||!window.eloRuaLocal)return '';const lat=Number.isFinite(+p.lat)?+p.lat:-31.635-p.y/5100,lon=Number.isFinite(+p.lon)?+p.lon:p.x/4340-52.477;return window.eloRuaLocal.de(lat,lon)}
+function ruaBairro(){const z=atHome(),r=ruaDoPonto();return z&&r?`<small class="locSub">${e(r)} · ${e(titleOf(z))}</small>`:''}
 function locationBar(){
  const z=atHome()
  return `<section class="whereBar" aria-label="Minha localização">
- <div>${ic('geo',20)}<div><small>${!z?'Minha localização':pointer?.street?'Minha rua':pointer?.manual?'Ponto no mapa':pointer?'Último GPS':'Localidade escolhida'}</small><strong>${z?e(locName(z)):'Não definida'}</strong></div></div>
+ <div>${ic('geo',20)}<div><small>${!z?'Minha localização':pointer?.street?'Minha rua':pointer?.manual?'Ponto no mapa':pointer?'Último GPS':'Localização escolhida'}</small><strong>${z?e(locName(z)):'Não definida'}</strong>${ruaBairro()}</div></div>
  ${btn(z?'Alterar local':'Definir local','changeLoc','second','aria-haspopup="dialog"')}</section>`
 }
 function closePicker(){
@@ -724,7 +726,7 @@ function drawPicker(keep){
  `<path d="${geo.borders}" stroke="#8da2b4" fill="none" stroke-width=".9" vector-effect="non-scaling-stroke"/>`+
  (pin?`<g data-fixo="${pin.x} ${pin.y}" data-fixo-w="${W}">${pinGraphic(pin.x,pin.y,W/340,'#1768b4')}</g>`:'')
  $('useArea').disabled=!z
- $('pickHint').textContent=pin?'Ponto marcado em '+locName(z)+' · '+pin.lat+', '+pin.lon:z?'Área selecionada. Toque no mapa para marcar um ponto ou salve só a localidade.':'Escolha uma localidade ou toque no mapa de Pelotas.'
+ $('pickHint').textContent=pin?'Ponto marcado em '+locName(z)+' · '+pin.lat+', '+pin.lon:z?'Área selecionada. Toque no mapa para marcar um ponto ou salve só a localização.':'Escolha uma localização ou toque no mapa de Pelotas.'
 }
 function changeLocation(){
  const d=$('locDialog')
@@ -733,7 +735,7 @@ function changeLocation(){
  <div class="line"><h2 id="locTitle">${ic('geo')}Minha localização</h2>${button('Cancelar','cancelLoc','link')}</div>
  <button id="useGPS" class="second" data-do="gps" type="button">${ic('gps',18)}Usar meu GPS</button>
  <div id="gpsState" aria-live="polite"></div>
- <label>Localidade de Pelotas<select id="myArea">${choices(area).replace('Pelotas · todas as regiões','Escolha uma localidade')}</select></label>
+ <label>Localização em Pelotas<select id="myArea">${choices(area).replace('Pelotas · todas as regiões','Escolha uma localização')}</select></label>
  <div class="atlas eloAtlas"><svg id="pickMap" data-mapa="minha-localizacao" role="img" aria-label="Mapa de Pelotas para marcar um ponto"></svg></div>
  <small id="pickHint" aria-live="polite"></small>
 
@@ -750,7 +752,7 @@ function changeLocation(){
   const lat=+(-31.635-v.y/5100).toFixed(6),lon=+(v.x/4340-52.477).toFixed(6)
   const hit=locate(lat,lon,zone($('myArea').value)?.name)
   if(!hit?.zone||hit.zone.name==='Vazio Urbano'){
-   $('pickHint').textContent='Ponto fora da área identificada. Escolha a localidade na lista ou tente outro ponto.'
+   $('pickHint').textContent='Ponto fora da área identificada. Escolha a localização na lista ou tente outro ponto.'
    $('useArea').disabled=true;return
   }
   $('myArea').value=hit.zone.code
@@ -762,7 +764,7 @@ function changeLocation(){
 }
 function gps(){
  const state=$('gpsState')
- const fail=msg=>{state.textContent=msg+' Selecione a localidade ou marque o ponto no mapa.';$('useGPS').disabled=false}
+ const fail=msg=>{state.textContent=msg+' Selecione a localização ou marque o ponto no mapa.';$('useGPS').disabled=false}
  if(!navigator.geolocation)return fail('GPS indisponível.')
  const ticket=++wantGPS
  state.textContent='Buscando posição… sem internet, pode levar até 1 minuto.';$('useGPS').disabled=true
@@ -891,7 +893,7 @@ function houseRow(r,admin=false){
  const expired=validTime(r.until)<=Date.now()
  const status=!r.open?'Fechado':expired?'Revalidar':r.blocked?'Bloqueado':'Aberto'
  return `<article class="panel box stack house"><div class="line"><h2>${e(r.name)}</h2>${admin?badge(published(r)?2:3,status):r.d!=null?`<b>${lengthText(r.d)}</b>`:''}</div>
- <p class="placeSub">${e([r.address,bairroDe(r.code)].filter(Boolean).join(' · '))}</p><div><strong>${placeKinds[kindOf(r)]}</strong>${r.access?'<small> · Acesso adaptado</small>':''}</div>
+ <p class="placeSub">${e([r.address,bairroDe(r.code)].filter(Boolean).join(' · '))}</p><div><strong>${placeKinds[kindOf(r)]}</strong>${r.access?'<small> · Acesso adaptado</small>':''}</div>${r.descricao?`<p class="placeDesc">${e(r.descricao)}</p>`:''}
  
 
  <small>Atualizado em ${fmt(r.at)} · ${expired?'Venceu':'Válido'} em ${fmt(validTime(r.until))}</small>
@@ -963,7 +965,7 @@ function setupHouse(){
 }
 function saveHouse(){
  readSpot()
- const rows=houses(),r={...spot,id:editingHouse||Date.now(),name:$('houseName').value.trim(),address:$('houseAddress').value.trim(),phone:$('housePhone').value.trim(),beds:0,used:0,food:0,water:0,access:$('adapted').checked,open:$('receives').checked,at:Date.now(),until:$('houseUntil').value}
+ const rows=houses(),antigo=rows.find(q=>q.id===editingHouse)||{},r={...spot,...(antigo.origem?{origem:antigo.origem}:{}),...(antigo.descricao?{descricao:antigo.descricao}:{}),id:editingHouse||Date.now(),name:$('houseName').value.trim(),address:$('houseAddress').value.trim(),phone:$('housePhone').value.trim(),beds:0,used:0,food:0,water:0,access:$('adapted').checked,open:$('receives').checked,at:Date.now(),until:$('houseUntil').value}
  r.type=placeKinds[$('placeType').value]?$('placeType').value:'bed';r.support=r.type!=='bed';r.blocked=$('blocked').checked
  r.services=[]
  if(!r.name||!r.address||!spot)return message('Confira nome, endereço e coordenadas.')
@@ -1056,16 +1058,16 @@ function openAlert(b){
  d.innerHTML=`<div class="alertBand band${q.severity}">${ic('warn',22)}${tier(b)}</div><div class="alertInner stack">
  <div><h2 id="alertTitle" tabindex="-1" autofocus>${hazards[b.kind]}</h2><p>${e(whereName(b.code))} · Pelotas</p>${q.level_m!=null?`<p><strong>Nível previsto do canal: ${String(q.level_m).replace('.',',')} m</strong></p>`:''}<small>${b.versions.length>1?"Atualizado":"Registrado"} em ${e(q.time)} · ${e(q.source)} · Até ${fmt(validTime(b.until))}</small></div>
 
- <div class="alertLocation">${smallMap(null,false,b)}<p>${area?`${pointer?.manual?'● Ponto escolhido':pointer?'● GPS':'Área escolhida'} · ${e(locName(atHome()))}`:'Localização não definida'}${local?'':' · Confira a área do aviso'}</p>
+ <div class="alertLocation">${smallMap(null,false,b)}<p>${area?`${pointer?.manual?'● Ponto escolhido':pointer?'● GPS':'Área escolhida'} · ${e(locName(atHome()))}`:'Localização não definida'}${local?'':' · Confira a área do aviso'}</p>${ruaBairro()}
  ${pointer&&!pointer.manual?`<small>${gpsFresh()?'Ping':'Último GPS salvo'} em ${fmt(pointer.at)} · ±${pointer.accuracy} m</small>`:''}</div>
 
 
  </div>
- <div class="readBar"><label class="check"><input type="checkbox" id="confirmRead">Li o alerta</label><button class="primary" type="button" id="dismiss" disabled>Confirmar e fechar</button></div>`
+ <div class="readBar"><label class="check" id="readCheck"><input type="checkbox" id="confirmRead" aria-describedby="readWarn">Li o alerta</label><button class="primary readPend" type="button" id="dismiss" aria-describedby="readWarn">Confirmar e fechar</button><p id="readWarn" class="readWarn" role="alert"></p></div>`
  d.oncancel=ev=>ev.preventDefault()
- $('confirmRead').onchange=()=>{$('dismiss').disabled=!$('confirmRead').checked}
+ $('confirmRead').onchange=()=>{const ok=$('confirmRead').checked;$('dismiss').classList.toggle('readPend',!ok);if(ok){$('readCheck').classList.remove('readFalta');$('readWarn').textContent=''}}
  $('dismiss').onclick=()=>{
-  if(!$('confirmRead').checked)return
+  if(!$('confirmRead').checked)return readWarn()
   alertRead={...alertRead,...safeGet('seg-read-6',{}),[key]:true};safeSet('seg-read-6',alertRead)
   guideFocus=key;closeBulletin()
   if(!formDirty&&(isManager||page!==2))render()
@@ -1109,7 +1111,9 @@ function closeBulletin(){
  const d=$('alertBox')
  d.close();d.replaceChildren();inDialog='';bridge.updateNotices(false)
 }
+function readWarn(){const c=$('readCheck'),w=$('readWarn');if(c)c.classList.add('readFalta');if(w)w.textContent='Marque “Li o alerta” antes de sair do alerta.';$('confirmRead')?.focus()}
 function alertTab(n){
+ if($('alertBox')?.open&&$('confirmRead')){if(!$('confirmRead').checked)return readWarn();alertRead={...alertRead,...safeGet('seg-read-6',{}),[inDialog]:true};safeSet('seg-read-6',alertRead)}
 
  if(n!==page&&formDirty&&!window.confirm('Descartar o formulário em preenchimento?'))return
 
@@ -1167,7 +1171,7 @@ function home(){
 function mapScreen(){
  const z=zone(focus),list=points.filter(p=>!z||p.code===focus).sort((a,b)=>(b.id===picked)-(a.id===picked)||a.name.localeCompare(b.name,'pt-BR'))
  return heading('Mapa de','Pelotas','Selecione um local para consultar os serviços.',offlineText())+
- `<div class="dashboard"><section class="panel"><div class="box tightBox stack"><select id="scope" aria-label="Localidade do mapa">${choices(focus)}</select></div>
+ `<div class="dashboard"><section class="panel"><div class="box tightBox stack"><select id="scope" aria-label="Localização do mapa">${choices(focus)}</select></div>
  ${carto(z)}
  <div class="box tightBox stack"><div class="tools"><label class="check"><input type="checkbox" id="historyLayer" ${hist?'checked':''}>Histórico de alagamentos</label>
  <label class="check"><input type="checkbox" id="poiLayer" ${poi?'checked':''}>Escolas, saúde e outros locais</label></div>${hist?'<div id="eloHist"></div>':''}</div>
@@ -1288,7 +1292,7 @@ function signalForm(){
 
  const canGPS=!isManager&&smsGpsReady()
  return `<form id="signal" class="panel box stack" autocomplete="off">
- ${isManager?`<label>Identificador anônimo<input required id="alias" minlength="2" maxlength="24" pattern="[A-Za-z0-9]{2,24}" placeholder="Ex. P23"></label><small>Repita o identificador para atualizar. Evite dados pessoais.</small><label>Localidade<select id="sigArea" required>${choices(focus).replace('Pelotas · todas as regiões','Escolha a localidade')}</select></label><details><summary>GPS informado com autorização</summary><div class="stack"><label>Latitude<input id="slat" type="number" step="any" min="-90" max="90"></label><label>Longitude<input id="slon" type="number" step="any" min="-180" max="180"></label><label>Precisão em metros<input id="sacc" type="number" min="1" max="5000"></label><small>Use somente medições dos últimos cinco minutos.</small></div></details>`:''}
+ ${isManager?`<label>Identificador anônimo<input required id="alias" minlength="2" maxlength="24" pattern="[A-Za-z0-9]{2,24}" placeholder="Ex. P23"></label><small>Repita o identificador para atualizar. Evite dados pessoais.</small><label>Localização<select id="sigArea" required>${choices(focus).replace('Pelotas · todas as regiões','Escolha a localização')}</select></label><details><summary>GPS informado com autorização</summary><div class="stack"><label>Latitude<input id="slat" type="number" step="any" min="-90" max="90"></label><label>Longitude<input id="slon" type="number" step="any" min="-180" max="180"></label><label>Precisão em metros<input id="sacc" type="number" min="1" max="5000"></label><small>Use somente medições dos últimos cinco minutos.</small></div></details>`:''}
  <fieldset><legend>${isManager?'Situação relatada':'Como você está?'}</legend><div class="stack">${states.map((t,i)=>`<label class="check"><input type="radio" name="safety" required value="${i}">${t}</label>`).join('')}</div></fieldset>
  ${canGPS?`<label class="check"><input type="checkbox" id="exact">Incluir GPS de ${fmt(pointer.at)} · precisão de ${pointer.accuracy} m</label>`:!isManager&&pointer&&!pointer.manual?'<p>Atualize o GPS em Alterar local para incluir a posição.</p>':''}
  ${isManager?`<label class="check"><input type="checkbox" id="proximity">Comparação por proximidade autorizada pelo cidadão</label>`:smsControls()}
@@ -1314,7 +1318,7 @@ function smsDraft(){
  const phrase=['Estou em perigo. Preciso de ajuda.','Minha situação é incerta. Entre em contato comigo.','Estou em segurança.'][+chosen.value]
  const z=atHome()
  let text=phrase
- if(z)text+=' Localidade: '+titleOf(z)+' · '+areas[macro(z)]+', Pelotas/RS.'
+ if(z)text+=' Localização: '+titleOf(z)+' · '+areas[macro(z)]+', Pelotas/RS.'
  if($('exact')?.checked&&smsGpsReady())text+=' GPS: '+Number(pointer.lat).toFixed(5)+', '+Number(pointer.lon).toFixed(5)+' (±'+Math.round(pointer.accuracy)+' m, '+fmt(pointer.at)+').'
  return text
 }
@@ -1370,7 +1374,7 @@ function sendSignal(){
  let pos=null
  if(isManager&&['slat','slon','sacc'].some(k=>$(k).value!=='')){
   const [lat,lon,accuracy]=['slat','slon','sacc'].map(k=>$(k).valueAsNumber)
-  if(![lat,lon,accuracy].every(Number.isFinite)||locate(lat,lon)?.zone?.code!==code)return message('Confira as três informações do GPS e a localidade selecionada.')
+  if(![lat,lon,accuracy].every(Number.isFinite)||locate(lat,lon)?.zone?.code!==code)return message('Confira as três informações do GPS e a localização selecionada.')
   pos={lat,lon,accuracy,at:now}
  }
  if(pos&&now-pos.at>300000)return message('Atualize o GPS ou desmarque a posição.')
@@ -1402,7 +1406,7 @@ function markers(s){
 function monitor(){
  if(adding)return heading('Registrar','sinal','')+`<div class="singleColumn">${signalForm()}</div>`
  return heading('Sinais','de segurança','Registros locais · Validade de até 15 minutos',button('Registrar sinal','addSig','primary','add'))+
- `<div class="dashboard"><section class="stack"><section class="panel"><div class="box"><label>Localidade<select id="scope">${choices(focus)}</select></label></div>${carto(zone(focus))}<div class="box stack"><p class="muted tight">Vermelho · Em perigo &nbsp; Ocre · Situação incerta &nbsp; Verde · Em segurança</p><details><summary>Como os sinais são agrupados</summary><p>Apenas sinais autorizados com GPS, na mesma localidade, em até cinco minutos e a até 50 m entre si, incluindo a margem de precisão. São necessários três sinais. Pessoas em perigo aparecem individualmente.</p></details></div></section></section><aside class="panel box stack" id="signals">${signalList()}</aside></div>`
+ `<div class="dashboard"><section class="stack"><section class="panel"><div class="box"><label>Localização<select id="scope">${choices(focus)}</select></label></div>${carto(zone(focus))}<div class="box stack"><p class="muted tight">Vermelho · Em perigo &nbsp; Ocre · Situação incerta &nbsp; Verde · Em segurança</p><details><summary>Como os sinais são agrupados</summary><p>Apenas sinais autorizados com GPS, na mesma localização, em até cinco minutos e a até 50 m entre si, incluindo a margem de precisão. São necessários três sinais. Pessoas em perigo aparecem individualmente.</p></details></div></section></section><aside class="panel box stack" id="signals">${signalList()}</aside></div>`
 }
 
 const localMs=t=>Date.parse(t+'-03:00')
@@ -1598,7 +1602,7 @@ function refresh(){
  else if(inDialog){
   const checked=$('confirmRead').checked,scroll=$('alertBox').scrollTop
   openAlert(active.find(b=>noticeId(b)===inDialog))
-  $('confirmRead').checked=checked;$('dismiss').disabled=!checked;$('alertBox').scrollTop=scroll
+  $('confirmRead').checked=checked;$('dismiss').classList.toggle('readPend',!checked);$('alertBox').scrollTop=scroll
  }
 
  if($('locDialog')?.open){before='';return}
