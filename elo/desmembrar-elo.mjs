@@ -212,6 +212,14 @@ idx=once(idx,"if(defaultStart)openProfile(defaultStart)\n</script></body></html>
   "openProfile(papel+'-'+formato)\n"+
   "if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})\n</script></body></html>",'inicio');
 idx=once(idx,'<div id="launch">','<div id="launch" hidden>','sem tela de escolha');
+// PWA: instalar na tela inicial (iPhone pelo Safari, Android pelo Chrome). Ícones provisórios em public/icones.
+idx=once(idx,'<title>Elo Pelotas · Segurança e localização</title>',
+  '<title>Elo Pelotas · Segurança e localização</title>'+
+  '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icones/icone.svg" type="image/svg+xml">'+
+  '<link rel="apple-touch-icon" href="icones/icone-180.png"><meta name="theme-color" content="#573366">'+
+  '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">'+
+  '<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Elo">'+
+  '<script src="js/instalar.js" defer></script>','pwa');
 // App instalado (Android 15+ desenha por baixo das barras do sistema): o contêiner do app ganha margem do
 // tamanho da barra de status e da de navegação. Dentro do iframe essas medidas chegam zeradas, por isso é aqui.
 // Só env(): no APK (SystemBars "native" no Capacitor) ele vem com a medida certa quando o app desenha por baixo
