@@ -111,7 +111,8 @@
     if (!vaga || !t) return
     if (!ac.mapaEl) { ac.mapaEl = document.createElement('div'); ac.mapaEl.style.height = '100%' }
     if (ac.mapaEl.parentElement !== vaga) vaga.appendChild(ac.mapaEl)
-    if (!ac.mapa) { ac.mapa = await R().mapa(ac.mapaEl); if (!ac.mapa) return; await ac.mapa.pronto }
+    // ◎ enquadra o trajeto da pessoa aberta (posição, caminho que falta e rastro)
+    if (!ac.mapa) { ac.mapa = await R().mapa(ac.mapaEl, { centralizar: () => ac.mapa && ac.ptsAberto && ac.mapa.enquadrar(ac.ptsAberto), rotuloCentro: 'Ver o trajeto inteiro' }); if (!ac.mapa) return; await ac.mapa.pronto }
     ac.mapa.redimensionar()
     ac.mapa.destino(t.destino.x, t.destino.y)
     ac.mapa.eu(t.pos.x, t.pos.y)
@@ -122,7 +123,8 @@
       ac.mapa.rota(pts)
     } else ac.mapa.rota(null)
     const chave = t.codigo + t.iniciado_em
-    if (ac.enquadrado !== chave) { ac.enquadrado = chave; ac.mapa.enquadrar(pts.concat((t.rastro || []).map(p => [p.x, p.y])), false) }
+    ac.ptsAberto = pts.concat((t.rastro || []).map(p => [p.x, p.y]))
+    if (ac.enquadrado !== chave) { ac.enquadrado = chave; ac.mapa.enquadrar(ac.ptsAberto, false) }
   }
 
   // ---------------- Métricas ----------------

@@ -298,7 +298,7 @@
 #elo .reference{overflow-wrap:anywhere}
 @media(max-width:760px){#elo .brand{font-size:17px}#elo .brand .role{margin:0;padding:4px 5px}#elo .bar{gap:2px}#elo .switcher button{padding:4px 7px}#elo .switcher{gap:1px}#elo #nav{grid-template-columns:repeat(var(--cols,4),minmax(0,1fr))}}
 @media(max-width:365px){#elo .brand .role{display:none}}
-#elo [hidden]{display:none!important}#elo .bulletin{padding:clamp(14px,3vw,28px)}#elo .bulletin .bullet,#elo .bulletin form{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}#elo .signal small{display:block;margin:6px 0}#elo .dashboard>*{min-width:0}#elo #signals{align-self:start}#elo .brief .noteText,#elo .bulletin{overflow-wrap:anywhere}/* abrigo8 */#elo{--tabs:5}
+#elo [hidden]{display:none!important}#elo .bulletin{padding:clamp(14px,3vw,28px)}#elo .bulletin .bullet,#elo .bulletin form{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}#elo .signal small{display:block;margin:6px 0}#elo .dashboard>*{min-width:0}#elo #signals{align-self:start}#elo .brief .noteText,#elo .bulletin{overflow-wrap:anywhere}/* abrigo8 */#elo{--tabs:4}
 #elo .houses{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(350px,100%),1fr))}
 #elo .house,#elo .shelterHint,#elo .alertInner{overflow-wrap:anywhere;min-width:0}
 #elo .house .line>b{white-space:nowrap;color:var(--p)}
@@ -626,8 +626,8 @@ function updateScreen(){
 modeButton.onclick=()=>{bridge.toggle();updateScreen()}
 updateScreen()
 document.getElementById('profiles').onclick=()=>bridge.home()
-const titles= isManager?['Alertas','Histórico','Mapa','Análise','Acompanhamento','Métricas']:['Alertas','Mapa','Situação','Contatos','Abrigo','Guia'],navLabels=isManager?['Alertas','Histórico','Mapa','Análise','Trajetos','Métricas']:titles,hiddenTabs=isManager?[]:[2]
-const navIcons=isManager?['warn','list','map','water','route','chart']:['warn','map','shield','call','home','route']
+const titles= isManager?['Alertas','Histórico','Mapa','Análise','Acompanhamento','Métricas']:['Alertas','Mapa','Situação','Contatos','Abrigo'],navLabels=isManager?['Alertas','Histórico','Mapa','Análise','Trajetos','Métricas']:titles,hiddenTabs=isManager?[]:[2]
+const navIcons=isManager?['warn','list','map','water','route','chart']:['warn','map','shield','call','home']
 const navItem=(i,label)=>`${ic(navIcons[i],19)}<span class="long">${label}</span><span class="mini">${navLabels[i]}</span>`
 
 
@@ -912,7 +912,7 @@ function shelterPage(){
  if(selectedHouse!==null&&!list.some(v=>v.id===selectedHouse))selectedHouse=null
  const count=list.length
  return heading('Abrigos','e apoio',ok?'Distâncias em linha reta, sem confirmação das condições de acesso.':'')+
- `<div class="singleColumn"><div class="stack">
+ `<div id="eloGuiaVaga"></div><div class="singleColumn"><div class="stack">
  <small role="status">${count} ${count===1?'local':'locais'}${count>1?(ok?' · Mais próximo primeiro':' · Ordem alfabética'):''}</small>
  ${list.map(r=>houseRow(r)).join('')}</div>${isManager?'':placesSection()}</div>`
 
@@ -1210,12 +1210,11 @@ function render(scroll=false){
  notices=pubRead();active=notices.filter(activeAt).sort((a,b)=>last(b).severity-last(a).severity)
  $('nav').innerHTML=titles.map((t,i)=>hiddenTabs.includes(i)?'':btn(navItem(i,t),'page:'+i,'',page===i?'aria-current="page"':'')).join('')
  $('status').hidden=true
- $('content').dataset.page=page;$('content').innerHTML=(isManager?'':locationBar())+(isManager?[bulletinPage,alertHistoryPage,mapaGestorPage,analisePage,acompPage,metricasPage]:[home,mapScreen,report,contacts,shelterPage,guiaPage])[page]()
+ $('content').dataset.page=page;$('content').innerHTML=(isManager?'':locationBar())+(isManager?[bulletinPage,alertHistoryPage,mapaGestorPage,analisePage,acompPage,metricasPage]:[home,mapScreen,report,contacts,shelterPage])[page]()
  bind();setupHouse();if($("placeType"))typeUpdate();refreshSummary();pendingAlert()
  if(scroll)window.scrollTo(0,0)
  eloHooks()
 }
-function guiaPage(){return heading('Guia','até o local','Caminho pelas ruas até um abrigo ou ponto de apoio, mesmo sem internet.')+'<div id="eloGuiaVaga"></div>'}
 function acompPage(){return heading('Acompanhamento','de trajetos','Quem está indo até um local e compartilhou a localização')+'<div id="eloAcomp"></div>'}
 function metricasPage(){return heading('Métricas','de uso','Cliques nos contatos e uso do guia, anônimos')+'<div id="eloMetricas"></div>'}
 function locaisGuia(){return [...ranked('all').map(r=>({ref:'h'+r.id,nome:r.name,sub:[r.address,bairroDe(r.code)].filter(Boolean).join(' · '),tipo:placeKinds[kindOf(r)]+(r.situacao==='lotado'?' · lotado':''),x:r.x,y:r.y,abrigo:true})),...points.map(p=>({ref:'p'+p.id,nome:p.name,sub:[p.rua,bairroDe(p.code)].filter(Boolean).join(' · '),tipo:p.kind,x:p.x,y:p.y,abrigo:false}))].filter(d=>Number.isFinite(d.x)&&Number.isFinite(d.y))}

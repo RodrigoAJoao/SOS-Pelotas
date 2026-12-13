@@ -626,8 +626,8 @@ function updateScreen(){
 modeButton.onclick=()=>{bridge.toggle();updateScreen()}
 updateScreen()
 document.getElementById('profiles').onclick=()=>bridge.home()
-const titles= isManager?['Alertas','Histórico','Mapa','Análise','Acompanhamento','Métricas','Apoio']:['Alertas','Mapa','Situação','Contatos','Abrigo','Guia'],navLabels=isManager?['Alertas','Histórico','Mapa','Análise','Trajetos','Métricas','Apoio']:titles,hiddenTabs=isManager?[]:[2]
-const navIcons=isManager?['warn','list','map','water','route','chart','home']:['warn','map','shield','call','home','route']
+const titles= isManager?['Alertas','Histórico','Mapa','Análise','Acompanhamento','Métricas','Apoio']:['Alertas','Mapa','Situação','Contatos','Abrigo'],navLabels=isManager?['Alertas','Histórico','Mapa','Análise','Trajetos','Métricas','Apoio']:titles,hiddenTabs=isManager?[]:[2]
+const navIcons=isManager?['warn','list','map','water','route','chart','home']:['warn','map','shield','call','home']
 const navItem=(i,label)=>`${ic(navIcons[i],19)}<span class="long">${label}</span><span class="mini">${navLabels[i]}</span>`
 
 
@@ -1227,7 +1227,7 @@ function render(scroll=false){
  notices=pubRead();active=notices.filter(activeAt).sort((a,b)=>last(b).severity-last(a).severity)
  $('nav').innerHTML=(isManager?[0,1,2,6,3,4,5]:titles.map((_,i)=>i)).map(i=>{const t=titles[i];return hiddenTabs.includes(i)?'':btn(navItem(i,t),'page:'+i,'',page===i?'aria-current="page"':'')}).join('')
  $('status').hidden=true
- $('content').dataset.page=page;$('content').innerHTML=(isManager?'':locationBar())+(isManager?[bulletinPage,alertHistoryPage,mapaGestorPage,analisePage,acompPage,metricasPage,apoioPage]:[home,mapScreen,report,contacts,shelterPage,guiaPage])[page]()
+ $('content').dataset.page=page;$('content').innerHTML=(isManager?'':locationBar())+(isManager?[bulletinPage,alertHistoryPage,mapaGestorPage,analisePage,acompPage,metricasPage,apoioPage]:[home,mapScreen,report,contacts,shelterPage])[page]()
  bind();setupHouse();if($("placeType"))typeUpdate();refreshSummary();pendingAlert()
  if(scroll)window.scrollTo(0,0)
  eloHooks()
@@ -1242,7 +1242,6 @@ function alertaRotulo(a){const q=last(a)||{};return [q.severity?'Gravidade '+sev
 function alertaSelect(){const l=mapAlerts();if(mapAlert!=='todos'&&!l.some(a=>String(a.id)===mapAlert))mapAlert='todos';return `<label>Alerta no mapa<select id="eloMapaAlerta"><option value="todos">${l.length?'Todos os alertas em vigor ('+l.length+')':'Nenhum alerta em vigor'}</option>${l.map(a=>`<option value="${e(String(a.id))}"${String(a.id)===mapAlert?' selected':''}>${e(alertaRotulo(a))}</option>`).join('')}</select></label>`}
 function siteCard(){const p=pointsAll[picked],L=window.eloLocaisFora;if(!p||!L||!L.abrigoDe)return '';const ab=L.abrigoDe(p),st=L.situacao(ab);return `<section class="panel box stack eloSiteCard" aria-labelledby="eloSiteTit"><h2 id="eloSiteTit">${e(p.name)}</h2><p class="placeSub">${e([p.rua,bairroDe(p.code)].filter(Boolean).join(' · '))}</p><p>${e(p.kind)}${st?' · <b>'+e(st)+'</b>':''}</p>${ab&&ab.descricao?`<p class="placeDesc">${e(ab.descricao)}</p>`:''}<div class="tools">${button('Gerenciar na aba Apoio','apoioLocal:'+picked,'primary','home')}</div></section>`}
 function apoioLista(){const rows=houses();return `<section class="panel box stack" aria-labelledby="eloApoioTit"><div class="line"><h2 id="eloApoioTit">Abrigos cadastrados · ${rows.length}</h2>${button('Cadastrar local','houseEdit:0','primary','add')}</div>${rows.length?`<div class="houses">${rows.map(r=>houseRow(r,true)).join('')}</div>`:'<p class="muted">Nenhum abrigo cadastrado.</p>'}</section>`+(window.eloLocaisFora?window.eloLocaisFora.painel():'')}
-function guiaPage(){return heading('Guia','até o local','Caminho pelas ruas até um abrigo ou ponto de apoio, mesmo sem internet.')+'<div id="eloGuiaVaga"></div>'}
 function acompPage(){return heading('Acompanhamento','de trajetos','Quem está indo até um local e compartilhou a localização')+'<div id="eloAcomp"></div>'}
 function metricasPage(){return heading('Métricas','de uso','Cliques nos contatos e uso do guia, anônimos')+'<div id="eloMetricas"></div>'}
 function locaisGuia(){return [...ranked('all').map(r=>({ref:'h'+r.id,nome:r.name,sub:[r.address,bairroDe(r.code)].filter(Boolean).join(' · '),tipo:placeKinds[kindOf(r)]+(r.situacao==='lotado'?' · lotado':''),x:r.x,y:r.y,abrigo:true})),...points.map(p=>({ref:'p'+p.id,nome:p.name,sub:[p.rua,bairroDe(p.code)].filter(Boolean).join(' · '),tipo:p.kind,x:p.x,y:p.y,abrigo:false}))].filter(d=>Number.isFinite(d.x)&&Number.isFinite(d.y))}

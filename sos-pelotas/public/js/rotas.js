@@ -229,6 +229,7 @@
     const css = document.createElement('style')
     css.textContent = '.mapaNav{position:relative;width:100%;height:100%;min-height:260px;border-radius:12px;overflow:hidden;background:#e1eef4}' +
       '.mapaNav .maplibregl-canvas{outline:none}' +
+      '.mapaNav>.mapaNavZoom{z-index:3}' +
       '.mapaEu{width:20px;height:20px;border-radius:50%;background:#1a5fb4;border:3px solid #fff;box-shadow:0 0 0 2px #1a5fb455,0 1px 4px #0006}' +
       '@media (prefers-reduced-motion:no-preference){.mapaEu{animation:mapaPulso 2s ease-out infinite}}' +
       '@keyframes mapaPulso{0%{box-shadow:0 0 0 0 #1a5fb488,0 1px 4px #0006}70%{box-shadow:0 0 0 14px #1a5fb400,0 1px 4px #0006}100%{box-shadow:0 0 0 0 #1a5fb400,0 1px 4px #0006}}' +
@@ -240,7 +241,8 @@
   }
   const PINO = '<svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true"><path d="M15 39C15 39 28 24 28 14A13 13 0 0 0 2 14C2 24 15 39 15 39Z" fill="#102b45" stroke="#fff" stroke-width="2"/><path d="M10 9v12M10 9h10l-2.5 3 2.5 3H10" fill="#e3b341" stroke="#e3b341" stroke-width="1.6" stroke-linejoin="round"/></svg>'
 
-  async function mapa(container, { interativo = true } = {}) {
+  // centralizar: o que o ◎ faz (cada mapa decide); rotuloCentro: o nome dele para leitor de tela
+  async function mapa(container, { interativo = true, centralizar = null, rotuloCentro = 'Centralizar' } = {}) {
     estiloMapa()
     container.classList.add('mapaNav')
     const credito = document.createElement('small'); credito.className = 'mapaNavCredito'; credito.textContent = '© OpenStreetMap'
@@ -257,6 +259,22 @@
       renderWorldCopies: false, maxZoom: 19, minZoom: 10, center: paraLonLat(600, 420), zoom: 12
     })
     container.appendChild(credito)
+    // botões no canto, iguais aos dos outros mapas do app (mapa-gestos.js): + aproxima, − afasta, ◎ centraliza
+    const botoes = document.createElement('div')
+    botoes.className = 'zoom eloZoom mapaNavZoom'
+    botoes.innerHTML = '<button type="button" data-mz="mais" aria-label="Aproximar">+</button>' +
+      '<button type="button" data-mz="menos" aria-label="Afastar">−</button>' +
+      `<button type="button" data-mz="centro" aria-label="${rotuloCentro}" title="${rotuloCentro}">◎</button>`
+    botoes.addEventListener('click', ev => {
+      const b = ev.target.closest('button[data-mz]')
+      if (!b) return
+      ev.preventDefault(); ev.stopPropagation()
+      if (b.dataset.mz === 'mais') map.zoomIn({ duration: 250 }, { botao: true })
+      else if (b.dataset.mz === 'menos') map.zoomOut({ duration: 250 }, { botao: true })
+      else if (centralizar) centralizar()
+      else api.enquadrar()
+    })
+    if (interativo) container.appendChild(botoes)
     const pronto = new Promise(ok => map.on('load', ok))
     const vazio = { type: 'FeatureCollection', features: [] }
     const linha = pts => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: pts.map(([x, y]) => paraLonLat(x, y)) }, properties: {} })
