@@ -1,7 +1,7 @@
-# Pitch Deck Review: Elo
+# Pitch Deck Review: SOS Pelotas
 
 **Review Date:** 13/12/2026
-**Deck Version:** `Elo-pitch-HackaPel-2026.pptx` (7 slides, segunda versão, já com os ajustes desta revisão)
+**Deck Version:** `SOS-Pelotas-pitch-HackaPel-2026.pptx` (7 slides, segunda versão, já com os ajustes desta revisão)
 **Stage:** Pré-produto, protótipo de hackathon (HackaPel 2026)
 **Industry:** Tecnologia cívica, gestão de risco e desastres
 **Reviewer:** Claude Pitch Deck Reviewer
@@ -20,7 +20,7 @@ O ponto mais forte é a história: uma pessoa, um problema que cabe numa frase (
 
 ## Slide-by-Slide Analysis
 
-### Slide 1: Capa ("Elo, do alerta à ação")
+### Slide 1: Capa ("SOS Pelotas, do alerta à ação")
 
 **Content Summary:** Nome do app, tagline e data.
 **Purpose:** Dizer o que é em três segundos.
@@ -58,7 +58,7 @@ O ponto mais forte é a história: uma pessoa, um problema que cabe numa frase (
 **Effectiveness:** Alta. As perguntas estão na voz da moradora.
 
 **Strengths:**
-- O título posiciona o Elo como complemento do alerta oficial, não como concorrente.
+- O título posiciona o SOS Pelotas como complemento do alerta oficial, não como concorrente.
 
 **Weaknesses:**
 - O único número do deck está em corpo 12, ilegível no projetor.
@@ -75,7 +75,7 @@ O ponto mais forte é a história: uma pessoa, um problema que cabe numa frase (
 
 **Strengths:**
 - O paralelismo 3 → 4 faz a solução parecer inevitável.
-- "Começamos pela dor, não pela IA" separa o Elo dos outros grupos sem citar ninguém.
+- "Começamos pela dor, não pela IA" separa o SOS Pelotas dos outros grupos sem citar ninguém.
 - O card 4 fala em ponto de apoio, que é o que a demo mostra enquanto não há lista oficial de abrigos.
 
 **Weaknesses:**
@@ -104,7 +104,7 @@ O ponto mais forte é a história: uma pessoa, um problema que cabe numa frase (
 
 **Content Summary:** Quatro cards: para a Dona Lúcia, para a Defesa Civil, para Pelotas, para outras cidades.
 **Purpose:** Cobrir inovação, modelo de sustentação e expansão.
-**Effectiveness:** Boa. Refeito nesta revisão: a primeira versão era uma tabela "antes × com o Elo" que repetia o slide 4.
+**Effectiveness:** Boa. Refeito nesta revisão: a primeira versão era uma tabela "antes × com o SOS Pelotas" que repetia o slide 4.
 
 **Strengths:**
 - Retoma a persona e amplia a escala num só slide.
@@ -118,7 +118,7 @@ O ponto mais forte é a história: uma pessoa, um problema que cabe numa frase (
 - Se a Coinpel ou a Defesa Civil confirmarem interesse até a apresentação, dizer o nome em voz alta: vale mais que qualquer texto no slide.
 - Ter de cabeça um número do kit para a pergunta sobre escala (38.166 domicílios nos polígonos de cota até 4 m).
 
-### Slide 7: Encerramento ("O alerta avisa. O Elo orienta")
+### Slide 7: Encerramento ("O alerta avisa. O SOS Pelotas orienta")
 
 **Content Summary:** Mensagem central e a chamada "Vamos pilotar com a Defesa Civil de Pelotas antes da próxima cheia".
 **Purpose:** Fixar a frase e pedir o próximo passo.
@@ -165,7 +165,7 @@ Não há dimensionamento, e num hackathon cívico o equivalente é a escala do p
 
 #### 4. Competitive Positioning -- 5/10
 
-O deck não nomeia alternativas, mas o título do slide 3 posiciona bem: o alerta oficial existe e o Elo começa onde ele termina. Faltam as alternativas que a banca conhece (Defesa Civil Alerta, SMS 40199, grupos de mensagem) e o que cada uma não faz.
+O deck não nomeia alternativas, mas o título do slide 3 posiciona bem: o alerta oficial existe e o SOS Pelotas começa onde ele termina. Faltam as alternativas que a banca conhece (Defesa Civil Alerta, SMS 40199, grupos de mensagem) e o que cada uma não faz.
 
 #### 5. Financial Projections Realism -- 4/10
 
@@ -195,7 +195,7 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 | Expansão (15) | Card "Para outras cidades" | Sem número de alcance |
 | Pitch (15) | Sete slides, pouco texto, mensagem central repetida | Ensaiar com cronômetro |
 | Modelo de negócio (10) | Card "Para Pelotas" | Quem hospeda e mantém |
-| Título (4) | "Elo, do alerta à ação" | Nenhuma |
+| Título (4) | "SOS Pelotas, do alerta à ação" | Nenhuma |
 
 ---
 
@@ -213,7 +213,7 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 
 ### 1. Reservar o slide 6 para inovação, modelo e expansão
 
-**Current State:** Aplicado. A tabela "antes × com o Elo" deu lugar a quatro cards.
+**Current State:** Aplicado. A tabela "antes × com o SOS Pelotas" deu lugar a quatro cards.
 **Recommended Change:** Manter.
 **Expected Impact:** Cobre três critérios do edital que não tinham slide.
 **Implementation Difficulty:** Low
@@ -260,7 +260,7 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 **Category:** Competitive
 **Severity:** High
 **Trigger:** O deck não nomeia os canais que já existem.
-**Suggested Verbal Response:** "O alerta diz que vai chover. O Elo diz o que aquilo significa na sua rua, o que fazer e para onde ir. A gente completa o alerta, e o link do Elo pode ir dentro dele."
+**Suggested Verbal Response:** "O alerta diz que vai chover. O SOS Pelotas diz o que aquilo significa na sua rua, o que fazer e para onde ir. A gente completa o alerta, e o link do SOS Pelotas pode ir dentro dele."
 **Deck Fix:** Já está no título do slide 3; reforçar na fala.
 
 ### Objection 2: "E se a IA errar a orientação?"
@@ -328,7 +328,7 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 - A solução espelha o problema item a item.
 
 **Where This Deck Falls Short:**
-- O Airbnb mostra tamanho de mercado e modelo em números; o Elo mostra em texto.
+- O Airbnb mostra tamanho de mercado e modelo em números; o SOS Pelotas mostra em texto.
 
 **Techniques to Borrow:**
 - Um slide com três números e mais nada, se o pitch tiver uma versão mais longa.

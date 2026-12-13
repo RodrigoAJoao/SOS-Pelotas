@@ -1,4 +1,4 @@
-"""Gera o deck do pitch do Elo (HackaPel 2026) no design system prznt-deck.
+"""Gera o deck do pitch do SOS Pelotas (HackaPel 2026) no design system prznt-deck.
 
 Uso:
     python pitch/build_deck.py [saida.pptx]
@@ -27,13 +27,13 @@ GRAY_DARK = TOKENS.color("Gray-Dark")
 WHITE_COOL = TOKENS.color("White-Cool")
 WHITE = TOKENS.color("White")
 
-APP = "Elo"
+APP = "SOS Pelotas"
 CAPTION = "HackaPel 2026"
 DATE = "2026.12.13"
 
 # Roteiro de fala por slide (vai para as anotações do apresentador).
 NOTES = {
-    1: "0:00–0:15 | Abertura. \"Nós somos o Elo. O alerta avisa. O Elo orienta.\" "
+    1: "0:00–0:15 | Abertura. \"Nós somos o SOS Pelotas. O alerta avisa. O SOS Pelotas orienta.\" "
        "Apresente o time em uma frase (nomes e o que cada pessoa fez) e passe "
        "direto para a história.",
     2: "0:15–0:45 | História. A Dona Lúcia é uma persona: 56 anos, mora sozinha no "
@@ -42,9 +42,9 @@ NOTES = {
     3: "0:45–1:10 | Problema. O alerta chega, a orientação não. Ela não sabe o que "
        "fazer em cada tipo de evento, para quem ligar, para onde ir, nem como pedir "
        "assistência depois. Falta de informação vira pânico. Em 2024, 11.915 endereços "
-       "de Pelotas alagaram (lista do kit do HackaPel). O Elo não substitui o alerta "
+       "de Pelotas alagaram (lista do kit do HackaPel). O SOS Pelotas não substitui o alerta "
        "da Defesa Civil: ele completa o alerta.",
-    4: "1:10–1:40 | Solução. Somos human first. O Elo é simples de propósito: "
+    4: "1:10–1:40 | Solução. Somos human first. O SOS Pelotas é simples de propósito: "
        "resolve uma dor, de forma pontual e certeira. A gente não começou pela IA, "
        "começou pela Dona Lúcia. A IA entra para organizar os dados e tirar o "
        "cidadão do escuro: o código faz as contas, a IA lê e escreve, e uma pessoa "
@@ -52,7 +52,7 @@ NOTES = {
        "morador: o alerta explicado, o mapa da rua dele, os canais de socorro e o "
        "ponto de apoio mais perto. Nunca dizemos \"você está seguro\".",
     5: "1:40–4:10 | DEMO AO VIVO (2 min 30). 1) Chega o alerta laranja. 2) Abrir o "
-       "Elo e ligar o MODO AVIÃO na frente da banca. 3) Localização: a região já "
+       "SOS Pelotas e ligar o MODO AVIÃO na frente da banca. 3) Localização: a região já "
        "alagou ou pode alagar. 4) O que fazer neste evento. 5) Canais de socorro. "
        "6) Ponto de apoio mais perto. Tenha um vídeo de reserva gravado.",
     6: "4:10–4:40 | Impacto. Na próxima noite de alerta, a Dona Lúcia sabe o que "
@@ -60,8 +60,8 @@ NOTES = {
        "números por bairro, e nada vai para a população sem uma pessoa aprovar. É "
        "software livre e sem cadastro: o município pode hospedar e manter. E o aviso "
        "do INMET é nacional: outra cidade troca os dados locais e usa.",
-    7: "4:40–5:00 | Fecho. Repita a mensagem central: \"O alerta avisa. O Elo "
-       "orienta.\" Chamada para ação: pilotar o Elo com a Defesa Civil de Pelotas "
+    7: "4:40–5:00 | Fecho. Repita a mensagem central: \"O alerta avisa. O SOS Pelotas "
+       "orienta.\" Chamada para ação: pilotar o SOS Pelotas com a Defesa Civil de Pelotas "
        "antes da próxima cheia.",
 }
 
@@ -156,7 +156,7 @@ def build(out_path):
     # 7 — Encerramento (mesma capa, sem seta, frase em duas linhas)
     s = deck.add_slide()
     K.add_gradient_cover(
-        s, [("O alerta avisa.", GRAY_DARK), ("\nO Elo orienta", HIGH)],
+        s, [("O alerta avisa.", GRAY_DARK), ("\nO SOS Pelotas orienta", HIGH)],
         date=DATE, quarter="Q4", arrow=False, logo_name=APP)
     P.add_text(s, 50, 330, 1200, 50,
                "Vamos pilotar com a Defesa Civil de Pelotas antes da próxima cheia",
@@ -196,5 +196,5 @@ def brand_notes_theme(deck):
 
 
 if __name__ == "__main__":
-    default = Path(__file__).with_name("Elo-pitch-HackaPel-2026.pptx")
+    default = Path(__file__).with_name("SOS-Pelotas-pitch-HackaPel-2026.pptx")
     print(build(sys.argv[1] if len(sys.argv) > 1 else str(default)))
