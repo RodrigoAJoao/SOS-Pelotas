@@ -97,7 +97,11 @@
     if (mudou && window.eloApp) window.eloApp.refresh()
   }
 
+  // App instalado (APK) sem endereço de servidor: não há com quem falar; não adianta tentar.
+  const SEM_SERVIDOR = window.ELO_APK === true && !API
   async function puxar() {
+    // erro preenchido: a tela "Minha rua" também mostra que está usando os dados guardados
+    if (SEM_SERVIDOR) { S.online = false; S.tentou = true; S.erro = 'app sem servidor configurado'; avisar(); return }
     const t0 = Date.now()
     try {
       const e = await call('GET', '/api/estado')
@@ -110,6 +114,7 @@
     avisar()
   }
   async function puxarAoVivo() {
+    if (SEM_SERVIDOR) return
     try {
       const v = await call('GET', '/api/ao-vivo')
       S.aoVivo = v; write(CACHE.aoVivo, JSON.stringify(v)); avisar()
@@ -165,7 +170,11 @@
       if (pendente()) txt += ' · enviando alterações…'
     } else {
       alerta = true
-      txt = S.sincronizadoEm ? 'Sem conexão. Mostrando os dados guardados ' + quando(S.sincronizadoEm) + '.' : 'Sem conexão com o servidor. Mostrando só o que está neste aparelho.'
+      // Diz o motivo certo: app sem servidor, aparelho sem internet, ou servidor que não respondeu.
+      const motivo = SEM_SERVIDOR ? 'Este app ainda não está ligado ao servidor do Elo.'
+        : navigator.onLine === false ? 'Sem internet.'
+        : 'O servidor do Elo não respondeu.'
+      txt = motivo + (S.sincronizadoEm ? ' Mostrando os dados guardados ' + quando(S.sincronizadoEm) + '.' : ' Mostrando só o que está neste aparelho.')
     }
     faixa.className = alerta ? 'alerta' : ''
     faixa.textContent = txt

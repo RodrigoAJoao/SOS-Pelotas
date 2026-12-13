@@ -165,9 +165,21 @@ function page(html,role){
            " d.oncancel=ev=>{ev.preventDefault();closePicker()}\n window.eloMapaLocal&&eloMapaLocal.ligar($('pickMap'),{vista:()=>pickView,mudar:(v,fim)=>{pickView=v;if(fim)drawPicker();else $('pickMap').setAttribute('viewBox',[v.x,v.y,v.w,v.h].join(' '))},encontrar:()=>gps()})\n drawPicker();d.showModal();d.scrollTop=0",'gestos no mapa');
   // mapa num contêiner: os botões +, − e GPS ficam por cima, no canto (como nos outros mapas)
   s=once(s,"cursor:crosshair;width:100%;aspect-ratio:1.56;max-height:29dvh}","cursor:grab;width:100%;aspect-ratio:1.56;max-height:40dvh}#elo .pickWrap{position:relative}"+
+    // janela de altura fixa (cabe em qualquer celular): o mapa ocupa o espaço que sobra e encolhe se o aviso
+    // ficar maior; aviso e botões ficam presos no rodapé, sem subir e descer quando o texto ou a cor mudam
+    "html body #elo#elo #locDialog>.stack.box{display:flex;flex-direction:column;height:min(88dvh,640px);box-sizing:border-box}"+
+    // o mapa cede espaço primeiro (encolhe 20x mais que o aviso); o aviso só rola quando o mapa chega ao mínimo
+    "#elo #locDialog>.stack.box>*{flex-shrink:0}html body #elo#elo #locDialog>.stack.box>.pickWrap{flex:1 20 auto;min-height:120px;display:flex}"+
+    // tela baixa (celular deitado) ou letra grande (A+) em tela média: não cabe em altura fixa; a janela cresce
+    // com o conteúdo e rola inteira (o mapa fica num tamanho bom para tocar)
+    "@media (max-height:540px){html body #elo#elo #locDialog>.stack.box{height:auto}html body #elo#elo #locDialog>.stack.box>.pickWrap{flex:none;height:200px}}"+
+    "@media (max-height:720px){html.large body #elo#elo #locDialog>.stack.box{height:auto}html.large body #elo#elo #locDialog>.stack.box>.pickWrap{flex:none;height:200px}}"+
+    "html body #elo#elo #locDialog #pickMap{height:auto;flex:1 1 auto;max-height:none;aspect-ratio:auto;min-height:0}"+
+    // em tela pequena, quando o mapa já está no mínimo, o aviso rola por dentro em vez de empurrar os botões
+    "html body #elo#elo #locDialog>.stack.box>#pickHint{flex:0 1 auto;min-height:2.9em;overflow-y:auto}"+
     // aviso do GPS por cima do mapa, embaixo: aparece junto do botão do mapa e não empurra o Salvar
     "#elo .pickWrap #gpsState{position:absolute;left:8px;right:62px;bottom:8px;margin:0;padding:6px 9px;border-radius:6px;background:#fffffff2;box-shadow:0 1px 4px #2b153626;font-size:13px;line-height:1.35}#elo .pickWrap .zoom{top:8px;right:8px}html body #elo#elo .pickWrap .zoom button{width:44px;height:44px;font-size:22px;display:flex;align-items:center;justify-content:center;padding:0;margin:0;min-height:0}",'mapa de local maior');
-  // o aviso do ponto reserva 3 linhas: o botão Salvar não sobe e desce quando o texto muda
+  // altura e linhas do aviso fora da janela de localização (dentro dela vale a regra de #locDialog acima)
   s=once(s,"#elo #pickHint{font-size:13px;color:var(--muted)}","#elo #pickHint{display:block;font-size:13px;line-height:1.45;color:var(--muted);min-height:4.35em}",'aviso com altura fixa');
   s=once(s,"<svg id=\"pickMap\" role=\"img\" aria-label=\"Mapa de Pelotas para marcar um ponto\"></svg>","<div class=\"pickWrap\"><svg id=\"pickMap\" role=\"img\" aria-label=\"Mapa de Pelotas para marcar um ponto\"></svg><div id=\"gpsState\" aria-live=\"polite\"></div></div>",'mapa no conteiner');
   // "Usar meu GPS" desce para baixo do "Salvar localização"
@@ -202,8 +214,9 @@ idx=once(idx,"if(defaultStart)openProfile(defaultStart)\n</script></body></html>
 idx=once(idx,'<div id="launch">','<div id="launch" hidden>','sem tela de escolha');
 // App instalado (Android 15+ desenha por baixo das barras do sistema): o contêiner do app ganha margem do
 // tamanho da barra de status e da de navegação. Dentro do iframe essas medidas chegam zeradas, por isso é aqui.
-// --safe-area-inset-* vem do Capacitor; env() vale no navegador do celular (iPhone, Chrome).
-const MARGEM=l=>`var(--safe-area-inset-${l},env(safe-area-inset-${l},0px))`;
+// Só env(): no APK (SystemBars "native" no Capacitor) ele vem com a medida certa quando o app desenha por baixo
+// das barras e 0 quando o próprio Android já afastou o app delas (WebView antiga). Assim a margem nunca dobra.
+const MARGEM=l=>`env(safe-area-inset-${l},0px)`;
 idx=once(idx,'</style></head><body>',`#launch[hidden]{display:none!important}#view{box-sizing:border-box;padding:${MARGEM('top')} ${MARGEM('right')} ${MARGEM('bottom')} ${MARGEM('left')}}</style></head><body>`,'esconde escolha e margem das barras');
 // Camada "Histórico de alagamento" (geo.flood) vazia de propósito: os dados serão definidos depois.
 // Para preencher, troque [] pela lista de caminhos SVG na projeção do mapa (x=(lon+52.477)*4340, y=(-31.635-lat)*5100).

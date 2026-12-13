@@ -27,7 +27,7 @@ fs.rmSync(DESTINO, { recursive: true, force: true });
 fs.cpSync(ORIGEM, DESTINO, { recursive: true });
 fs.rmSync(path.join(DESTINO, 'sw.js'), { force: true });
 fs.writeFileSync(path.join(DESTINO, 'js', 'config.js'),
-  `// Gerado por apk/preparar.mjs: endereço do servidor do Elo para o app instalado.\nwindow.ELO_API = ${JSON.stringify(api)}\n`);
+  `// Gerado por apk/preparar.mjs: endereço do servidor do Elo para o app instalado.\nwindow.ELO_API = ${JSON.stringify(api)}\nwindow.ELO_APK = true\n`);
 
 const arquivos = fs.readdirSync(DESTINO, { recursive: true }).filter((f) => fs.statSync(path.join(DESTINO, f)).isFile());
 console.log(`www/ pronto: ${arquivos.length} arquivos. Servidor: ${api || '(nenhum: só dados guardados no aparelho)'}`);
