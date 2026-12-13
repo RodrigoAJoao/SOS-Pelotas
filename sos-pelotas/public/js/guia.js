@@ -1,4 +1,5 @@
-// guia.js: aba Guia do app do cidadão. Leva a pessoa pelas ruas até um abrigo ou ponto de apoio, como um
+// guia.js: guia até o local, no topo da aba Abrigo do app do cidadão (o "Ir até o local" de cada local abre o guia).
+// Leva a pessoa pelas ruas até um abrigo ou ponto de apoio, como um
 // navegador de trânsito: mapa com o caminho, a próxima curva no topo, distância e tempo que faltam.
 // - O caminho é calculado no aparelho (rotas.js + dados/malha_ruas.json): funciona sem internet.
 // - O GPS também funciona sem internet (só demora mais para achar a posição na primeira vez).
@@ -12,7 +13,7 @@
   const G = window
   const R = () => G.eloRotas
   const app = () => G.eloApp
-  const PAGINA = 5
+  const PAGINA = 4 // aba Abrigo (o guia abre no topo dela)
   const CH_DESTINO = 'elo-guia-destino', CH_DISP = 'elo-dispositivo', CH_FILA = 'elo-eventos-fila'
   const CHEGADA_M = 35, DESVIO_M = 45, ENVIO_MS = 20000
   const ler = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d } catch { return d } }
@@ -63,7 +64,7 @@
   // ---------------- estado do guia ----------------
   const estado = {
     destino: ler(CH_DESTINO, null), // { ref, nome, sub, tipo, x, y, viagem, inicio, modo }
-    rota: null, prog: null, pos: null, origemManual: false, erro: '', aviso: '', seguir: true,
+    rota: null, prog: null, pos: null, origemManual: false, erro: '', aviso: '', seguir: true, zoomManual: null,
     chegou: false, compartilhar: false, ultimoEnvio: 0, desvios: 0, ultimoCalculo: 0, gpsId: null, gpsTimer: null, passoAnunciado: ''
   }
   const modo = () => (estado.destino && estado.destino.modo) || 'pe'
@@ -73,7 +74,7 @@
     if (estado.destino && estado.compartilhar) pararCompartilhar()
     estado.destino = { ref: d.ref, nome: d.nome, sub: d.sub || '', tipo: d.tipo || '', x: d.x, y: d.y, viagem: hex(10), inicio: Date.now(), modo: modo() }
     gravar(CH_DESTINO, estado.destino)
-    Object.assign(estado, { rota: null, prog: null, chegou: false, erro: '', aviso: '', seguir: true, desvios: 0, passoAnunciado: '' })
+    Object.assign(estado, { rota: null, prog: null, chegou: false, erro: '', aviso: '', seguir: true, zoomManual: null, desvios: 0, passoAnunciado: '' })
     registrar('rota_inicio', d.nome, { modo: estado.destino.modo })
     iniciarGps()
     if (app()) app().go(PAGINA)
@@ -200,7 +201,7 @@
   }
 
   // ---------------- tela ----------------
-  let raiz = null, mapaApi = null, mapaCriando = false, ultimoHtmlLista = ''
+  let raiz = null, mapaApi = null, mapaCriando = false
   const SETAS = {
     inicio: 'M12 20V5m-5 5l5-5 5 5', frente: 'M12 20V5m-5 5l5-5 5 5', direita: 'M6 20v-7a4 4 0 0 1 4-4h9m-4-4l4 4-4 4',
     esquerda: 'M18 20v-7a4 4 0 0 0-4-4H5m4-4L5 9l4 4', direitaLeve: 'M8 20v-6l8-8m-5 0h5v5', esquerdaLeve: 'M16 20v-6L8 6m5 0H8v5',
@@ -221,8 +222,6 @@
       `${P} .gTopo span{display:block;font-size:1.02rem;line-height:1.3;opacity:.95}`,
       `${P} .gMapaCaixa{position:relative;height:min(58vh,520px);min-height:300px}`,
       `${P} .gMapa{position:absolute;inset:0}`,
-      `${P} .gBotoesMapa{position:absolute;right:10px;top:10px;z-index:3;display:grid;gap:8px}`,
-      `${P} .gBotoesMapa button{min-height:44px;padding:0 12px;border-radius:12px;background:#fff;color:#102b45;border:1.5px solid #c3cfda;font-weight:600;box-shadow:0 1px 3px #0003}`,
       `${P} .gPainel{display:grid;gap:12px}`,
       `${P} .gDestino h2{margin:0;font-size:1.15rem}`,
       `${P} .gNums{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap}`,
@@ -237,10 +236,6 @@
       `${P} .gPassos ol{margin:8px 0 0;padding-left:0;list-style:none;display:grid;gap:6px}`,
       `${P} .gPassos li{display:flex;gap:10px;align-items:center}`,
       `${P} .gPassos li small{margin-left:auto;white-space:nowrap}`,
-      `${P} .gLocal{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}`,
-      `${P} .gLocal>div{min-width:0;flex:1 1 220px}`,
-      `${P} .gLocal strong{display:block}`,
-      `${P} .gLista{display:grid;gap:10px}`,
       `${P} .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}`,
       `@media (min-width:1000px){${P} .gNav{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);align-items:start}${P} .gNav>.gTopo{grid-column:1}${P} .gNav>.gMapaCaixa{grid-column:1;height:560px}${P} .gNav>.gPainel{grid-column:2;grid-row:1 / span 3}${P} .gNav>.gPassos{grid-column:1}${P} .gLista{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}}`
     ].join('')
@@ -252,20 +247,15 @@
     raiz = document.createElement('div')
     raiz.id = 'eloGuia'
     raiz.innerHTML = `<p class="sr" role="status" aria-live="polite" id="gAnuncio"></p>
-      <section class="panel box stack" id="gEscolher"></section>
       <div class="gNav" id="gNav" hidden>
         <div class="gTopo" id="gTopo"></div>
-        <div class="gMapaCaixa"><div class="gMapa" id="gMapa"></div>
-          <div class="gBotoesMapa"><button type="button" id="gCentro" hidden>Centralizar em mim</button><button type="button" id="gInteira">Ver rota inteira</button></div></div>
+        <div class="gMapaCaixa"><div class="gMapa" id="gMapa"></div></div>
         <section class="panel box gPainel" id="gPainel"></section>
         <details class="panel box gPassos" id="gPassos"></details>
       </div>`
     raiz.addEventListener('click', ev => {
-      const t = ev.target.closest('button,[data-guia]')
+      const t = ev.target.closest('button')
       if (!t || !raiz.contains(t)) return
-      if (t.dataset.guia) { const d = (app().locaisGuia ? app().locaisGuia() : []).find(x => x.ref === t.dataset.guia); if (d) ir(d); return }
-      if (t.id === 'gInteira') { estado.seguir = false; if (mapaApi && estado.rota) mapaApi.enquadrar(estado.rota.pontos); atualizarTela(); return }
-      if (t.id === 'gCentro') { estado.seguir = true; if (mapaApi && estado.pos) mapaApi.centralizar(estado.pos.x, estado.pos.y, 17); atualizarTela(); return }
       if (t.dataset.modo) { if (estado.destino && t.dataset.modo !== modo()) { estado.destino.modo = t.dataset.modo; gravar(CH_DESTINO, estado.destino); estado.rota = null; calcular() } return }
       if (t.id === 'gEncerrar') { encerrar(); return }
       if (t.id === 'gDeNovo') { const d = estado.destino; encerrar(); if (d) ir(d); return }
@@ -282,12 +272,21 @@
   async function garantirMapa() {
     if (mapaApi || mapaCriando || !raiz) return
     mapaCriando = true
-    mapaApi = await R().mapa(raiz.querySelector('#gMapa'))
+    mapaApi = await R().mapa(raiz.querySelector('#gMapa'), { centralizar: centralizarGuia, rotuloCentro: 'Centralizar em mim ou ver a rota' })
     mapaCriando = false
     if (!mapaApi) return
     mapaApi.map.on('dragstart', () => { estado.seguir = false; atualizarTela() })
+    // zoom pela pessoa (botões + −, pinça ou roda): seguir a posição mantém esse zoom
+    mapaApi.map.on('zoomend', e => { if (e.originalEvent || e.botao) estado.zoomManual = mapaApi.map.getZoom() })
     await mapaApi.pronto
     desenharMapa(true)
+  }
+  // ◎: com GPS, centraliza na pessoa e volta a seguir; sem GPS (ou já no local), mostra a rota inteira
+  function centralizarGuia() {
+    if (!mapaApi) return
+    if (estado.pos && !estado.chegou) { estado.seguir = true; estado.zoomManual = null; mapaApi.centralizar(estado.pos.x, estado.pos.y, 17) }
+    else { estado.seguir = false; if (estado.rota) mapaApi.enquadrar(estado.rota.pontos); else if (estado.destino) mapaApi.centralizar(estado.destino.x, estado.destino.y, 15) }
+    atualizarTela()
   }
   function desenharMapa(enquadrar) {
     if (!mapaApi || !estado.destino) return
@@ -298,29 +297,12 @@
     if (enquadrar) { if (estado.rota) mapaApi.enquadrar(estado.rota.pontos, false); else mapaApi.centralizar(estado.destino.x, estado.destino.y, 15) }
   }
 
-  function textoLista() {
-    const st = app() ? app().state() : {}
-    let ref = estado.pos || (st.pointer && Number.isFinite(st.pointer.x) ? st.pointer : null)
-    if (!ref && st.area && app().geo) { const z = app().geo.zones.find(q => q.code === st.area); if (z) ref = { x: z.x, y: z.y } }
-    const todos = app() && app().locaisGuia ? app().locaisGuia() : []
-    const lista = ref ? todos.map(d => ({ ...d, dist: R().metros(ref.x, ref.y, d.x, d.y) })).sort((a, b) => (b.abrigo - a.abrigo) || a.dist - b.dist).slice(0, 12)
-      : todos.filter(d => d.abrigo).concat(todos.filter(d => !d.abrigo).slice(0, 6))
-    return `<h2>Ir até um local</h2>
-      <p class="muted tight">Escolha um abrigo ou ponto de apoio. O caminho é calculado no aparelho e funciona sem internet.${ref ? ' Mais próximos primeiro (distância em linha reta).' : ' Defina sua localização no topo do app para ver os mais próximos.'}</p>
-      <div class="gLista">${lista.length ? lista.map(d => `<article class="panel box gLocal"><div><strong>${esc(d.nome)}</strong><small class="placeSub">${esc(d.sub)}</small><small>${esc(d.tipo)}${d.dist != null ? ' · ' + R().textoDist(d.dist) : ''}</small></div>
-        <button type="button" class="primary" data-guia="${esc(d.ref)}">Ir até o local</button></article>`).join('') : '<p>Nenhum local disponível.</p>'}</div>`
-  }
-
   function pintar() {
     if (!raiz) return
-    const nav = raiz.querySelector('#gNav'), esc1 = raiz.querySelector('#gEscolher')
-    if (!estado.destino) {
-      nav.hidden = true; esc1.hidden = false
-      const h = textoLista()
-      if (h !== ultimoHtmlLista) { esc1.innerHTML = h; ultimoHtmlLista = h }
-      return
-    }
-    esc1.hidden = true; nav.hidden = false; ultimoHtmlLista = ''
+    const nav = raiz.querySelector('#gNav')
+    // sem destino, o guia some e a aba Abrigo mostra só a lista de locais
+    if (!estado.destino) { nav.hidden = true; return }
+    nav.hidden = false
     garantirMapa()
     desenharMapa(false)
     atualizarTela()
@@ -354,15 +336,14 @@
     const aberto = passos.open
     passos.innerHTML = r ? `<summary>Todas as instruções (${r.passos.length})</summary><ol>${r.passos.map(s => `<li>${seta(s.tipo, 20)}<span>${esc(s.texto)}</span><small>${Rt.textoDist(s.acum)}</small></li>`).join('')}</ol><small class="muted">${esc(r.fonte)}</small>` : '<summary>Instruções</summary><p>O caminho aparece aqui quando o app souber onde você está.</p>'
     passos.open = aberto
-    raiz.querySelector('#gCentro').hidden = estado.seguir || !estado.pos
     if (mapaApi) {
       const o = estado.pos || (estado.origemManual && app().state().pointer)
       if (o && Number.isFinite(o.x)) mapaApi.eu(o.x, o.y)
-      if (estado.seguir && estado.pos && !estado.chegou) mapaApi.centralizar(estado.pos.x, estado.pos.y)
+      if (estado.seguir && estado.pos && !estado.chegou) mapaApi.centralizar(estado.pos.x, estado.pos.y, estado.zoomManual || undefined)
     }
   }
 
-  // a aba Guia é redesenhada pelo app a cada mudança: o conteúdo (e o mapa) é o mesmo elemento, só muda de lugar
+  // a aba Abrigo é redesenhada pelo app a cada mudança: o guia (e o mapa) é o mesmo elemento, só muda de lugar
   function encaixar(st) {
     if (st.isManager) return
     if (st.page !== PAGINA) return
