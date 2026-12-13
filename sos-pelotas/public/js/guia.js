@@ -414,7 +414,8 @@
   // Sem destino, centraliza na pessoa (ou no bairro escolhido, ou em Pelotas).
   const svgBotao = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
   const ICONE_EM_VOCE = svgBotao('<path d="M12 2v4m0 12v4M2 12h4m12 0h4M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/>') // o mesmo de "Usar meu GPS"
-  const ICONE_VOCE_E_DESTINO = svgBotao('<path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="8.5" cy="15.5" r="2.2" fill="currentColor" stroke="none"/><path d="M14.5 13.5V6.5h4.5l-1.3 1.8 1.3 1.8h-4.5"/>')
+  // você (ponto), o caminho (tracejado) e o destino (pino): o que a vista afastada mostra
+  const ICONE_VOCE_E_DESTINO = svgBotao('<circle cx="5.5" cy="18.5" r="2.5" fill="currentColor" stroke="none"/><path d="M8 16l6-6" stroke-dasharray="1.5 3"/><path d="M17.5 2.5a4 4 0 0 0-4 4c0 3 4 7 4 7s4-4 4-7a4 4 0 0 0-4-4z"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor" stroke="none"/>')
   // onde a pessoa está para o guia: GPS ou, sem ele, o ponto escolhido no app
   function origemGuia() {
     if (estado.pos) return estado.pos

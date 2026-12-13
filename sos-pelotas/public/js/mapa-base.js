@@ -121,6 +121,9 @@
     const ux = (r.left + bl + W / 2 - ctm.e) / ctm.a, uy = (r.top + bt + H / 2 - ctm.f) / ctm.d
     const zoom = Math.log2(KX * ctm.a * 360 / 512)
     map.jumpTo({ center: [ux / KX + LON0, LAT0 - uy / KY], zoom })
+    // desenha já, no mesmo quadro em que o desenho mudou: sem isso o mapa real só acompanhava um ou dois quadros
+    // depois, e no zoom a água, as ruas e o azul do histórico piscavam desencontrados
+    if (m.carregado && map.redraw) map.redraw()
   }
 
   function ligar(m) {
@@ -128,7 +131,8 @@
     if (m.obsTam) m.obsTam.disconnect()
     let pedido = 0
     const agenda = () => { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; sincronizar(m) }) }
-    m.obsVB = new MutationObserver(agenda)
+    // zoom e arrasto (viewBox): acompanha na hora, antes de o navegador pintar a tela; tamanho e carga: no próximo quadro
+    m.obsVB = new MutationObserver(() => { if (pedido) { cancelAnimationFrame(pedido); pedido = 0 } sincronizar(m) })
     m.obsVB.observe(m.svg, { attributes: true, attributeFilter: ['viewBox'] })
     m.obsTam = new ResizeObserver(agenda)
     m.obsTam.observe(m.svg)
