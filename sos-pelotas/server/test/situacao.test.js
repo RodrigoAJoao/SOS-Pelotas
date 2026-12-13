@@ -43,3 +43,15 @@ test('mesmos riscos mas com buraco entre os períodos: cartões separados (o ale
   ]);
   assert.deepEqual([...grupos.map((g) => [...g.itens.map((x) => x.av.id)])], [['10', '11'], ['12']]);
 });
+
+test('alertas do gestor no tema do cidadão: gravidade e tipo no título; a página do cidadão não muda', () => {
+  const ler = (f) => fs.readFileSync(new URL('../../public/' + f, import.meta.url), 'utf8');
+  const gestor = ler('gestor.html'), morador = ler('morador.html');
+  // alerta publicado: mesmo cartão (brief levelN) e título "Gravidade X · Tipo · Área"
+  assert.match(gestor, /<div class="bullet brief\$\{last\(v\)\.severity\?' level'\+last\(v\)\.severity:''\}"/);
+  assert.match(gestor, /class="bulletTitulo">\$\{ic\('warn',18\)\}Gravidade \$\{\(severities/);
+  assert.doesNotMatch(morador, /bulletTitulo/);
+  // aviso do INMET: cartão brief com "Gravidade X · Tipo" e "Aviso do INMET · evento · cor"
+  assert.match(codigo, /<article class="brief es-brief\$\{sev \? ' level' \+ sev : ''\}">/);
+  assert.match(codigo, /Aviso do INMET · \$\{esc\(av\.evento/);
+});

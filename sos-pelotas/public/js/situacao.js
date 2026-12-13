@@ -96,6 +96,8 @@
   }
   // ---------- aviso do INMET -> formulário de alerta (uma pessoa confere e publica) ----------
   // Gravidade pelo grau do INMET: Perigo Potencial (amarelo) = moderada, Perigo (laranja) = severa, Grande Perigo (vermelho) = extrema.
+  const GRAVIDADE = ['não informada', 'moderada', 'severa', 'extrema']
+  const TIPO_NOME = ['Inundação', 'Vendaval', 'Chuva intensa', 'Outro risco']
   function gravidadeInmet(sev) {
     const t = String(sev || '').toLowerCase()
     return /grande perigo/.test(t) ? 3 : /perigo potencial/.test(t) ? 1 : /perigo/.test(t) ? 2 : 0
@@ -268,7 +270,12 @@
 }`
     const st = document.createElement('style')
     st.id = 'eloSituacaoCss'
-    st.textContent = css.replace(/§/g, P)
+    // avisos do INMET (#eloInmetBox) e alertas publicados ficam fora de #eloSituacao: escopo da página do gestor
+    const G = 'html body #elo#elo'
+    const fora = `${G} .es-brief{display:grid;gap:4px;grid-template-columns:minmax(0,1fr)}${G} .es-brief+.es-brief{margin-top:10px}` +
+      `${G} .es-brief h3{display:flex;align-items:center;gap:6px;margin:0}${G} .es-brief details{margin-top:4px}` +
+      `${G} .bullet.brief+.bullet.brief{margin-top:10px}${G} .bulletTitulo{display:inline-flex;align-items:center;gap:6px}`
+    st.textContent = css.replace(/§/g, P) + fora
     document.head.appendChild(st)
   }
 
@@ -500,20 +507,23 @@ ${m ? `<p class="muted">medição ${esc(m.replace(/^às /, 'das ').replace(/^em 
         ? '<p class="muted">O cidadão já vê estes avisos automaticamente, como o INMET emitiu. Publicar como alerta troca pelo alerta da Defesa Civil, com a orientação que você escrever.</p>' : ''
       corpoI = avs.length ? explica + grupos.map(g => {
         const av = g.itens[0].av, k = g.itens[0].k
-        const cor = /^#[0-9a-f]{3,8}$/i.test(String(av.cor || '')) ? ` style="--cor:${av.cor}"` : ''
+        // mesmo cartão do app do cidadão (classe brief levelN): gravidade e tipo no título, aviso e cor logo abaixo
+        const sev = gravidadeInmet(av.severidade), tipo = tipoInmet(av.evento)
+        const corNome = ['', 'amarelo', 'laranja', 'vermelho'][sev]
+        const icone = window.eloApp && typeof window.eloApp.ic === 'function' ? window.eloApp.ic('warn', 18) : ''
+        const titulo = `${sev ? 'Gravidade ' + GRAVIDADE[sev] : 'Gravidade não informada'} · ${TIPO_NOME[tipo]}`
         const riscos = lista(av.riscos), instr = lista(av.instrucoes)
         const chave = 'inmet:' + (av.id != null ? av.id : k)
         const periodos = g.itens.length === 1
           ? `Início: ${esc(diaHora(av.inicio))} · Fim: ${esc(diaHora(av.fim))}`
           : 'Períodos: ' + g.itens.map(x => `${esc(diaHora(x.av.inicio))} até ${esc(diaHora(x.av.fim))}`).join(' · ')
-        return `<div class="es-aviso"${cor}>
-<p class="es-rot">${esc(av.evento || 'Aviso sem nome')}</p>
-<p>Severidade: ${av.severidade ? esc(av.severidade) : 'sem dado'}</p>
-<p class="muted">${periodos}</p>
+        return `<article class="brief es-brief${sev ? ' level' + sev : ''}"><div class="line"><h3>${icone}${esc(titulo)}</h3></div>
+<p class="inmetFonte">Aviso do INMET · ${esc(av.evento || 'aviso')}${corNome ? ' · ' + corNome : ''}${av.severidade ? ' (' + esc(av.severidade) + ')' : ''}</p>
+<p class="inmetDepois">${periodos}</p>
 ${riscos.length || instr.length ? `<details data-k="${esc(chave)}"><summary>Riscos e instruções</summary>
 ${riscos.length ? '<p class="es-rot">Riscos</p><ul class="es-lista">' + riscos.map(r => `<li>${esc(r)}</li>`).join('') + '</ul>' : ''}
 ${instr.length ? '<p class="es-rot">Instruções</p><ul class="es-lista">' + instr.map(r => `<li>${esc(r)}</li>`).join('') + '</ul>' : ''}
-</details>` : ''}${podePublicar ? (publicado(g) ? '<p class="muted">Já publicado como alerta no SOS Pelotas.</p>' : `<div class="tools"><button type="button" class="second" data-es="inmet-pub" data-i="${g.itens.map(x => x.k).join(',')}">Publicar como alerta</button></div>`) : ''}</div>`
+</details>` : ''}${podePublicar ? (publicado(g) ? '<p class="muted">Já publicado como alerta no SOS Pelotas.</p>' : `<div class="tools"><button type="button" class="second" data-es="inmet-pub" data-i="${g.itens.map(x => x.k).join(',')}">Publicar como alerta</button></div>`) : ''}</article>`
       }).join('') : '<p>Nenhum aviso em vigor para Pelotas nesta leitura.</p>'
     } else corpoI = '<p class="es-num">sem dado</p>'
     trocar(q(c, 'esInmet'), `<h3>Avisos do INMET para Pelotas</h3>${corpoI}${linhaLeitura(i)}`)

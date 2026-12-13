@@ -1480,7 +1480,7 @@ function bulletinPanel(){
  const b=state.bulletins.find(v=>v.id===editing)
  const active=state.bulletins.filter(live),past=state.bulletins.filter(v=>!live(v))
  const shown=board?past:active
- const list=shown.map(v=>`<div class="bullet" data-alerta="${v.id}"><div class="line"><b>${hazards[v.kind]} · ${whereName(v.code)}${last(v).severity?" · Gravidade "+severities[last(v).severity].toLowerCase():""}</b>${board?badge(3,v.closed?'Encerrado':'Vencido'):''}</div>
+ const list=shown.map(v=>`<div class="bullet brief${last(v).severity?' level'+last(v).severity:''}" data-alerta="${v.id}"><div class="line"><b class="bulletTitulo">${ic('warn',18)}Gravidade ${(severities[last(v).severity]||severities[0]).toLowerCase()} · ${hazards[v.kind]} · ${whereName(v.code)}</b>${board?badge(3,v.closed?'Encerrado':'Vencido'):''}</div>
  <p class="noteText">${e(last(v).action)}</p><p class="muted tight">${e(last(v).source)} · ${e(last(v).time)} · Até ${dateText(v.until)}</p>
  <div class="tools">${live(v)?btn('Ver no mapa','alertMap:'+v.id,'link'):''}${!v.closed?btn(live(v)?'Atualizar':'Renovar','edit:'+v.id,'link')+btn('Encerrar','closeB:'+v.id,'link'):''}</div>
  ${live(v)&&!board?`<div class="eloImpacto" data-alerta="${v.id}"></div>`:''}${v.versions.length>1?`<details><summary>Versões anteriores · ${v.versions.length-1}</summary>${v.versions.slice(0,-1).reverse().map(q=>`<p class="listline tight">${e(q.time+' · '+whereName(q.code)+' · '+q.source+' · '+q.action+' · Validade '+dateText(q.until))}</p>`).join('')}</details>`:''}${v.closed?`<small>Encerrado em ${e(v.closed)}</small>`:''}</div>`).join('')
