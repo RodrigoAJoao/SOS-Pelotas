@@ -8,6 +8,7 @@
   'use strict'
 
   const ID = 'eloSituacao'
+  const ID_INMET = 'eloInmetBox'
   const REF_PADRAO = 'régua do Canal São Gonçalo'
   const FUSO = 'America/Sao_Paulo'
   const ANTIGO_MS = 45 * 60000 // mesma régua do servidor: leitura boa há mais que isso é "antiga"
@@ -258,20 +259,22 @@
     el.querySelectorAll('details[data-k]').forEach(d => { d.open = !!S.abertos[d.dataset.k] })
   }
 
-  function esqueleto() {
+  function esqueleto(tipo) {
+    if (tipo === 'inmet') return `
+<section id="esAgora" class="panel box es-sec" aria-labelledby="esTI">
+ <h2 id="esTI">Avisos online</h2>
+ <p class="muted">A mesma fonte que o cidadão recebe no aplicativo.</p>
+ <div id="esConexao"></div>
+ <div class="es-card" id="esInmet"></div>
+</section>`
     return `
-<section id="esAno" class="panel box es-sec" aria-labelledby="esTA">
- <div class="es-anoTopo"><h2 id="esTA">Chamados de ajuda no ano</h2><label>Ano <select id="esAnoSel"></select></label></div>
- <div id="esAnoOut" class="es-bloco"></div>
-</section>
 <section id="esAgora" class="panel box es-sec" aria-labelledby="esT1">
- <h2 id="esT1">Agora</h2>
+ <h2 id="esT1">Leituras de agora</h2>
  <p class="muted">Cada estação mede com uma referência diferente. Os valores não se somam nem se comparam.</p>
  <div id="esConexao"></div>
  <div class="es-grid">
   <div class="es-card" id="esFurg"></div>
   <div class="es-card" id="esDcrs"></div>
-  <div class="es-card" id="esInmet"></div>
  </div>
  <p class="muted" id="esDcrsOff" hidden>Rede da Defesa Civil RS: leitura desligada</p>
 </section>
@@ -290,8 +293,8 @@
 </details>`
   }
 
-  function montar(c) {
-    c.innerHTML = esqueleto()
+  function montar(c, tipo) {
+    c.innerHTML = esqueleto(tipo)
     c.querySelectorAll('details[data-k]').forEach(d => { d.open = !!S.abertos[d.dataset.k] })
     c.addEventListener('click', aoClicar)
     c.addEventListener('input', aoDigitar)
@@ -318,13 +321,19 @@
   }
 
   function pintar() {
-    const c = document.getElementById(ID)
-    if (!c) return
+    // aba Análise do gestor: nível do canal, Defesa Civil RS e resumo; aba Alertas: avisos do INMET
+    const c = document.getElementById(ID), ci = document.getElementById(ID_INMET)
+    if (!c && !ci) return
     estilo()
-    if (!c.querySelector('#esAgora')) montar(c)
-    pintarAno(c)
-    pintarAgora(c)
-    pintarResumo(c)
+    if (c) {
+      if (!c.querySelector('#esAgora')) montar(c, 'analise')
+      pintarAgora(c)
+      pintarResumo(c)
+    }
+    if (ci) {
+      if (!ci.querySelector('#esAgora')) montar(ci, 'inmet')
+      pintarAgora(ci)
+    }
   }
   const q = (c, id) => c.querySelector('#' + id)
 
@@ -378,7 +387,7 @@
       : st === 'parada' ? 'sensor parado: o mesmo valor desde ' + (quando(f.parada_desde) || 'horário não informado').replace(/^às /, '').replace(/^em /, '') + (f.repeticoes ? ` (${f.repeticoes} leituras iguais)` : '') + '; leitura não usada na análise'
       : st === 'antigo' ? (qd ? 'última leitura ' + qd : 'última leitura sem hora informada')
         : st === 'indisponivel' ? 'indisponível' : st === 'desligado' ? 'desligado' : 'sem dado'
-    return `<p class="es-st es-st-${st}">${esc(txt)}${f && f.simulado ? ' · <strong>simulado no painel de debug</strong>' : ''}</p>`
+    return `<p class="es-st es-st-${st}">${esc(txt)}</p>`
   }
   const temValor = st => st === 'ok' || st === 'antigo' || st === 'parada'
 

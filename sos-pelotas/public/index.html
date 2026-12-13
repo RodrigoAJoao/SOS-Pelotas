@@ -161,7 +161,7 @@ const bridge=window.eloBridge={
  toggle(){app=!app;changeSize()},
  home(){
   if(bridge.dirty?.()&&!confirm('Voltar à escolha de perfil e descartar o formulário em preenchimento?'))return
-  view.hidden=true;launch.hidden=false;view.replaceChildren();child=null;eloDebugUi('');bridge.reflowMap=null;bridge.dirty=null;bridge.viewAlert=null;bridge.cardUpdate=null;updateNotices(false)
+  view.hidden=true;launch.hidden=false;view.replaceChildren();child=null;bridge.reflowMap=null;bridge.dirty=null;bridge.viewAlert=null;bridge.cardUpdate=null;updateNotices(false)
   document.title='SOS Pelotas · Acesso';window.scrollTo(0,0)
   document.querySelector(`[data-start="${currentRole}-${app?'app':'pc'}"]`)?.focus({preventScroll:true})
  },
@@ -212,7 +212,6 @@ function openProfile(id){
  child=document.createElement('iframe');child.title='SOS Pelotas '+label;child.allow='geolocation'
  child.src=role==='gestor'?'gestor.html':'morador.html'
  view.replaceChildren(child)
- eloDebugUi(role)
 }
 document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>openProfile(b.dataset.start))
 const art=document.getElementById('cityArt')
@@ -226,7 +225,7 @@ const dataOf=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)??b
 const savedArea=()=>dataOf(areaKey,{}).code||''
 function noticesForMe(){
  const code=savedArea(),read=dataOf(readKey,{})
- return [...dataOf(bulletKey,[]),...eloDebugAlertas()].filter(b=>currentBullet(b)&&!read[revision(b)]&&lastVersion(b).severity>=2&&(b.code==='all'||(code&&(b.code===code||code.split('.')[0]===b.code)))).sort((a,b)=>lastVersion(b).severity-lastVersion(a).severity||b.id-a.id)
+ return dataOf(bulletKey,[]).filter(b=>currentBullet(b)&&!read[revision(b)]&&lastVersion(b).severity>=2&&(b.code==='all'||(code&&(b.code===code||code.split('.')[0]===b.code)))).sort((a,b)=>lastVersion(b).severity-lastVersion(a).severity||b.id-a.id)
 }
 function messageParts(b){
  const q=lastVersion(b),z=geo.zones.find(z=>z.code===b.code)
@@ -304,76 +303,6 @@ window.addEventListener('pageshow',()=>updateNotices(false))
 document.addEventListener('visibilitychange',()=>updateNotices())
 setInterval(()=>updateNotices(),4000)
 updateNotices(false)
-
-// Painel de debug (fora do celular), nos dois perfis: alerta local do app do cidadão, leitura da FURG,
-// aviso do INMET e "sem conexão". Só neste navegador (localStorage 'elo-debug-*'); nada é gravado no servidor.
-function eloDebugAlertas(){try{const a=JSON.parse(localStorage.getItem('elo-debug-alerta'));return a&&a.id===9999&&Array.isArray(a.versions)&&a.versions.length?[a]:[]}catch{return[]}}
-const dbgLer=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
-const dbgPor=(k,v)=>{try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v))}catch{}}
-const dbgTipos=['Inundação','Vendaval','Chuva intensa'],dbgGrav=['','moderada','severa','extrema']
-const dbgAcoes=['Se a água subir, busque local alto e seguro. Só saia por caminho seguro. Não atravesse alagamentos. Ficou ilhado? Acione os Bombeiros.','Prepare-se já: o temporal pode chegar antes do previsto. Na hora, fique no banheiro ou num corredor, longe de janelas. Afaste-se de árvores e postes.','Evite sair durante a chuva forte. Não atravesse ruas alagadas e fique longe de córregos e bueiros.']
-const dbgFurgRot={nivel:'FURG simulada',parada:'FURG parada',antiga:'FURG antiga'}
-const dbgCss=document.createElement('style');dbgCss.id='eloDebugCss'
-dbgCss.textContent='#eloDebug{position:fixed;left:16px;bottom:16px;z-index:60;display:flex;flex-direction:column;align-items:flex-start;gap:8px}#eloDebug[hidden],#dbgPanel[hidden],#dbgPanel [hidden]{display:none}'+
- '#dbgBtn{border:1px dashed #8da2b4;background:#fff;color:#102b45;border-radius:999px;padding:8px 14px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 10px #102b451a;max-width:300px;text-align:left}'+
- '#dbgPanel{width:260px;max-height:calc(100vh - 90px);overflow:auto;background:#fff;border:1px solid #d2dce5;border-radius:12px;box-shadow:0 8px 28px #102b4526;padding:12px;display:grid;gap:10px}'+
- '#dbgPanel fieldset{border:1px solid #e3dee8;border-radius:10px;padding:8px 10px 10px;margin:0;display:grid;gap:8px}#dbgPanel legend{font-size:13px;font-weight:700;color:#102b45;padding:0 4px}'+
- '#dbgPanel label{display:grid;gap:4px;font-size:13px;color:#40566b}#dbgPanel label.dbgCheck{display:flex;gap:8px;align-items:center}#dbgPanel select,#dbgPanel input:not([type=checkbox]){font-family:inherit;font-size:14px;padding:7px 8px;border:1px solid #d2dce5;border-radius:8px;background:#fff}'+
- '#dbgPanel .dbgTit{margin:0;font-weight:700;color:#102b45}#dbgPanel .dbgAplicar{background:#102b45;color:#fff;border:0;border-radius:8px;padding:9px;font-family:inherit;font-weight:600;cursor:pointer}'+
- '#dbgPanel .dbgNota{margin:0;font-size:12px;color:#40566b}@media(max-width:760px){#eloDebug{display:none!important}}'
-document.head.appendChild(dbgCss)
-const dbgBox=document.createElement('div');dbgBox.id='eloDebug';dbgBox.hidden=true
-dbgBox.innerHTML='<form id="dbgPanel" hidden aria-labelledby="dbgTit"><p id="dbgTit" class="dbgTit">Painel de debug</p>'+
- '<fieldset><legend>Alerta local · só no app do cidadão</legend>'+
- '<label>Evento<select id="dbgKind"><option value="">Nenhum</option><option value="0">Inundação</option><option value="1">Vendaval</option><option value="2">Chuva intensa</option></select></label>'+
- '<label id="dbgSevRot">Gravidade<select id="dbgSev"><option value="1">Moderada</option><option value="2">Severa</option><option value="3">Extrema</option></select></label>'+
- '<label id="dbgNivRot">Nível do canal (m)<input id="dbgNiv" type="number" min="0" max="6" step="0.1" inputmode="decimal" placeholder="sem nível"></label></fieldset>'+
- '<fieldset><legend>Leitura da FURG · nos dois apps</legend>'+
- '<label>Estado<select id="dbgFurg"><option value="">Real (do servidor)</option><option value="nivel">Nível simulado</option><option value="parada">Sensor parado</option><option value="antiga">Leitura de 3 dias atrás</option></select></label>'+
- '<label id="dbgFurgCmRot">Nível (cm)<input id="dbgFurgCm" type="number" min="-100" max="600" step="1" inputmode="numeric" placeholder="Ex.: 290"></label></fieldset>'+
- '<fieldset><legend>Aviso do INMET · nos dois apps</legend>'+
- '<label>Aviso<select id="dbgInmet"><option value="">Só os reais</option><option value="tempestade-2">Tempestade · laranja</option><option value="chuva-3">Chuvas intensas · vermelho</option><option value="vendaval-1">Vendaval · amarelo</option></select></label></fieldset>'+
- '<label class="dbgCheck"><input id="dbgOff" type="checkbox">Simular sem conexão com o servidor</label>'+
- '<button type="submit" class="dbgAplicar">Aplicar</button><p class="dbgNota">Só neste navegador. Não grava no servidor. A análise por IA roda no servidor e não vê a FURG simulada: para testá-la com nível alto, digite o nível previsto no alerta.</p></form>'+
- '<button type="button" id="dbgBtn" aria-expanded="false" aria-controls="dbgPanel"></button>'
-document.body.appendChild(dbgBox)
-const dbgEl=id=>document.getElementById(id)
-function dbgRotulo(){
- const a=eloDebugAlertas()[0],v=a&&a.versions.at(-1),vale=!!a&&Date.parse(a.until+'-03:00')>Date.now(),f=dbgLer('elo-debug-furg'),i=dbgLer('elo-debug-inmet')
- const p=[]
- if(vale)p.push(dbgTipos[a.kind]+' '+dbgGrav[v.severity]+(v.level_m!=null?' · '+String(v.level_m).replace('.',',')+' m':''))
- if(f&&dbgFurgRot[f.modo])p.push(dbgFurgRot[f.modo]+(f.modo!=='antiga'&&Number.isFinite(+f.valor_cm)?' '+f.valor_cm+' cm':''))
- if(i&&i.aviso)p.push('INMET teste')
- if(localStorage.getItem('elo-debug-offline')==='1')p.push('sem conexão')
- dbgEl('dbgBtn').textContent='Debug · '+(p.length?p.join(' · '):'nada simulado')
-}
-function dbgVisiveis(){const k=dbgEl('dbgKind').value;dbgEl('dbgSevRot').hidden=k==='';dbgEl('dbgNivRot').hidden=k!=='0';dbgEl('dbgFurgCmRot').hidden=!['nivel','parada'].includes(dbgEl('dbgFurg').value)}
-function dbgFechar(){dbgEl('dbgPanel').hidden=true;dbgEl('dbgBtn').setAttribute('aria-expanded','false')}
-dbgEl('dbgBtn').onclick=()=>{const p=dbgEl('dbgPanel');if(!p.hidden){dbgFechar();return}
- const a=eloDebugAlertas()[0],v=a&&a.versions.at(-1),vale=!!a&&Date.parse(a.until+'-03:00')>Date.now(),f=dbgLer('elo-debug-furg'),i=dbgLer('elo-debug-inmet')
- dbgEl('dbgKind').value=vale?String(a.kind):'';dbgEl('dbgSev').value=vale?String(v.severity):'3';dbgEl('dbgNiv').value=vale&&v.level_m!=null?v.level_m:''
- dbgEl('dbgFurg').value=f&&dbgFurgRot[f.modo]?f.modo:'';dbgEl('dbgFurgCm').value=f&&Number.isFinite(+f.valor_cm)?f.valor_cm:''
- dbgEl('dbgInmet').value=i&&i.aviso?i.aviso:'';dbgEl('dbgOff').checked=localStorage.getItem('elo-debug-offline')==='1'
- dbgVisiveis();p.hidden=false;dbgEl('dbgBtn').setAttribute('aria-expanded','true');dbgEl('dbgKind').focus()}
-dbgEl('dbgKind').onchange=dbgVisiveis;dbgEl('dbgFurg').onchange=dbgVisiveis
-dbgEl('dbgPanel').onkeydown=ev=>{if(ev.key==='Escape'){dbgFechar();dbgEl('dbgBtn').focus()}}
-dbgEl('dbgPanel').onsubmit=ev=>{ev.preventDefault()
- const k=dbgEl('dbgKind').value
- if(k==='')dbgPor('elo-debug-alerta',null)
- else{const kind=Number(k),severity=Number(dbgEl('dbgSev').value)||3,n=parseFloat(String(dbgEl('dbgNiv').value).replace(',','.'))
-  const until=new Date(Date.now()+21*3600000).toISOString().slice(0,16) // daqui a 24 h, na hora de Pelotas (UTC-3)
-  const time=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})
-  const v={code:'all',source:'TESTE LOCAL · painel de debug',until,action:dbgAcoes[kind],severity,time}
-  if(kind===0&&Number.isFinite(n)&&n>=0&&n<=6)v.level_m=Math.round(n*10)/10
-  dbgPor('elo-debug-alerta',{id:9999,kind,code:'all',until,versions:[v]})}
- const fm=dbgEl('dbgFurg').value,cm=parseFloat(String(dbgEl('dbgFurgCm').value).replace(',','.'))
- dbgPor('elo-debug-furg',fm?{modo:fm,...(Number.isFinite(cm)&&cm>=-100&&cm<=600?{valor_cm:Math.round(cm)}:{})}:null)
- dbgPor('elo-debug-inmet',dbgEl('dbgInmet').value?{aviso:dbgEl('dbgInmet').value}:null)
- dbgPor('elo-debug-offline',dbgEl('dbgOff').checked?'1':null)
- dbgRotulo();dbgFechar()
- if(typeof child!=='undefined'&&child&&child.contentWindow)child.contentWindow.location.reload()
-}
-function eloDebugUi(role){dbgBox.hidden=role!=='cidadao'&&role!=='gestor';if(dbgBox.hidden)dbgFechar();else dbgRotulo()}
 
 const inicio=new URLSearchParams(location.search).get('p')||defaultStart||''
 const papel=/^gestor/.test(inicio)?'gestor':'cidadao'

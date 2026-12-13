@@ -137,7 +137,6 @@ Inundação lista os bairros com domicílios de terreno até o nível ou que ala
 
 O leitor da FURG também lê a série de 5 dias (`/dados/sensor_7/grafico`). Quando o mesmo valor se repete 4 vezes seguidas (2 horas), o sensor é marcado como parado: a API continua carimbando horários novos, então só a repetição mostra a parada. A leitura parada não entra na análise nem no pico, e o painel mostra "sensor parado" com o horário da última leitura real.
 
-**Painel de debug:** no lançador, com o perfil do cidadão aberto, o botão "Debug" fica fora do celular, no canto de baixo à esquerda (some em telas estreitas). Nele se escolhe o evento (inundação, vendaval ou chuva intensa), a gravidade e, na inundação, o nível do canal. O painel guarda um alerta de teste só neste navegador (`localStorage['elo-debug-alerta']`, válido por 24 horas, fonte "TESTE LOCAL · painel de debug") e recarrega o app; o cidadão e o mapa de risco o leem junto com os alertas publicados. Nada vai ao servidor nem ao gestor. "Nenhum" apaga o alerta de teste.
 
 **Mapa de risco do cidadão:** a aba Mapa pinta cada bairro pelo risco de agora (`public/js/risco.js`): *risco alto agora* (o nível em vigor chega a casas fora do dique), *risco se o dique falhar* (só casas atrás do dique abaixo do nível) e *nível de agora não chega às casas*. Sem o toggle "Histórico de alagamentos", nada de histórico aparece no mapa nem no cartão. O nível em vigor de cada bairro é o previsto no alerta de inundação vigente que o cobre; sem nível no alerta, o pico provisório da FURG desde o início dele; sem alerta, o maior nível medido pela FURG nas últimas 24 horas (`/api/ao-vivo` → `furg.maximo_24h`). O cartão "Seu local" acima do mapa diz a classe do local da pessoa e de onde veio o nível; com GPS ou rua escolhida, o mapa centraliza no ponto azul. A camada "Histórico de alagamentos" do Diogo fica desligada no cidadão. Ligada, o mapa pinta o histórico dela (com o seletor de período), o risco de agora vira um contorno colorido por cima (alerta de inundação ou de vendaval) e o cartão acrescenta o histórico do local (cheia de 2024 e registros). Ela funciona junto com "Escolas, saúde e outros locais".
 
@@ -163,21 +162,19 @@ O terreno não diz por onde o vento passa: em 06/08/2026 a faixa destruída teve
 
 ## Painel do gestor
 
-- **Mapa de risco (aba Histórico):** o mesmo cálculo e as mesmas cores do mapa do cidadão (`public/js/risco.js`), com o resumo de quantos bairros estão em cada cor e o nível considerado. O histórico de alagamentos continua como camada; ligado, o risco aparece como contorno.
+Quatro abas, focadas em criar, editar e enviar alertas ao cidadão:
+
+- **Alertas:** alertas em vigor, "Novo alerta" (formulário, modelos e arquivo CAP), atualizar e encerrar. No topo, "Avisos online": os avisos do INMET para Pelotas, a mesma fonte que o cidadão recebe, com "Publicar como alerta".
+- **Histórico:** alertas encerrados e vencidos, com as versões anteriores.
+- **Mapa:** o mapa do cidadão, mas a lista "Alerta no mapa" troca entre os alertas em vigor (inclusive os avisos do INMET): o mapa pinta só o alerta escolhido e aproxima na área dele. Os pontos de apoio aparecem sempre. Tocar num ponto mostra o cartão com "Situação do local"; abaixo do mapa ficam os abrigos cadastrados e os locais na lista do cidadão.
+- **Análise:** o mesmo mapa de risco, com o histórico de alagamentos em liga/desliga, as leituras do nível do canal (FURG e Defesa Civil RS) e o resumo da situação.
+
+O mapa de chamados e a aba Info saíram. `public/js/chamados.js` continua no projeto, mas o gestor não o carrega.
+
+- **Situação do ponto de apoio:** a janela "Situação do local" tem Situação (não é ponto de apoio, abrigo aberto, lotado ou fechado), Pessoas no local e "Itens e situação no local". Aberto ou lotado, vira um abrigo na mesma lista do cadastro (`seg-abrigos-v1`, enviada ao servidor pela sincronização), válido por 7 dias e ligado ao local pelo campo `origem`; o cidadão vê o abrigo, "Abrigo lotado" quando for o caso e a descrição no lugar do local padrão. O número de pessoas fica só para o gestor. Fechado ou "não é ponto de apoio", o local volta à lista padrão.
 - **Guia no formulário do alerta:** abaixo de "Orientação recebida" aparece o guia fixo que o cidadão também vê para o fenômeno escolhido (`public/js/vendaval.js`), para a orientação escrita não repetir nem contradizer o guia.
-- **Locais na lista do cidadão (aba Apoio):** o gestor retira da lista do cidadão qualquer local padrão (escola, saúde, posto, igreja, mercado), por exemplo uma escola alagada, e devolve depois. A lista fica no servidor (`PUT /api/locais-fora`, campo `locais_fora` do estado) e chega aos aparelhos junto com os alertas; cada local é identificado por nome, bairro e posição (`public/js/locais-fora.js`).
-- **Local padrão como abrigo (aba Apoio):** em cada local da lista, o botão "Abrigo" abre um pop-up com a chave "Abrigo válido" e o campo "O que tem no local" (água, camas, refeições...). Ligado, vira um abrigo na mesma lista do cadastro (`seg-abrigos-v1`, enviada ao servidor pela sincronização), válido por 7 dias e ligado ao local pelo campo `origem`. O cidadão vê o abrigo com a descrição no lugar do local padrão. Desligado, o abrigo sai e o local volta à lista padrão. Editar pelo cadastro completo mantém a descrição.
+- **Locais na lista do cidadão (aba Mapa):** o gestor retira da lista do cidadão qualquer local padrão (escola, saúde, posto, igreja, mercado), por exemplo uma escola alagada, e devolve depois. A lista fica no servidor (`PUT /api/locais-fora`, campo `locais_fora` do estado) e chega aos aparelhos junto com os alertas; cada local é identificado por nome, bairro e posição (`public/js/locais-fora.js`).
 - **Nível ao vivo no cidadão:** o app do cidadão também lê `/api/ao-vivo` (a cada 5 minutos), para o mapa de risco usar a leitura da FURG sem depender do painel do gestor.
-
-## Painel de debug (lançador, fora do celular)
-
-Aparece nos dois perfis, numa tela larga, e vale só neste navegador (`localStorage`, chaves `elo-debug-*`); nada é gravado no servidor.
-
-- **Alerta local:** evento, gravidade e nível; só o app do cidadão mostra.
-- **Leitura da FURG:** nível simulado, sensor parado ou leitura de 3 dias atrás; muda o mapa de risco dos dois apps e o card "Agora" do gestor, marcado como simulado.
-- **Aviso do INMET:** um aviso de teste (fonte "INMET · aviso TESTE-…") para testar "Publicar como alerta". Publicar o alerta grava no servidor como qualquer alerta.
-- **Sem conexão:** o app age como se o servidor não respondesse.
-- A análise por IA roda no servidor e não vê a FURG simulada; para testá-la com nível alto, digite o nível previsto no alerta.
 
 ## Janela do alerta e localização
 
@@ -186,21 +183,24 @@ Aparece nos dois perfis, numa tela larga, e vale só neste navegador (`localStor
 - **Rua e bairro:** com GPS ou ponto no mapa, a barra de localização e a janela do alerta mostram a rua e o bairro como subtítulo. A rua vem de `public/dados/ruas_grade.json` (rua mais comum em quadrados de cerca de 45 m, pelos endereços do Censo 2022 do kit, sem números; `dados/gerar_ruas_grade.py`) e de `public/js/rua-local.js`. Perto de esquinas pode sair a rua do lado.
 - **"Localização":** os textos que diziam "localidade" passaram a dizer "localização".
 
+## Tela de computador
+
+A partir de 1000 px de largura, as abas ficam no centro exato do cabeçalho, alinhado às bordas do conteúdo, e cada aba usa a largura em duas colunas: o mapa à esquerda e os controles à direita (Mapa do cidadão, Mapa e Análise do gestor); os alertas à esquerda e notificações e avisos anteriores à direita (Alertas do cidadão); os telefones ao lado dos alertas e das orientações (Contatos); os locais em grade (Abrigo); os alertas ao lado dos avisos online do INMET (Alertas do gestor); o histórico em grade; os abrigos cadastrados ao lado da lista de locais (Mapa do gestor). Entre 761 e 999 px, uma coluna centralizada. No celular nada muda. As regras ficam no estilo `eloLayoutPc` do gerador; cada aba marca o seu número em `#content[data-page]`.
+
 ## Listas de seleção
 
-As listas de escolha (bairro, fenômeno, gravidade, filtros e painel de debug) usam um componente próprio, `public/js/seletor.js`, no lugar da lista nativa do sistema: botão branco com cantos arredondados, seta e ✓ dourados, opção em foco em azul-claro. O `<select>` original continua escondido na página com o mesmo id e valor, então o código do app não mudou. Funciona com teclado (setas, Home/End, Enter, Esc e letras para buscar) e com leitor de tela (botão com `aria-haspopup="listbox"` e lista `role="listbox"`).
+As listas de escolha (bairro, fenômeno, gravidade e filtros) usam um componente próprio, `public/js/seletor.js`, no lugar da lista nativa do sistema: botão branco com cantos arredondados, seta e ✓ dourados, opção em foco em azul-claro. O `<select>` original continua escondido na página com o mesmo id e valor, então o código do app não mudou. Funciona com teclado (setas, Home/End, Enter, Esc e letras para buscar) e com leitor de tela (botão com `aria-haspopup="listbox"` e lista `role="listbox"`).
 
 ## Sem conexão (celular semanas sem uso)
 
 - **Nível velho não vale como "agora":** a leitura da FURG só entra no mapa se o servidor a leu há no máximo 6 horas (`RECENTE_MS` em `public/js/risco.js`). Mais velha que isso, os bairros sem nível de alerta ficam cinza, "Sem leitura recente do nível do canal", e o cartão mostra a data da última leitura. O nível previsto no alerta não depende disso.
 - **Aba Alertas sem servidor:** diz que alertas novos não chegam e quando o aparelho conferiu pela última vez.
 - **Baixo risco:** num bairro sem registro de alagamento (nem em 2024, nem nos registros desde 2024) e fora da área do nível em vigor, o cartão do mapa e a aba Alertas dizem para ficar em casa se a Defesa Civil não pedir para sair, acompanhar o rádio e deixar as ruas livres. Com aviso de vendaval vigente, a mensagem não aparece.
-- **"Sem sinal?":** bloco na aba Contatos com SMS, sinal, rádio, como sinalizar se ficar ilhado e o atalho para os pontos de apoio (que abrem sem internet).
 - **GPS:** espera até 1 minuto e aceita uma posição dos últimos 10 minutos; a mensagem diz de quando é a posição se ela não for de agora.
 - **Armazenamento:** o app instalado (PWA ou APK) pede ao navegador para não apagar os dados guardados quando faltar espaço.
-- **WhatsApp sem internet:** sem conexão (`navigator.onLine` falso, ou o modo "sem conexão" do painel de debug), o botão do WhatsApp fica riscado, com o aviso para ligar se houver sinal de celular.
+- **WhatsApp sem internet:** sem conexão (`navigator.onLine` falso), o botão do WhatsApp fica riscado, com o aviso para ligar se houver sinal de celular.
 - **Chuva intensa:** tem guia fixo em três partes, como inundação e vendaval (`public/js/vendaval.js`).
-- **Os textos de baixo risco, de "Sem sinal?" e dos três guias precisam ser validados com a Defesa Civil.**
+- **Os textos de baixo risco e dos três guias precisam ser validados com a Defesa Civil.**
 
 ## Regras do produto
 

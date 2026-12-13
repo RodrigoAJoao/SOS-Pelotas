@@ -1,7 +1,7 @@
 // sw.js: deixa o SOS Pelotas abrir sem internet depois de aberto uma vez.
 // Regra: rede primeiro (para ninguém ficar com versão velha), cópia guardada quando a rede falha.
 // As rotas /api não passam por aqui: o sync.js guarda o último estado por conta própria.
-const CACHE = 'elo-v46'
+const CACHE = 'elo-v49'
 const BASE = ['./', 'sos.css', 'sos.svg', 'index.html', 'morador.html', 'gestor.html', 'manifest.webmanifest',
   'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/icone.svg', 'js/config.js', 'js/instalar.js',
   'js/sync.js','js/locais-fora.js', 'js/mapa-gestos.js', 'js/mapa-base.js', 'js/rua-local.js', 'js/seletor.js', 'js/minha-rua.js', 'js/situacao.js', 'js/historico.js', 'js/chat.js', 'js/chamados.js',

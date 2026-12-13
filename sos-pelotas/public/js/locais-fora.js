@@ -1,10 +1,11 @@
 // locais-fora.js: locais padrão (escolas, saúde, postos, igrejas, mercados) que o gestor retira da lista do cidadão,
 // por exemplo uma escola alagada ou um posto fechado. A lista fica no servidor (estado.locais_fora) e o cidadão a
 // recebe com os alertas, inclusive para usar sem internet. Cada local é identificado por "nome|bairro|x|y".
-// O gestor também marca um local padrão como abrigo válido, com uma descrição (água, camas, refeições...): vira um
-// abrigo na mesma lista do cadastro (seg-abrigos-v1, que a sincronização envia ao servidor), ligado ao local por "origem".
-// Enquanto esse abrigo vale, o cidadão vê o abrigo (com a descrição) no lugar do local padrão.
-// Expõe window.eloLocaisFora = { chave, fora, painel }.
+// O gestor também define a situação de um local padrão como ponto de apoio (aberto, lotado ou fechado), quantas
+// pessoas estão lá e o que tem no local: vira um abrigo na mesma lista do cadastro (seg-abrigos-v1, que a
+// sincronização envia ao servidor), ligado ao local por "origem". Aberto ou lotado, o cidadão vê o abrigo (com a
+// situação e a descrição) no lugar do local padrão; fechado, o local volta à lista padrão.
+// Expõe window.eloLocaisFora = { chave, fora, painel, abrir, abrigoDe, situacao }.
 (function () {
   'use strict'
   const isManager = document.body && document.body.dataset.role === 'gestor'
@@ -37,6 +38,14 @@
   }
   const abrigoDe = p => (p ? abrigos().porOrigem.get(chave(p)) || null : null)
   const vale = r => !!r && r.open && !r.blocked && Date.parse(String(r.until || '') + ':00-03:00') > Date.now()
+  const SITUACOES = { aberto: 'Abrigo aberto', lotado: 'Abrigo lotado', fechado: 'Abrigo fechado' }
+  const situacaoDe = r => !r ? '' : r.situacao && SITUACOES[r.situacao] ? r.situacao : r.open ? 'aberto' : 'fechado'
+  /** Texto curto da situação do ponto de apoio ('' se o local não é abrigo). */
+  const situacao = r => {
+    if (!r) return ''
+    const t = SITUACOES[situacaoDe(r)] || ''
+    return t + (r.used > 0 ? ` · ${r.used} ${r.used === 1 ? 'pessoa' : 'pessoas'}` : '')
+  }
   // fora da lista padrão: retirado pelo gestor, ou trocado por um abrigo válido feito a partir dele
   const fora = p => !!p && (conjunto().has(chave(p)) || vale(abrigoDe(p)))
 
@@ -51,8 +60,8 @@
     const k = esc(chave(p))
     const ab = retirado ? null : abrigoDe(p)
     return `<li class="foraItem${retirado ? ' foraRetirado' : ''}${vale(ab) ? ' foraAbrigo' : ''}"><span><strong>${esc(p.name)}</strong><small>${esc(sub(p))}</small><small>${esc(p.kind)}</small>` +
-      `${vale(ab) ? `<small class="foraAbrigoTxt">Abrigo válido${ab.descricao ? ' · ' + esc(ab.descricao) : ''}</small>` : ''}</span><span class="foraBotoes">` +
-      `${retirado ? '' : `<button type="button" class="second" data-abrigo="${k}" aria-haspopup="dialog">${vale(ab) ? 'Editar abrigo' : 'Abrigo'}</button>`}` +
+      `${ab ? `<small class="foraAbrigoTxt">${esc(situacao(ab))}${ab.descricao ? ' · ' + esc(ab.descricao) : ''}</small>` : ''}</span><span class="foraBotoes">` +
+      `${retirado ? '' : `<button type="button" class="second" data-abrigo="${k}" aria-haspopup="dialog">Situação</button>`}` +
       `<button type="button" class="${retirado ? 'second' : 'link'}" data-fora="${k}" ${F.enviando || !online() ? 'disabled' : ''}>${retirado ? 'Devolver à lista' : 'Retirar da lista'}</button></span></li>`
   }
   function listaFiltrada() {
@@ -72,12 +81,12 @@
     if (!isManager) return ''
     estilo()
     const set = conjunto(), retirados = pontos().filter(p => set.has(chave(p))).sort((a, c) => a.name.localeCompare(c.name, 'pt-BR'))
-    const marcados = pontos().filter(p => !set.has(chave(p)) && vale(abrigoDe(p))).sort((a, c) => a.name.localeCompare(c.name, 'pt-BR'))
+    const marcados = pontos().filter(p => !set.has(chave(p)) && abrigoDe(p)).sort((a, c) => a.name.localeCompare(c.name, 'pt-BR'))
     const bairros = [...new Map(pontos().map(p => [p.code, bairroDe(p.code) || p.code])).entries()].sort((a, c) => a[1].localeCompare(c[1], 'pt-BR'))
     return `<section class="panel box stack eloFora" aria-labelledby="eloForaTit"><h2 id="eloForaTit">Locais na lista do cidadão</h2>
 <p class="muted">Escolas, saúde, postos, igrejas e mercados que o cidadão vê na aba Abrigo e no mapa. Retire o que não deve ser procurado agora, como uma escola alagada ou um posto fechado. Vale para todos os aparelhos, inclusive sem internet depois que receberem a lista.</p>
 ${online() ? '' : '<p class="alert">Sem conexão com o servidor: não dá para mudar a lista agora.</p>'}
-<h3>Marcados como abrigo · ${marcados.length}</h3>${marcados.length ? `<ul class="foraLista">${marcados.map(p => linha(p, false)).join('')}</ul>` : '<p class="muted">Nenhum. Toque em "Abrigo" num local da lista para marcar.</p>'}
+<h3>Pontos de apoio com situação · ${marcados.length}</h3>${marcados.length ? `<ul class="foraLista">${marcados.map(p => linha(p, false)).join('')}</ul>` : '<p class="muted">Nenhum. Toque num ponto no mapa ou em "Situação" num local da lista.</p>'}
 <h3>Retirados · ${retirados.length}</h3>${retirados.length ? `<ul class="foraLista">${retirados.map(p => linha(p, true)).join('')}</ul>` : '<p class="muted">Nenhum local retirado.</p>'}
 <h3>Procurar um local</h3><div class="foraFiltro"><label>Bairro<select id="eloForaBairro"><option value="">Todos</option>${bairros.map(([c, n]) => `<option value="${esc(c)}" ${c === F.bairro ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
 <label>Nome<input id="eloForaBusca" type="search" value="${esc(F.busca)}" placeholder="Ex.: escola, UBS, posto"></label></div>
@@ -98,7 +107,7 @@ ${online() ? '' : '<p class="alert">Sem conexão com o servidor: não dá para m
       F.erro = true; F.msg = 'Não deu para enviar: ' + String(e && e.message || e)
     } finally { F.enviando = false; refazer() }
   }
-  // ---- pop-up: marcar um local padrão como abrigo válido, com descrição ----
+  // ---- pop-up: situação do ponto de apoio, pessoas no local e o que tem lá ----
   const DIAS = 7
   const ateLocal = t => new Date(t - 3 * 3600000).toISOString().slice(0, 16) // hora de Pelotas, formato do cadastro
   const quando = s => { const t = Date.parse(s + ':00-03:00'); return Number.isFinite(t) ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '' }
@@ -112,19 +121,23 @@ ${online() ? '' : '<p class="alert">Sem conexão com o servidor: não dá para m
       ;(document.getElementById('elo') || document.body).appendChild(dlg) // dentro de #elo, como a janela do alerta: herda fonte e botões
       dlg.addEventListener('close', () => { const k2 = alvo; setTimeout(() => { const b = document.querySelector(`[data-abrigo="${CSS.escape(k2 || '')}"]`); if (b) b.focus() }, 60) })
     }
-    const ab = abrigoDe(p), on = vale(ab), ate = ateLocal(Date.now() + DIAS * 86400000)
+    const ab = abrigoDe(p), sit = ab ? situacaoDe(ab) : '', ate = ateLocal(Date.now() + DIAS * 86400000)
+    const op = (v, t) => `<option value="${v}" ${v === sit ? 'selected' : ''}>${t}</option>`
     dlg.innerHTML = `<div class="stack abrigoForm"><h2 id="eloAbrigoTit">${esc(p.name)}</h2><p class="muted">${esc([sub(p), p.kind].filter(Boolean).join(' · '))}</p>` +
-      `<label class="abrigoToggle"><input type="checkbox" role="switch" id="eloAbrigoSim" ${on ? 'checked' : ''} aria-describedby="eloAbrigoAjuda"><span>Abrigo válido</span></label>` +
-      `<small id="eloAbrigoAjuda" class="muted">Ligado: o cidadão vê este local como abrigo, com a descrição, até ${esc(quando(ate))}. Desligado: volta a ser só ${esc(p.kind || 'local de referência')}.</small>` +
-      `<label>O que tem no local<textarea id="eloAbrigoDesc" maxlength="300" rows="3" placeholder="Ex.: água potável, 40 camas, refeições, banheiro, aceita animais">${esc(ab && ab.descricao || '')}</textarea></label>` +
+      `<label>Situação<select id="eloAbrigoSit" aria-describedby="eloAbrigoAjuda">${op('', 'Não é ponto de apoio')}${op('aberto', 'Abrigo aberto')}${op('lotado', 'Abrigo lotado')}${op('fechado', 'Abrigo fechado')}</select></label>` +
+      `<small id="eloAbrigoAjuda" class="muted">Aberto ou lotado: o cidadão vê este local como abrigo, com a situação e o que tem lá, até ${esc(quando(ate))}. Fechado ou "não é ponto de apoio": volta a ser só ${esc(p.kind || 'local de referência')}.</small>` +
+      `<label>Pessoas no local<input id="eloAbrigoPessoas" type="number" inputmode="numeric" min="0" max="99999" step="1" value="${ab && ab.used > 0 ? ab.used : ''}" placeholder="0"></label>` +
+      `<label>Itens e situação no local<textarea id="eloAbrigoDesc" maxlength="300" rows="3" placeholder="Ex.: água potável, 40 camas, refeições, banheiro, aceita animais; falta cobertor">${esc(ab && ab.descricao || '')}</textarea></label>` +
       `<div class="tools"><button type="button" class="link" data-abrigo-cancelar>Cancelar</button><button type="button" class="primary" data-abrigo-salvar>Salvar</button></div></div>`
     dlg.showModal()
-    const sim = document.getElementById('eloAbrigoSim'); if (sim) sim.focus()
+    const sel = document.getElementById('eloAbrigoSit'); if (sel) sel.focus()
   }
   function salvarAbrigo() {
     const k = alvo, p = pontos().find(q => chave(q) === k)
     if (!p || !dlg) return
-    const on = document.getElementById('eloAbrigoSim').checked
+    const sit = document.getElementById('eloAbrigoSit').value
+    const on = !!sit
+    const pessoas = Math.max(0, Math.min(99999, Math.round(Number(document.getElementById('eloAbrigoPessoas').value) || 0)))
     const desc = document.getElementById('eloAbrigoDesc').value.trim().slice(0, 300)
     const antigo = abrigoDe(p)
     let rows = abrigos().lista.filter(r => !(r && r.origem === k))
@@ -132,13 +145,15 @@ ${online() ? '' : '<p class="alert">Sem conexão com o servidor: não dá para m
       rows = [{
         ...(antigo || {}), id: antigo && antigo.id || Date.now(), origem: k, name: p.name, address: p.rua || '', phone: antigo && antigo.phone || '',
         code: p.code, x: p.x, y: p.y, lat: +(-31.635 - p.y / 5100).toFixed(6), lon: +(p.x / 4340 - 52.477).toFixed(6),
-        beds: 0, used: 0, food: 0, water: 0, access: !!(antigo && antigo.access), open: true, blocked: false, at: Date.now(),
-        until: ateLocal(Date.now() + DIAS * 86400000), type: 'bed', support: false, services: [], descricao: desc
+        beds: 0, used: pessoas, food: 0, water: 0, access: !!(antigo && antigo.access), open: sit !== 'fechado', blocked: false, at: Date.now(),
+        until: ateLocal(Date.now() + DIAS * 86400000), type: 'bed', support: false, services: [], descricao: desc, situacao: sit
       }, ...rows]
     }
     try { localStorage.setItem(chaveAbrigos(), JSON.stringify(rows)) } catch (e) { F.erro = true; F.msg = 'Não deu para guardar neste navegador.'; dlg.close(); refazer(); return }
     F.erro = false
-    F.msg = on ? `${p.name} agora aparece para o cidadão como abrigo${desc ? ', com a descrição' : ''}.` : `${p.name} deixou de ser abrigo e voltou à lista padrão.`
+    F.msg = !on ? `${p.name} deixou de ser ponto de apoio e voltou à lista padrão.`
+      : sit === 'fechado' ? `${p.name}: abrigo fechado. O cidadão volta a ver o local padrão.`
+      : `${p.name}: ${SITUACOES[sit].toLowerCase()}. O cidadão vê a situação${desc ? ' e o que tem no local' : ''}.`
     dlg.close(); refazer()
   }
 
@@ -192,5 +207,7 @@ ${online() ? '' : '<p class="alert">Sem conexão com o servidor: não dá para m
     ver()
   }
 
-  window.eloLocaisFora = { chave, fora, painel }
+  // abrir pela "origem" de um abrigo (a chave do local padrão) ou pelo próprio local
+  const abrir = k => abrirAbrigo(typeof k === 'string' ? k : chave(k))
+  window.eloLocaisFora = { chave, fora, painel, abrir, abrigoDe, situacao }
 })()

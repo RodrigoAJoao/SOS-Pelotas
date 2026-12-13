@@ -47,47 +47,6 @@
     return true
   }
 
-  // ---- painel de debug do lançador (só neste navegador; nada vai ao servidor) ----
-  const dbg = k => parse(read(k))
-  const semConexaoTeste = () => read('elo-debug-offline') === '1'
-  const isoLocal = t => new Date(t - 3 * 3600000).toISOString().slice(0, 19) // hora de Pelotas (UTC-3), sem fuso
-  const diaHoraLocal = t => isoLocal(t).slice(0, 16).replace('T', ' ')
-  function furgTeste(f, real) {
-    const agora = Date.now(), cm = Number.isFinite(+f.valor_cm) ? +f.valor_cm : (real && Number.isFinite(+real.valor_cm) ? +real.valor_cm : 20)
-    const base = { valor_cm: cm, simulado: true, maximo_24h: { valor_cm: cm, medido_em: isoLocal(agora) } }
-    if (f.modo === 'parada') {
-      const desde = agora - 3 * 3600000
-      return { ...base, data_hora_local: isoLocal(agora), lido_em: new Date(agora).toISOString(), status: 'parada', parada_desde: isoLocal(desde), repeticoes: 6, maximo_24h: { valor_cm: cm, medido_em: isoLocal(desde) } }
-    }
-    if (f.modo === 'antiga') {
-      const t = agora - 3 * 86400000
-      return { ...base, data_hora_local: isoLocal(t), lido_em: new Date(t).toISOString(), status: 'ok', maximo_24h: { valor_cm: cm, medido_em: isoLocal(t) } }
-    }
-    return { ...base, data_hora_local: isoLocal(agora), lido_em: new Date(agora).toISOString(), status: 'ok' }
-  }
-  const INMET_TESTE = {
-    'tempestade-2': { evento: 'Tempestade', severidade: 'Perigo', cor: '#FFA500', riscos: ['TESTE do painel de debug. Ventos intensos (60-100 km/h) e queda de granizo.'] },
-    'chuva-3': { evento: 'Chuvas Intensas', severidade: 'Grande Perigo', cor: '#FF0000', riscos: ['TESTE do painel de debug. Chuva superior a 60 mm/h ou maior que 100 mm/dia.'] },
-    'vendaval-1': { evento: 'Vendaval', severidade: 'Perigo Potencial', cor: '#FFFE00', riscos: ['TESTE do painel de debug. Ventos de 40 a 60 km/h.'] },
-  }
-  function inmetTeste(i, real) {
-    const m = INMET_TESTE[i.aviso]
-    if (!m) return real
-    const agora = Date.now()
-    const av = { id: 'TESTE-' + i.aviso, ...m, inicio: diaHoraLocal(agora), fim: diaHoraLocal(agora + 24 * 3600000), instrucoes: ['Obtenha mais informações junto à Defesa Civil (199) e ao Corpo de Bombeiros (193).'], simulado: true }
-    const r = real && typeof real === 'object' ? real : {}
-    return { ...r, lido_em: r.lido_em || new Date(agora).toISOString(), status: r.status || 'ok', avisos: [av, ...(Array.isArray(r.avisos) ? r.avisos : [])] }
-  }
-  function comDebug(v) {
-    const f = dbg('elo-debug-furg'), i = dbg('elo-debug-inmet')
-    const temF = f && ['nivel', 'parada', 'antiga'].includes(f.modo), temI = i && INMET_TESTE[i.aviso]
-    if (!temF && !temI) return v
-    const out = { ...(v && typeof v === 'object' ? v : {}) }
-    if (temF) out.furg = furgTeste(f, out.furg)
-    if (temI) out.inmet = inmetTeste(i, out.inmet)
-    return out
-  }
-
   // ---- avisos do INMET para Pelotas: viram alertas automáticos no app do cidadão ----
   // O aviso aparece como o INMET emitiu (riscos e instruções), com a fonte e a validade. Quando o gestor publica o
   // aviso como alerta (fonte "INMET · aviso N ..."), o automático sai, para o cidadão não ver o mesmo aviso duas vezes.
@@ -101,7 +60,7 @@
   // janela de tempo). O cidadão vê um cartão por tipo de evento: o aviso mais grave em vigor agora (ou, se nenhum
   // começou, o próximo a começar) e uma linha "Depois:" com os que continuam depois dele. Cálculo pelo código, sem IA.
   function inmetAlertas() {
-    const v = comDebug(S.aoVivo), avisos = v && v.inmet && Array.isArray(v.inmet.avisos) ? v.inmet.avisos : []
+    const v = S.aoVivo, avisos = v && v.inmet && Array.isArray(v.inmet.avisos) ? v.inmet.avisos : []
     if (!avisos.length) return []
     const publicados = (a => Array.isArray(a) ? a : [])(parse(read(KEYS.alertas), []))
       .filter(b => b && !b.closed && Array.isArray(b.versions) && Date.parse(String(b.until) + ':00-03:00') > Date.now())
@@ -146,7 +105,6 @@
   const assinaturaInmet = () => JSON.stringify(inmetAlertas().map(a => [a.id, a.until, a.versions[0].severity]))
 
   async function call(method, path, body, ms) {
-    if (semConexaoTeste()) { const e = new Error('sem conexão (teste do painel de debug)'); e.status = 0; throw e }
     const headers = {}
     if (body !== undefined) headers['content-type'] = 'application/json'
     if (pin && method !== 'GET') headers['x-gestor-pin'] = pin
@@ -274,8 +232,7 @@
     } else {
       alerta = true
       // Diz o motivo certo: app sem servidor, aparelho sem internet, ou servidor que não respondeu.
-      const motivo = semConexaoTeste() ? 'Sem conexão (teste do painel de debug).'
-        : SEM_SERVIDOR ? 'Este app ainda não está ligado ao servidor do SOS Pelotas.'
+      const motivo = SEM_SERVIDOR ? 'Este app ainda não está ligado ao servidor do SOS Pelotas.'
         : navigator.onLine === false ? 'Sem internet.'
         : 'O servidor do SOS Pelotas não respondeu.'
       txt = motivo + (S.sincronizadoEm ? ' Mostrando os dados guardados ' + quando(S.sincronizadoEm) + '.' : ' Mostrando só o que está neste aparelho.')
@@ -292,7 +249,7 @@
     get: p => call('GET', p),
     send,
     estado: () => S.estado,
-    aoVivo: () => comDebug(S.aoVivo),
+    aoVivo: () => S.aoVivo,
     inmetAlertas,
     status: () => ({ online: S.online, sincronizadoEm: S.sincronizadoEm, erro: S.erro }),
     onChange: f => { listeners.push(f) },

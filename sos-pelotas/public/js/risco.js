@@ -155,14 +155,15 @@
   function contexto() {
     let alertas = []
     try { alertas = JSON.parse(ler(CHAVE_ALERTAS)) || [] } catch (e) { }
-    // alerta de teste do painel de debug do lançador (só neste navegador, só no app do cidadão)
     const gestor = G.document && document.body && document.body.dataset.role === 'gestor'
-    if (!gestor) try { const d = JSON.parse(ler('elo-debug-alerta')); if (d && d.id === 9999 && Array.isArray(d.versions) && d.versions.length && Array.isArray(alertas)) alertas = alertas.concat([d]) } catch (e) { }
     const api = G.eloApi
     // avisos do INMET para Pelotas: o cidadão os recebe como alertas automáticos (js/sync.js); o mapa usa os mesmos
     try { if (api && typeof api.inmetAlertas === 'function' && Array.isArray(alertas)) alertas = alertas.concat(api.inmetAlertas()) } catch (e) { }
     const est = api && typeof api.estado === 'function' ? api.estado() : null
     const aoVivo = api && typeof api.aoVivo === 'function' ? api.aoVivo() : null
+    // aba Mapa do gestor: só o alerta escolhido na lista "Alerta no mapa" ('todos' = todos os vigentes)
+    const so = gestor && G.eloApp && typeof G.eloApp.mapaAlerta === 'function' ? String(G.eloApp.mapaAlerta() || 'todos') : 'todos'
+    if (so !== 'todos' && Array.isArray(alertas)) alertas = alertas.filter(a => a && String(a.id) === so)
     return { alertas: Array.isArray(alertas) ? alertas : [], picos: (est && est.picos_furg) || {}, aoVivo, agora: Date.now() }
   }
 
@@ -335,9 +336,9 @@ ${q.action ? `<p>${esc(q.action)}</p>` : ''}
     const app = G.eloApp
     if (!app || typeof app.state !== 'function') return
     const st = app.state()
-    // gestor: o mapa de risco fica na aba Histórico (índice 3); no cidadão, na aba Mapa (índice 1)
+    // gestor: o mapa de risco fica nas abas Mapa (índice 2) e Análise (3); no cidadão, na aba Mapa (índice 1)
     if (app.isManager) {
-      if (st.page !== 3) return
+      if (st.page !== 2 && st.page !== 3) return
     } else if (st.page === 0) {
       // aba Alertas: a orientação de baixo risco e o aviso de dados guardados dependem do cenário e da conexão;
       // redesenha só quando um dos dois muda (não a cada leitura do servidor)
@@ -350,7 +351,7 @@ ${q.action ? `<p>${esc(q.action)}</p>` : ''}
       return
     } else if (st.page !== 1) return
     const ctx = contexto()
-    const assinatura = S.status + '|' + S.modo + '|' + JSON.stringify(ctx.alertas.map(a => [a.id, a.kind, a.code, a.closed, a.until, ultima(a).level_m, ultima(a).severity])) + '|' +
+    const assinatura = S.status + '|' + S.modo + '|' + st.page + '|' + JSON.stringify(ctx.alertas.map(a => [a.id, a.kind, a.code, a.closed, a.until, ultima(a).level_m, ultima(a).severity])) + '|' +
       JSON.stringify(ctx.picos) + '|' + JSON.stringify(ctx.aoVivo && ctx.aoVivo.furg && [ctx.aoVivo.furg.maximo_24h, ctx.aoVivo.furg.status, ctx.aoVivo.furg.valor_cm])
     if (assinatura === S.aplicados) return
     S.aplicados = assinatura
