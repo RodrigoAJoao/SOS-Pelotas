@@ -44,15 +44,17 @@ NOTES = {
        "assistência depois. Falta de informação vira pânico. Em 2024, 11.915 endereços "
        "de Pelotas alagaram (lista do kit do HackaPel). O Elo não substitui o alerta "
        "da Defesa Civil: ele completa o alerta.",
-    4: "1:10–1:40 | Solução. Somos human first: a IA ajuda a pessoa a entender, quem "
-       "decide é a pessoa. Regra da IA: o código faz as contas, a IA lê e escreve, e "
-       "uma pessoa da Defesa Civil aprova o que vai para a população. Quatro coisas "
-       "na mão do morador: o alerta explicado, o mapa da rua dele, os canais de "
-       "socorro e o abrigo mais próximo. Nunca dizemos \"você está seguro\".",
+    4: "1:10–1:40 | Solução. Somos human first. O Elo é simples de propósito: "
+       "resolve uma dor, de forma pontual e certeira. A gente não começou pela IA, "
+       "começou pela Dona Lúcia. A IA entra para organizar os dados e tirar o "
+       "cidadão do escuro: o código faz as contas, a IA lê e escreve, e uma pessoa "
+       "da Defesa Civil aprova o que vai para a população. Quatro coisas na mão do "
+       "morador: o alerta explicado, o mapa da rua dele, os canais de socorro e o "
+       "ponto de apoio mais perto. Nunca dizemos \"você está seguro\".",
     5: "1:40–4:10 | DEMO AO VIVO (2 min 30). 1) Chega o alerta laranja. 2) Abrir o "
        "Elo e ligar o MODO AVIÃO na frente da banca. 3) Localização: a região já "
        "alagou ou pode alagar. 4) O que fazer neste evento. 5) Canais de socorro. "
-       "6) Abrigo mais próximo. Tenha um vídeo de reserva gravado.",
+       "6) Ponto de apoio mais perto. Tenha um vídeo de reserva gravado.",
     6: "4:10–4:40 | Impacto. Na próxima noite de alerta, a Dona Lúcia sabe o que "
        "fazer, quem chamar e para onde ir, mesmo sem internet. A Defesa Civil vê os "
        "números por bairro, e nada vai para a população sem uma pessoa aprovar. É "
@@ -109,17 +111,17 @@ def build(out_path):
         {"title": "Para quem eu ligo?",
          "body": "Vários números, nenhum explicado"},
         {"title": "Para onde eu vou?",
-         "body": "Qual abrigo está aberto e fora da área de risco"},
+         "body": "Onde buscar apoio fora da área de risco"},
         {"title": "E depois?",
          "body": "Como pedir assistência se a casa foi danificada"},
     ], h_px=380)
 
     # 4 — Solução
     s = content_slide(deck, 4)
-    n = K.add_title(s, [("Human first: a IA informa, ", GRAPHITE),
-                        ("a pessoa decide", HIGH)])
-    K.add_subhead(s, "O código faz as contas, a IA lê e escreve, e uma pessoa "
-                     "aprova o que vai para a população", title_lines=n)
+    n = K.add_title(s, [("Human first: começamos pela dor, ", GRAPHITE),
+                        ("não pela IA", HIGH)])
+    K.add_subhead(s, "Simples de propósito. A IA organiza os dados e tira "
+                     "o cidadão do escuro; quem decide é a pessoa", title_lines=n)
     add_card_row(s, [
         {"number": "1", "title": "Alerta explicado",
          "body": "O que o alerta significa e o que fazer agora"},
@@ -127,8 +129,8 @@ def build(out_path):
          "body": "Pela localização: se a região já alagou ou pode alagar"},
         {"number": "3", "title": "Socorro a um toque",
          "body": "Todos os canais de emergência em um só lugar"},
-        {"number": "4", "title": "Abrigo mais perto",
-         "body": "Abrigos da Defesa Civil perto de onde você está"},
+        {"number": "4", "title": "Ponto de apoio",
+         "body": "O mais perto de você, fora da área atingida"},
     ], h_px=440)
 
     # 5 — Demo ao vivo (divisor escuro)

@@ -67,21 +67,23 @@ O ponto mais forte é a história: uma pessoa, um problema que cabe numa frase (
 **Recommendations:**
 - Falar o número em voz alta e citar a fonte ("lista de endereços alagados do kit do HackaPel"). Já está nas anotações.
 
-### Slide 4: Solução ("Human first: a IA informa, a pessoa decide")
+### Slide 4: Solução ("Human first: começamos pela dor, não pela IA")
 
-**Content Summary:** Quatro funções numeradas (alerta explicado, mapa da rua, socorro a um toque, abrigo mais perto) e a regra da IA no subtítulo.
-**Purpose:** Mostrar o que o app entrega e qual é o papel da IA.
-**Effectiveness:** Boa. Cada card responde a uma pergunta do slide 3, na mesma ordem.
+**Content Summary:** Quatro funções numeradas (alerta explicado, mapa da rua, socorro a um toque, ponto de apoio) e o papel da IA no subtítulo.
+**Purpose:** Mostrar o que o app entrega e por que ele é diferente das soluções que partem da IA.
+**Effectiveness:** Boa. Cada card responde a uma pergunta do slide 3, na mesma ordem, e o título diz qual foi a escolha do grupo.
 
 **Strengths:**
 - O paralelismo 3 → 4 faz a solução parecer inevitável.
-- O título responde antes da hora à objeção "a IA vai mandar na pessoa".
+- "Começamos pela dor, não pela IA" separa o Elo dos outros grupos sem citar ninguém.
+- O card 4 fala em ponto de apoio, que é o que a demo mostra enquanto não há lista oficial de abrigos.
 
 **Weaknesses:**
-- "Abrigos da Defesa Civil" promete lista oficial. O plano do grupo diz que, sem a lista, a demo usa pontos de apoio sugeridos.
+- O edital exige IA agregada. Um título que diz "não pela IA" pode ser lido como "pouca IA" por quem só olhar o slide.
+- O papel da IA está no subtítulo, em corpo 12.
 
 **Recommendations:**
-- Se a lista oficial não chegar até a demo, trocar o card para "Ponto de apoio mais perto" e dizer no palco que os locais são sugeridos.
+- Na fala, emendar o título com o que a IA faz ("a IA organiza os dados e tira o cidadão do escuro") e mostrar a IA funcionando na demo.
 
 ### Slide 5: Demo ("Ao vivo, de ponta a ponta. E sem internet")
 
@@ -188,7 +190,7 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 | Critério (peso) | Onde o deck atende | Lacuna |
 |---|---|---|
 | Solução para o problema (20) | Slides 3 e 4, demo | Nenhuma relevante |
-| Inovação (20) | Regra da IA nos slides 4 e 6, uso offline | A IA precisa aparecer funcionando na demo |
+| Inovação (20) | Posicionamento "pela dor, não pela IA" no slide 4, regra da IA no slide 6, uso offline | A IA precisa aparecer funcionando na demo, porque o edital exige IA agregada |
 | Protótipo usual e testável (15) | Slide 5 | Depende da demo; ter vídeo de reserva |
 | Expansão (15) | Card "Para outras cidades" | Sem número de alcance |
 | Pitch (15) | Sete slides, pouco texto, mensagem central repetida | Ensaiar com cronômetro |
@@ -235,11 +237,11 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 
 ### 4. Alinhar o card de abrigos com o que a demo mostra
 
-**Current State:** O slide 4 fala em abrigos da Defesa Civil; a demo pode usar pontos sugeridos.
-**Recommended Change:** Trocar o texto se a lista oficial não vier.
-**Expected Impact:** Evita que a banca note diferença entre o slide e a tela.
+**Current State:** Aplicado. O card 4 do slide 4 agora é "Ponto de apoio: o mais perto de você, fora da área atingida".
+**Recommended Change:** Manter. Dizer no palco que os locais são sugeridos enquanto não houver lista oficial.
+**Expected Impact:** A banca vê no slide o mesmo que vê na tela.
 **Implementation Difficulty:** Low
-**Priority:** Immediate
+**Priority:** Feito
 
 ### 5. Dar peso ao número
 
@@ -267,7 +269,7 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 **Severity:** High
 **Trigger:** IA em situação de risco de vida.
 **Suggested Verbal Response:** "A IA não calcula e não decide. O código faz as contas, a IA redige, e uma pessoa da Defesa Civil aprova antes de chegar à população. O app nunca diz 'você está seguro'."
-**Deck Fix:** Slides 4 e 6 já trazem a regra.
+**Deck Fix:** O slide 6 traz a regra ("a IA escreve, uma pessoa aprova").
 
 ### Objection 3: "Quem mantém isso depois do hackathon?"
 
@@ -297,9 +299,9 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 
 **Category:** Regulatory
 **Severity:** Medium
-**Trigger:** Card 4 do slide 4.
+**Trigger:** O ponto de apoio do slide 4 e da demo.
 **Suggested Verbal Response:** Dizer exatamente o que a demo usa. Se forem pontos sugeridos, dizer que a lista oficial entra pelo painel da Defesa Civil.
-**Deck Fix:** Ver melhoria 4.
+**Deck Fix:** Já aplicado: o card fala em ponto de apoio, não em abrigo oficial.
 
 ---
 
