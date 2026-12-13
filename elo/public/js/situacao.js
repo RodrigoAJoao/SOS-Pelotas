@@ -378,7 +378,7 @@
       : st === 'parada' ? 'sensor parado: o mesmo valor desde ' + (quando(f.parada_desde) || 'horário não informado').replace(/^às /, '').replace(/^em /, '') + (f.repeticoes ? ` (${f.repeticoes} leituras iguais)` : '') + '; leitura não usada na análise'
       : st === 'antigo' ? (qd ? 'última leitura ' + qd : 'última leitura sem hora informada')
         : st === 'indisponivel' ? 'indisponível' : st === 'desligado' ? 'desligado' : 'sem dado'
-    return `<p class="es-st es-st-${st}">${esc(txt)}</p>`
+    return `<p class="es-st es-st-${st}">${esc(txt)}${f && f.simulado ? ' · <strong>simulado no painel de debug</strong>' : ''}</p>`
   }
   const temValor = st => st === 'ok' || st === 'antigo' || st === 'parada'
 

@@ -134,6 +134,34 @@ O terreno não diz por onde o vento passa: em 06/08/2026 a faixa destruída teve
 - **Análise por IA:** a lista mostra os bairros com mais domicílios na área do alerta (onde mais casas podem ser atingidas) e quantos domicílios de cada um ficavam no corredor de 06/08/2026. Os fatos de referência são o corredor (12.631 domicílios), os danos contados pela prefeitura (3.905 edificações) e a logística com os números da Defesa Civil (1.000 atendimentos × 15 telhas × 30 kg = 450 t).
 - **Corredor de 06/08/2026:** as contagens vêm de `public/dados/vendaval_2026-08-06.json`, gerado por `python -I dados/gerar_corredor_vendaval.py` (depois de `gerar_tabelas.py`), e entram na análise por IA.
 
+## Painel do gestor
+
+- **Mapa de risco (aba Histórico):** o mesmo cálculo e as mesmas cores do mapa do cidadão (`public/js/risco.js`), com o resumo de quantos bairros estão em cada cor e o nível considerado. O histórico de alagamentos continua como camada; ligado, o risco aparece como contorno.
+- **Guia no formulário do alerta:** abaixo de "Orientação recebida" aparece o guia fixo que o cidadão também vê para o fenômeno escolhido (`public/js/vendaval.js`), para a orientação escrita não repetir nem contradizer o guia.
+- **Locais na lista do cidadão (aba Apoio):** o gestor retira da lista do cidadão qualquer local padrão (escola, saúde, posto, igreja, mercado), por exemplo uma escola alagada, e devolve depois. A lista fica no servidor (`PUT /api/locais-fora`, campo `locais_fora` do estado) e chega aos aparelhos junto com os alertas; cada local é identificado por nome, bairro e posição (`public/js/locais-fora.js`).
+- **Nível ao vivo no cidadão:** o app do cidadão também lê `/api/ao-vivo` (a cada 5 minutos), para o mapa de risco usar a leitura da FURG sem depender do painel do gestor.
+
+## Painel de debug (lançador, fora do celular)
+
+Aparece nos dois perfis, numa tela larga, e vale só neste navegador (`localStorage`, chaves `elo-debug-*`); nada é gravado no servidor.
+
+- **Alerta local:** evento, gravidade e nível; só o app do cidadão mostra.
+- **Leitura da FURG:** nível simulado, sensor parado ou leitura de 3 dias atrás; muda o mapa de risco dos dois apps e o card "Agora" do gestor, marcado como simulado.
+- **Aviso do INMET:** um aviso de teste (fonte "INMET · aviso TESTE-…") para testar "Publicar como alerta". Publicar o alerta grava no servidor como qualquer alerta.
+- **Sem conexão:** o app age como se o servidor não respondesse.
+- A análise por IA roda no servidor e não vê a FURG simulada; para testá-la com nível alto, digite o nível previsto no alerta.
+
+## Sem conexão (celular semanas sem uso)
+
+- **Nível velho não vale como "agora":** a leitura da FURG só entra no mapa se o servidor a leu há no máximo 6 horas (`RECENTE_MS` em `public/js/risco.js`). Mais velha que isso, os bairros sem nível de alerta ficam cinza, "Sem leitura recente do nível do canal", e o cartão mostra a data da última leitura. O nível previsto no alerta não depende disso.
+- **Aba Alertas sem servidor:** diz que alertas novos não chegam e quando o aparelho conferiu pela última vez.
+- **Baixo risco:** num bairro sem registro de alagamento (nem em 2024, nem nos registros desde 2024) e fora da área do nível em vigor, o cartão do mapa e a aba Alertas dizem para ficar em casa se a Defesa Civil não pedir para sair, acompanhar o rádio e deixar as ruas livres. Com aviso de vendaval vigente, a mensagem não aparece.
+- **"Sem sinal?":** bloco na aba Contatos com SMS, sinal, rádio, como sinalizar se ficar ilhado e o atalho para os pontos de apoio (que abrem sem internet).
+- **GPS:** espera até 1 minuto e aceita uma posição dos últimos 10 minutos; a mensagem diz de quando é a posição se ela não for de agora.
+- **Armazenamento:** o app instalado (PWA ou APK) pede ao navegador para não apagar os dados guardados quando faltar espaço.
+- **Chuva intensa:** tem guia fixo em três partes, como inundação e vendaval (`public/js/vendaval.js`).
+- **Os textos de baixo risco, de "Sem sinal?" e dos três guias precisam ser validados com a Defesa Civil.**
+
 ## Regras do produto
 
 - O código faz as contas, a IA só escreve, o código confere cada número e uma pessoa aprova.

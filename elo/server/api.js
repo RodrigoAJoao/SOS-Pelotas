@@ -11,6 +11,7 @@ import {
 
 export const LIMITE_CORPO = 1024 * 1024; // 1 MB
 const MAX_ITENS = 500; // tamanho máximo das listas de alertas e de abrigos
+const MAX_LOCAIS_FORA = 1000; // locais padrão retirados da lista do cidadão
 const RESUMOS_POR_HORA = 30;
 const RESUMOS_GUARDADOS = 20;
 const FALHAS_PIN_POR_MINUTO = 8;
@@ -294,6 +295,25 @@ export function criarApi({
 
     'PUT /api/alertas': async (p) => gravarLista(p, 'alertas'),
     'PUT /api/abrigos': async (p) => gravarLista(p, 'abrigos'),
+
+    // Locais padrão (escolas, saúde, postos, igrejas, mercados) que o gestor retirou da lista do cidadão.
+    // Corpo: a lista inteira de { chave, nome? }; a chave identifica o local no app ("nome|bairro|x|y").
+    'PUT /api/locais-fora': async (p) => {
+      exigirPin(p);
+      const lista = await lerCorpo(p);
+      if (!Array.isArray(lista)) throw new ErroHttp(400, 'O corpo deve ser a lista inteira de locais retirados.');
+      if (lista.length > MAX_LOCAIS_FORA) throw new ErroHttp(400, `Lista com mais de ${MAX_LOCAIS_FORA} locais.`);
+      const vistos = new Set(), limpa = [];
+      for (const x of lista) {
+        const chave = x && typeof x === 'object' && !Array.isArray(x) ? textoCurto(x.chave, 200) : '';
+        if (!chave) throw new ErroHttp(400, 'Cada local precisa de uma chave (texto).');
+        if (vistos.has(chave)) continue;
+        vistos.add(chave);
+        limpa.push({ chave, nome: textoCurto(x.nome, 160), em: textoCurto(x.em, 40) || new Date().toISOString() });
+      }
+      const novo = await estado.alterar((e) => { e.locais_fora = limpa; });
+      return { ok: true, total: limpa.length, atualizado_em: novo.atualizado_em };
+    },
 
     'POST /api/nivel': async (p) => {
       exigirPin(p);

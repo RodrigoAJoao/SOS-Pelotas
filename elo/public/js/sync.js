@@ -9,7 +9,8 @@
   const bridge = parent.eloBridge
   const KEYS = { alertas: 'seg-pelotas-boletins-6', abrigos: 'seg-abrigos-v1' }
   const CACHE = { estado: 'elo-estado-v1', aoVivo: 'elo-aovivo-v1' }
-  const T_ESTADO = 20000, T_AOVIVO = 60000, T_ENVIO = 2500
+  // o cidadão também lê o nível ao vivo (mapa de risco), com menos frequência que o painel do gestor
+  const T_ESTADO = 20000, T_AOVIVO = 60000, T_AOVIVO_MORADOR = 300000, T_ENVIO = 2500
 
   // Mesma regra do app: armazenamento local se existir, senão a ponte do lançador.
   const read = k => { try { return localStorage.getItem(k) } catch { try { return bridge.get(k) } catch { return null } } }
@@ -46,7 +47,49 @@
     return true
   }
 
+  // ---- painel de debug do lançador (só neste navegador; nada vai ao servidor) ----
+  const dbg = k => parse(read(k))
+  const semConexaoTeste = () => read('elo-debug-offline') === '1'
+  const isoLocal = t => new Date(t - 3 * 3600000).toISOString().slice(0, 19) // hora de Pelotas (UTC-3), sem fuso
+  const diaHoraLocal = t => isoLocal(t).slice(0, 16).replace('T', ' ')
+  function furgTeste(f, real) {
+    const agora = Date.now(), cm = Number.isFinite(+f.valor_cm) ? +f.valor_cm : (real && Number.isFinite(+real.valor_cm) ? +real.valor_cm : 20)
+    const base = { valor_cm: cm, simulado: true, maximo_24h: { valor_cm: cm, medido_em: isoLocal(agora) } }
+    if (f.modo === 'parada') {
+      const desde = agora - 3 * 3600000
+      return { ...base, data_hora_local: isoLocal(agora), lido_em: new Date(agora).toISOString(), status: 'parada', parada_desde: isoLocal(desde), repeticoes: 6, maximo_24h: { valor_cm: cm, medido_em: isoLocal(desde) } }
+    }
+    if (f.modo === 'antiga') {
+      const t = agora - 3 * 86400000
+      return { ...base, data_hora_local: isoLocal(t), lido_em: new Date(t).toISOString(), status: 'ok', maximo_24h: { valor_cm: cm, medido_em: isoLocal(t) } }
+    }
+    return { ...base, data_hora_local: isoLocal(agora), lido_em: new Date(agora).toISOString(), status: 'ok' }
+  }
+  const INMET_TESTE = {
+    'tempestade-2': { evento: 'Tempestade', severidade: 'Perigo', cor: '#FFA500', riscos: ['TESTE do painel de debug. Ventos intensos (60-100 km/h) e queda de granizo.'] },
+    'chuva-3': { evento: 'Chuvas Intensas', severidade: 'Grande Perigo', cor: '#FF0000', riscos: ['TESTE do painel de debug. Chuva superior a 60 mm/h ou maior que 100 mm/dia.'] },
+    'vendaval-1': { evento: 'Vendaval', severidade: 'Perigo Potencial', cor: '#FFFE00', riscos: ['TESTE do painel de debug. Ventos de 40 a 60 km/h.'] },
+  }
+  function inmetTeste(i, real) {
+    const m = INMET_TESTE[i.aviso]
+    if (!m) return real
+    const agora = Date.now()
+    const av = { id: 'TESTE-' + i.aviso, ...m, inicio: diaHoraLocal(agora), fim: diaHoraLocal(agora + 24 * 3600000), instrucoes: ['Obtenha mais informações junto à Defesa Civil (199) e ao Corpo de Bombeiros (193).'], simulado: true }
+    const r = real && typeof real === 'object' ? real : {}
+    return { ...r, lido_em: r.lido_em || new Date(agora).toISOString(), status: r.status || 'ok', avisos: [av, ...(Array.isArray(r.avisos) ? r.avisos : [])] }
+  }
+  function comDebug(v) {
+    const f = dbg('elo-debug-furg'), i = dbg('elo-debug-inmet')
+    const temF = f && ['nivel', 'parada', 'antiga'].includes(f.modo), temI = i && INMET_TESTE[i.aviso]
+    if (!temF && !temI) return v
+    const out = { ...(v && typeof v === 'object' ? v : {}) }
+    if (temF) out.furg = furgTeste(f, out.furg)
+    if (temI) out.inmet = inmetTeste(i, out.inmet)
+    return out
+  }
+
   async function call(method, path, body, ms) {
+    if (semConexaoTeste()) { const e = new Error('sem conexão (teste do painel de debug)'); e.status = 0; throw e }
     const headers = {}
     if (body !== undefined) headers['content-type'] = 'application/json'
     if (pin && method !== 'GET') headers['x-gestor-pin'] = pin
@@ -171,7 +214,8 @@
     } else {
       alerta = true
       // Diz o motivo certo: app sem servidor, aparelho sem internet, ou servidor que não respondeu.
-      const motivo = SEM_SERVIDOR ? 'Este app ainda não está ligado ao servidor do SOS Pelotas.'
+      const motivo = semConexaoTeste() ? 'Sem conexão (teste do painel de debug).'
+        : SEM_SERVIDOR ? 'Este app ainda não está ligado ao servidor do SOS Pelotas.'
         : navigator.onLine === false ? 'Sem internet.'
         : 'O servidor do SOS Pelotas não respondeu.'
       txt = motivo + (S.sincronizadoEm ? ' Mostrando os dados guardados ' + quando(S.sincronizadoEm) + '.' : ' Mostrando só o que está neste aparelho.')
@@ -188,16 +232,17 @@
     get: p => call('GET', p),
     send,
     estado: () => S.estado,
-    aoVivo: () => S.aoVivo,
+    aoVivo: () => comDebug(S.aoVivo),
     status: () => ({ online: S.online, sincronizadoEm: S.sincronizadoEm, erro: S.erro }),
     onChange: f => { listeners.push(f) },
-    sincronizar: async () => { await puxar(); if (isManager) await puxarAoVivo() }
+    sincronizar: async () => { await puxar(); await puxarAoVivo() }
   }
 
   montarFaixa(); pintar()
   setTimeout(() => {
     puxar(); setInterval(puxar, T_ESTADO)
-    if (isManager) { puxarAoVivo(); setInterval(puxarAoVivo, T_AOVIVO); setInterval(enviar, T_ENVIO) }
+    puxarAoVivo(); setInterval(puxarAoVivo, isManager ? T_AOVIVO : T_AOVIVO_MORADOR)
+    if (isManager) setInterval(enviar, T_ENVIO)
   }, 0)
   window.addEventListener('online', puxar)
   document.addEventListener('visibilitychange', () => { if (!document.hidden) puxar() })

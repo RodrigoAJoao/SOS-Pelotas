@@ -53,6 +53,17 @@
    * origem: 'alerta' (previsto pela Defesa Civil), 'furg_pico' (pico provisório desde o início do alerta),
    * 'furg_24h' (maior nível medido nas últimas 24 horas) ou 'furg' (leitura de agora).
    */
+  // Leitura da FURG só vale como "agora" se o servidor a leu há pouco (lido_em). Com o celular semanas sem conexão,
+  // a última leitura guardada é velha: o mapa não pode usá-la para dizer que a água não chega às casas.
+  const RECENTE_MS = 6 * 3600000
+  /** Instante (ms) em que o servidor leu a FURG, se a leitura guardada for velha demais; null se recente ou sem leitura. */
+  function leituraAntiga(aoVivo, agora = Date.now()) {
+    const f = aoVivo && aoVivo.furg
+    if (!f) return null
+    const t = Date.parse(f.lido_em || '')
+    return Number.isFinite(t) && agora - t <= RECENTE_MS ? null : (Number.isFinite(t) ? t : 0)
+  }
+
   function nivelPara(code, { alertas = [], picos = {}, aoVivo = null, agora = Date.now() } = {}) {
     let melhor = null
     for (const a of alertas) {
@@ -67,6 +78,7 @@
       if (n && (!melhor || n.valor_m > melhor.valor_m)) melhor = n
     }
     if (melhor) return melhor
+    if (leituraAntiga(aoVivo, agora) !== null) return null
     const f = aoVivo && aoVivo.furg
     if (f && f.maximo_24h && num(f.maximo_24h.valor_cm) !== null) return { valor_m: Math.round(f.maximo_24h.valor_cm) / 100, origem: 'furg_24h', quando: f.maximo_24h.medido_em || '' }
     if (f && f.status === 'ok' && num(f.valor_cm) !== null) return { valor_m: Math.round(f.valor_cm) / 100, origem: 'furg', quando: f.data_hora_local || '' }
@@ -81,6 +93,9 @@
     }
     return m
   }
+
+  /** Bairro sem registro de alagamento: nem na cheia de 2024, nem nos registros desde 2024. */
+  const semHistorico = (bairro, registros) => !((num(bairro && bairro.alagou_2024) || 0) > 0) && !(registros && bairro && bairro.code && (registros.get(bairro.code) || 0) > 0)
 
   /** Classe de risco de um bairro: 'alto' | 'dique' | 'hist' | 'nada'. */
   function classe(bairro, nivel_m, niveis, registros) {
@@ -116,7 +131,7 @@
     return maior(v) > maior(c) ? 'vendaval' : 'cheia'
   }
 
-  G.eloRiscoCalc = { indice, nivelPara, registrosPorBairro, classe, vendavalPara, modoMapa, ESCALA, ESCALA_V }
+  G.eloRiscoCalc = { indice, nivelPara, leituraAntiga, semHistorico, registrosPorBairro, classe, vendavalPara, modoMapa, ESCALA, ESCALA_V, RECENTE_MS }
   if (!G.document) return
 
   // ---------- dados do aparelho ----------
@@ -140,8 +155,9 @@
   function contexto() {
     let alertas = []
     try { alertas = JSON.parse(ler(CHAVE_ALERTAS)) || [] } catch (e) { }
-    // alerta de teste do painel de debug do lançador (só neste navegador)
-    try { const d = JSON.parse(ler('elo-debug-alerta')); if (d && d.id === 9999 && Array.isArray(d.versions) && d.versions.length && Array.isArray(alertas)) alertas = alertas.concat([d]) } catch (e) { }
+    // alerta de teste do painel de debug do lançador (só neste navegador, só no app do cidadão)
+    const gestor = G.document && document.body && document.body.dataset.role === 'gestor'
+    if (!gestor) try { const d = JSON.parse(ler('elo-debug-alerta')); if (d && d.id === 9999 && Array.isArray(d.versions) && d.versions.length && Array.isArray(alertas)) alertas = alertas.concat([d]) } catch (e) { }
     const api = G.eloApi
     const est = api && typeof api.estado === 'function' ? api.estado() : null
     const aoVivo = api && typeof api.aoVivo === 'function' ? api.aoVivo() : null
@@ -158,8 +174,13 @@
 
   // ---------- apresentação ----------
   // Sem histórico na tela: 'hist' (já alagou antes) conta como 'nada' (o nível de agora não chega às casas).
-  const ESCALA_AGORA = [ESCALA[0], ESCALA[1], { id: 'nada', rotulo: 'Nível de agora não chega às casas', cor: '#fffeff' }]
-  const soAgora = id => (id === 'hist' ? 'nada' : id)
+  // Sem nível recente (nem no alerta, nem da FURG), o bairro fica 'sem': o mapa não diz que a água não chega.
+  const SEM = { id: 'sem', rotulo: 'Sem leitura recente do nível do canal', cor: '#e3e8ed' }
+  const ESCALA_AGORA = [ESCALA[0], ESCALA[1], { id: 'nada', rotulo: 'Nível de agora não chega às casas', cor: '#fffeff' }, SEM]
+  const exibir = r => (!r ? 'sem' : r.id === 'alto' || r.id === 'dique' ? r.id : r.nivel ? 'nada' : 'sem')
+  // Para quem está fora das áreas de risco conhecidas: evita pânico e deixa as ruas livres para o resgate.
+  // Texto a validar com a Defesa Civil antes de uso real.
+  const TEXTO_BAIXO_RISCO = 'Sua área não tem registro de alagamento nas fontes deste app. Se a Defesa Civil não pedir para sair, fique em casa, acompanhe o rádio e os canais oficiais e deixe as ruas livres para o resgate.'
   const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
   const metros = v => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(v) + ' m'
   const nf = v => new Intl.NumberFormat('pt-BR').format(v)
@@ -167,10 +188,13 @@
     const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(t || ''))
     return m ? `${m[3]}/${m[2]} ${m[4]}:${m[5]}` : String(t || '').replace(/^(\d{2}\/\d{2})\/\d{4},?/, '$1')
   }
-  const deEscala = id => ESCALA_AGORA.find(x => x.id === soAgora(id)) || ESCALA_AGORA[2]
+  const deEscala = r => ESCALA_AGORA.find(x => x.id === exibir(r)) || SEM
 
   function linhaNivel(n) {
-    if (!n) return 'Sem nível do canal disponível agora.'
+    if (!n) {
+      const t = leituraAntiga(contexto().aoVivo)
+      return t ? `Sem leitura recente do nível do canal: a última que este aparelho recebeu é de ${esc(dataCurta(new Date(t - 3 * 3600000).toISOString()))}.` : 'Sem nível do canal disponível agora.'
+    }
     const v = metros(n.valor_m), q = n.quando ? ' (' + esc(dataCurta(n.quando)) + ')' : ''
     if (n.origem === 'alerta') return `Nível considerado: ${v}, previsto no alerta da Defesa Civil${q}.`
     if (n.origem === 'furg_pico') return `Nível considerado: ${v}, o maior medido pela FURG desde o início do alerta${q}. O pico real pode ser maior.`
@@ -186,8 +210,9 @@
     const passado = hist ? (em2024 + regs || ' Não há registro de alagamento neste bairro desde 2024.') : ''
     if (r.id === 'alto') return `Com ${v}, a água chega a terrenos com casas neste bairro, fora do dique. Siga as orientações da Defesa Civil.${passado}`
     if (r.id === 'dique') return `Com ${v}, só há casas abaixo desse nível atrás do dique. Se o dique falhar ou for ultrapassado, a água entra.${passado}`
-    const agora = n ? `Com o nível de agora (${v}), a água não chega às casas deste bairro.` : 'Sem nível do canal disponível agora.'
-    return `${agora} Isso não garante que não vá alagar: acompanhe os alertas da Defesa Civil.${passado}`
+    const baixo = semHistorico(r.bairro, S.registros) ? ' ' + TEXTO_BAIXO_RISCO : ''
+    if (!n) return `Sem leitura recente do nível, o mapa não mostra se a água chega às casas agora. Acompanhe os alertas da Defesa Civil.${baixo}${passado}`
+    return `Com o nível de agora (${v}), a água não chega às casas deste bairro. Isso não garante que não vá alagar: acompanhe os alertas da Defesa Civil.${baixo}${passado}`
   }
 
 
@@ -232,7 +257,7 @@ ${q.action ? `<p>${esc(q.action)}</p>` : ''}
   function cartaoCheia(z, pointer, hist) {
     if (!z) return `<div class="box tightBox rk-cartao"><p class="rk-titulo">Defina seu local para ver o risco de alagamento onde você está.</p><button class="second" type="button" data-do="changeLoc">Definir local</button></div>`
     if (S.status === 'carregando') return '<div class="box tightBox rk-cartao"><p class="rk-pequeno">Carregando o risco de alagamento…</p></div>'
-    const r = avaliar(z.code), k = deEscala(r.id)
+    const r = avaliar(z.code), k = deEscala(r)
     const nome = z.name === 'Vazio Urbano' ? 'Área sem nome · ' + (z.area || '') : z.name
     const ponto = pointer && Number.isFinite(pointer.x) ? '' : '<p class="rk-pequeno">Para marcar o ponto exato no mapa, use o GPS ou escolha sua rua.</p>'
     return `<div class="box tightBox rk-cartao rk-${k.id}" role="status">
@@ -255,10 +280,10 @@ ${q.action ? `<p>${esc(q.action)}</p>` : ''}
       if (!hist && !vs.some(a => a.code === 'all')) keys.push(ESCALA_V[4])
       return keys.map(k => chave(k, hist)).join('') + voce
     }
-    if (!hist) return ESCALA_AGORA.map(k => chave(k, false)).join('') + voce
-    if (S.status !== 'ok') return voce
-    const ids = new Set(S.cen.bairros.map(b => soAgora(avaliar(b.code).id)))
-    return ESCALA_AGORA.filter(k => k.id !== 'nada' && ids.has(k.id)).map(k => chave(k, true)).join('') + voce
+    if (S.status !== 'ok') return hist ? voce : ESCALA_AGORA.slice(0, 3).map(k => chave(k, false)).join('') + voce
+    const ids = new Set(S.cen.bairros.map(b => exibir(avaliar(b.code))))
+    if (!hist) return (ids.has('sem') ? [SEM] : ESCALA_AGORA.slice(0, 3)).map(k => chave(k, false)).join('') + voce
+    return ESCALA_AGORA.filter(k => k.id !== 'nada' && k.id !== 'sem' && ids.has(k.id)).map(k => chave(k, true)).join('') + voce
   }
 
   /** Classe CSS do bairro no mapa. */
@@ -267,7 +292,7 @@ ${q.action ? `<p>${esc(q.action)}</p>` : ''}
     if (modoAgora(ctx) === 'vendaval') return 'rk rk-' + deEscalaV(vendavalPara(code, ctx)).id
     if (S.status !== 'ok') return ''
     const r = avaliar(code)
-    return r ? 'rk rk-' + soAgora(r.id) : ''
+    return r ? 'rk rk-' + exibir(r) : ''
   }
 
   /** Contorno do risco de agora, usado quando o histórico está ligado ('' se o bairro não tem risco agora). */
@@ -275,8 +300,8 @@ ${q.action ? `<p>${esc(q.action)}</p>` : ''}
     const ctx = contexto()
     if (modoAgora(ctx) === 'vendaval') { const r = vendavalPara(code, ctx); return r ? 'rkBorda rk-v' + r.sev : '' }
     if (S.status !== 'ok') return ''
-    const r = avaliar(code), id = r ? soAgora(r.id) : 'nada'
-    return id === 'nada' ? '' : 'rkBorda rk-' + id
+    const r = avaliar(code), id = exibir(r)
+    return id === 'nada' || id === 'sem' ? '' : 'rkBorda rk-' + id
   }
 
   function estilo() {
@@ -284,11 +309,12 @@ ${q.action ? `<p>${esc(q.action)}</p>` : ''}
     const P = 'html body #elo#elo'
     const st = document.createElement('style')
     st.id = 'eloRiscoCss'
-    st.textContent = ESCALA.concat(ESCALA_V).map(k => `${P} .region.rk-${k.id}{fill:${k.cor}}`).join('') +
+    st.textContent = ESCALA.concat(ESCALA_V, [SEM]).map(k => `${P} .region.rk-${k.id}{fill:${k.cor}}`).join('') +
       ESCALA_V.map(k => `${P} .rk-cartao.rk-${k.id}{--rk:${k.id === 'vfora' ? '#d2dce5' : k.cor}}`).join('') +
       `${P} .legend .rk-vforaKey::before{box-shadow:inset 0 0 0 1.5px #8da2b4!important}${P} .rk-modo{margin-bottom:8px}` +
       `${P} .rk-cartao{display:grid;gap:4px;border-left:6px solid var(--rk,#d2dce5)}` +
-      ESCALA.map(k => `${P} .rk-cartao.rk-${k.id}{--rk:${k.id === 'nada' ? '#d2dce5' : k.cor}}`).join('') +
+      ESCALA.concat([SEM]).map(k => `${P} .rk-cartao.rk-${k.id}{--rk:${k.id === 'nada' || k.id === 'sem' ? '#d2dce5' : k.cor}}`).join('') +
+      `${P} .legend .rk-semKey::before{box-shadow:inset 0 0 0 1.5px #8da2b4!important}` +
       `${P} .rk-cartao p{margin:0}` +
       `${P} .rk-titulo{font-weight:750;font-size:1.12em;display:flex;align-items:center;gap:8px}` +
       `${P} .rk-titulo i{display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.3);flex:none}` +
@@ -307,7 +333,20 @@ ${q.action ? `<p>${esc(q.action)}</p>` : ''}
     const app = G.eloApp
     if (!app || typeof app.state !== 'function') return
     const st = app.state()
-    if (app.isManager || st.page !== 1) return
+    // gestor: o mapa de risco fica na aba Histórico (índice 3); no cidadão, na aba Mapa (índice 1)
+    if (app.isManager) {
+      if (st.page !== 3) return
+    } else if (st.page === 0) {
+      // aba Alertas: a orientação de baixo risco e o aviso de dados guardados dependem do cenário e da conexão;
+      // redesenha só quando um dos dois muda (não a cada leitura do servidor)
+      const a = G.eloApi && typeof G.eloApi.status === 'function' ? G.eloApi.status() : {}
+      const s0 = S.status + '|' + !!a.online + '|' + !!a.erro
+      const primeira = S.aplicados0 === undefined
+      if (s0 === S.aplicados0) return
+      S.aplicados0 = s0
+      if (!primeira && typeof app.refresh === 'function') app.refresh()
+      return
+    } else if (st.page !== 1) return
     const ctx = contexto()
     const assinatura = S.status + '|' + S.modo + '|' + JSON.stringify(ctx.alertas.map(a => [a.id, a.kind, a.code, a.closed, a.until, ultima(a).level_m, ultima(a).severity])) + '|' +
       JSON.stringify(ctx.picos) + '|' + JSON.stringify(ctx.aoVivo && ctx.aoVivo.furg && [ctx.aoVivo.furg.maximo_24h, ctx.aoVivo.furg.status, ctx.aoVivo.furg.valor_cm])
@@ -316,7 +355,48 @@ ${q.action ? `<p>${esc(q.action)}</p>` : ''}
     if (typeof app.refresh === 'function') app.refresh()
   }
 
-  G.eloRisco = { css, borda, cartao, legenda, avaliar, nivelPara: code => nivelPara(code, contexto()), status: () => S.status }
+  /** Orientação de baixo risco para a aba Alertas: só se a área não tem registro de alagamento e o nível em vigor
+   *  não chega às casas dela (com alerta de vendaval vigente nenhum bairro é dado como de baixo risco). */
+  function baixoRisco(code) {
+    if (!code || S.status !== 'ok') return ''
+    const ctx = contexto()
+    if (modoAgora(ctx) === 'vendaval' && ctx.alertas.some(a => vigente(a, ctx.agora) && a.kind === 1)) return ''
+    const r = avaliar(code)
+    if (!r || r.id === 'alto' || r.id === 'dique' || !semHistorico(r.bairro, S.registros)) return ''
+    return `<p class="rk-baixo">${esc(TEXTO_BAIXO_RISCO)}</p>`
+  }
+
+  /** Resumo do mapa de risco para o gestor: o mesmo cálculo que pinta o mapa do cidadão, contado por bairro. */
+  function resumoGestor() {
+    const ctx = contexto()
+    const sel = seletorModo(ctx)
+    const caixa = (titulo, corpo) => `${sel}<div class="box tightBox rk-cartao rk-gestor" role="status"><p class="rk-pequeno">Mapa de risco · o mesmo que o cidadão vê</p><p class="rk-titulo">${titulo}</p>${corpo}</div>`
+    if (modoAgora(ctx) === 'vendaval') {
+      const vs = ctx.alertas.filter(a => vigente(a, ctx.agora) && a.kind === 1)
+      if (!vs.length) return ''
+      const a = vs.slice().sort((x, y) => (num(ultima(y).severity) || 0) - (num(ultima(x).severity) || 0))[0], q = ultima(a)
+      const k = ESCALA_V.find(e => e.sev === (num(q.severity) || 0)) || ESCALA_V[0]
+      const area = a.code === 'all' ? 'toda Pelotas' : (S.porCode.get(a.code) || {}).nome || 'a área do aviso'
+      return caixa(`<i style="background:${k.cor}"></i>Aviso de vendaval · ${esc(area)}`,
+        '<p>O mapa pinta a área inteira do aviso: não dá para saber antes por qual rua o vento mais forte vai passar.</p>')
+    }
+    if (S.status === 'carregando') return caixa('Carregando…', '')
+    if (S.status !== 'ok') return ''
+    const n = { alto: 0, dique: 0, nada: 0, sem: 0 }
+    let nivel = null
+    for (const b of S.cen.bairros) {
+      const r = avaliar(b.code)
+      n[exibir(r)]++
+      if (r && r.nivel && (!nivel || r.nivel.valor_m > nivel.valor_m)) nivel = r.nivel
+    }
+    const pl = (q, um, varios) => q + ' ' + (q === 1 ? um : varios)
+    const titulo = n.alto + n.dique
+      ? `<i style="background:${ESCALA[0].cor}"></i>${pl(n.alto, 'bairro', 'bairros')} com risco alto agora, ${pl(n.dique, 'bairro', 'bairros')} com risco se o dique falhar`
+      : nivel ? `<i style="background:#fffeff"></i>O nível de agora não chega às casas` : `<i style="background:${SEM.cor}"></i>${esc(SEM.rotulo)}`
+    return caixa(titulo, `<p class="rk-pequeno">${linhaNivel(nivel)}</p>`)
+  }
+
+  G.eloRisco = { css, borda, cartao, legenda, avaliar, baixoRisco, resumoGestor, nivelPara: code => nivelPara(code, contexto()), status: () => S.status }
   const ext = G.eloExt = G.eloExt || { afterRender: [] }
   if (!Array.isArray(ext.afterRender)) ext.afterRender = []
   ext.afterRender.push(() => { estilo(); atualizarMapa() })

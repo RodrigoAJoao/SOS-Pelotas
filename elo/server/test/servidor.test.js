@@ -136,7 +136,7 @@ test('API: saúde, estado inicial e ao-vivo no formato do contrato', async () =>
   assert.deepEqual(s.json.fontes, { furg: 'ok', dcrs: 'desligado', inmet: 'ok' });
 
   const e = await pedir('GET', '/api/estado');
-  assert.deepEqual(e.json, { atualizado_em: null, alertas: [], abrigos: [], nivel: null, resumo_aprovado: null, impactos: {}, picos_furg: {} });
+  assert.deepEqual(e.json, { atualizado_em: null, alertas: [], abrigos: [], nivel: null, resumo_aprovado: null, impactos: {}, picos_furg: {}, locais_fora: [] });
 
   const v = await pedir('GET', '/api/ao-vivo');
   assert.deepEqual(Object.keys(v.json), ['furg', 'dcrs', 'inmet']);
@@ -180,6 +180,20 @@ test('API: grava listas e nível sem senha; valida entradas', async () => {
   const m = await pedir('GET', '/api/nivel');
   assert.equal(m.status, 405);
   assert.match(m.cabecalhos.allow, /POST/);
+});
+
+test('API: locais padrão retirados da lista do cidadão', async () => {
+  const ok = await pedir('PUT', '/api/locais-fora', { corpo: [{ chave: 'EMEF Teste|LA.3.4', nome: 'EMEF Teste' }, { chave: 'EMEF Teste|LA.3.4' }, { chave: 'Posto X|FR.2.4' }] });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.total, 2, 'chave repetida conta uma vez');
+  const e = (await pedir('GET', '/api/estado')).json;
+  assert.deepEqual(e.locais_fora.map((x) => x.chave), ['EMEF Teste|LA.3.4', 'Posto X|FR.2.4']);
+  assert.equal(e.locais_fora[0].nome, 'EMEF Teste');
+  assert.equal((await pedir('PUT', '/api/locais-fora', { corpo: { nao: 'lista' } })).status, 400);
+  assert.equal((await pedir('PUT', '/api/locais-fora', { corpo: [{ nome: 'sem chave' }] })).status, 400);
+  assert.equal((await pedir('PUT', '/api/locais-fora', { corpo: Array.from({ length: 1001 }, (_, i) => ({ chave: 'x' + i })) })).status, 400);
+  assert.equal((await pedir('PUT', '/api/locais-fora', { corpo: [] })).status, 200);
+  assert.deepEqual((await pedir('GET', '/api/estado')).json.locais_fora, []);
 });
 
 test('API: resumo com IA (falsa), com cenário de exemplo, e aprovação', async () => {
