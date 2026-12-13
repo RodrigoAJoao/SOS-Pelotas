@@ -1,176 +1,125 @@
-# SOS Pelotas
+<p align="center">
+  <img src="sos-pelotas/public/icones/icone-512.png" alt="Ícone do SOS Pelotas" width="120">
+</p>
 
-App de informação para emergências climáticas em Pelotas (RS): enchente e vendaval. O morador vê os alertas e a situação do lugar onde mora, com ou sem internet; a Defesa Civil publica alertas, vê quantas casas cada nível de água alcança e organiza os pontos de apoio.
+<h1 align="center">SOS Pelotas</h1>
 
-Feito pela equipe **Pastel de Santa Clara** no **HackaPel 2026**, desafio *Pelotas Resiliente*.
+<p align="center">
+  Alertas de enchente e vendaval, guia até o abrigo e painel da Defesa Civil para Pelotas (RS).<br>
+  Funciona sem internet depois da primeira abertura.
+</p>
 
-| | Endereço |
-|---|---|
-| App do cidadão (site e PWA) | **https://sos.pelotas.workers.dev** |
-| Painel da Defesa Civil (gestor) | **https://sos-gestor.pelotas.workers.dev** (gravar exige o PIN do gestor) |
-| APK Android | gerado por `npm run apk` (ver [Gerar o APK](#gerar-o-apk-android)) |
+<p align="center">
+  <img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=000">
+  <img alt="HTML5" src="https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=fff">
+  <img alt="CSS3" src="https://img.shields.io/badge/CSS3-1572B6?logo=css&logoColor=fff">
+  <img alt="Node.js 22" src="https://img.shields.io/badge/Node.js-22-5FA04E?logo=nodedotjs&logoColor=fff">
+  <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare_Workers-F38020?logo=cloudflareworkers&logoColor=fff">
+  <img alt="Cloudflare D1" src="https://img.shields.io/badge/Cloudflare_D1-F38020?logo=cloudflare&logoColor=fff">
+  <img alt="PWA" src="https://img.shields.io/badge/PWA-5A0FC8?logo=pwa&logoColor=fff">
+  <img alt="Capacitor" src="https://img.shields.io/badge/Capacitor-119EFF?logo=capacitor&logoColor=fff">
+  <img alt="Android" src="https://img.shields.io/badge/Android-34A853?logo=android&logoColor=fff">
+  <img alt="MapLibre GL" src="https://img.shields.io/badge/MapLibre_GL-396CB2?logo=maplibre&logoColor=fff">
+  <img alt="OpenStreetMap" src="https://img.shields.io/badge/OpenStreetMap-7EBC6F?logo=openstreetmap&logoColor=fff">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=fff">
+</p>
+
+<p align="center">
+  <a href="https://sos.pelotas.workers.dev"><b>App do cidadão</b></a> ·
+  <a href="https://sos-gestor.pelotas.workers.dev"><b>Painel da Defesa Civil</b></a> ·
+  <a href="sos-pelotas/README.md">Guia técnico</a> ·
+  <a href="pitch/SOS-Pelotas-pitch-HackaPel-2026.pdf">Pitch</a>
+</p>
 
 ---
 
-## O que o app faz
+Projeto da equipe **Pastel de Santa Clara** no **HackaPel 2026**, desafio *Pelotas Resiliente*.
 
-**Cidadão** (abas Alertas, Mapa, Contatos e Abrigo)
-- Alertas da Defesa Civil para o local escolhido, com a hora da última atualização e notificações.
-- "Minha localização": escolher o bairro ou marcar o ponto no mapa (arrastar, zoom de pinça, GPS); a rua e o bairro do ponto aparecem na tela. A localização fica só no aparelho.
-- Mapa com a área do alerta em vigor, o histórico de alagamentos desde 2024 (com seletor de período) e os locais de apoio.
-- Orientações fixas de inundação e vendaval (antes, durante e depois) e telefones de emergência.
-- Funciona sem internet depois da primeira abertura (cópia offline no PWA e no APK).
+## Funcionalidades
 
-**Gestor / Defesa Civil** (abas Situação, Mapa, Apoio, Histórico e Info)
-- Publica, atualiza e encerra alertas de inundação e vendaval; aviso do INMET vira alerta com um botão.
-- Nível do canal ao vivo (estação da FURG) e avisos do INMET para Pelotas, lidos a cada 10 minutos.
-- Análise de impacto de cada alerta: bairros e domicílios ao alcance do nível previsto, com texto escrito por IA, conferido pelo código e aprovado por uma pessoa antes de publicar.
-- Pontos de apoio e abrigos, chamados de ajuda (dados de exemplo) e histórico de alagamentos.
+**Cidadão** — Alertas, Mapa, Contatos e Abrigo
+- Alertas da Defesa Civil e avisos do INMET para o local da pessoa, com a hora da última atualização.
+- Mapa offline de Pelotas com a área do aviso em vigor, o histórico de alagamentos desde 2024 e os locais de apoio.
+- Guia até o local de apoio mais perto, a pé ou de carro, com o caminho pelas ruas calculado no aparelho.
+- Compartilhamento opcional da posição com a Defesa Civil durante o trajeto.
+- Orientações de inundação e vendaval (antes, durante e depois) e telefones de emergência.
 
-**Regras do produto**
-- O código faz as contas, a IA só escreve, o código confere cada número e uma pessoa aprova.
+**Defesa Civil** — Alertas, Histórico, Mapa, Análise, Trajetos, Métricas e Apoio
+- Publica, atualiza e encerra alertas; um aviso do INMET vira alerta com um botão.
+- Nível do canal ao vivo (FURG) e avisos do INMET, lidos a cada 10 minutos.
+- Análise de impacto de cada alerta: bairros e domicílios ao alcance do nível previsto, com texto da IA conferido pelo código e aprovado por uma pessoa.
+- Trajetos de quem compartilhou a posição, com o retorno de chegada ou encerramento, e métricas de uso anônimas.
+
+**Princípios**
+- O código faz as contas, a IA só escreve, o código confere e uma pessoa aprova.
 - O app nunca diz que alguém ou algum lugar está seguro.
-- Toda informação mostra quando foi atualizada.
-- A rua e a localização do morador ficam só no aparelho.
+- A localização do morador fica no aparelho; só sai se ele ligar o compartilhamento.
 
----
-
-## Como funciona
+## Arquitetura
 
 ```
- prototipo/prototipo.html ──(npm run paginas)──▶ public/ (index, morador, gestor + js/)
-                                                     │
-                     ┌───────────────────────────────┼──────────────────────────────┐
-                     ▼                               ▼                              ▼
-          Site e PWA (navegador)            APK Android (Capacitor)        Servidor local (Node)
-                     │                               │                              │
-                     └──────────────┬────────────────┘                              │
-                                    ▼                                               │
-     Cloudflare Workers: sos (cidadão, só lê) e sos-gestor (painel, com PIN)        │
-                                    │        mesmas rotas: server/api.js ◀──────────┘
-                                    ▼
-             Banco D1 (alertas, abrigos, nível, cache das fontes, análises)
-                                    ▲
-               a cada 10 min: FURG (nível do canal) e INMET (avisos)
+prototipo/prototipo.html ──npm run paginas──▶ public/  (site, PWA e conteúdo do APK)
+                                                  │
+                       ┌──────────────────────────┴──────────────────────────┐
+              Cloudflare Worker "sos"                        Cloudflare Worker "sos-gestor"
+              cidadão · só leitura · cron 10 min             painel · gravação com PIN
+                       └──────────────┬──────────────────────────────────────┘
+                                      ▼
+                    Cloudflare D1 · alertas, abrigos, nível, trajetos
 ```
 
-- **Sem build e sem dependências** no app e no servidor: JavaScript puro e Node 22.
-- As três páginas do app são **geradas** a partir do protótipo original por `gerar-paginas.mjs`, que aplica os ajustes (tema, módulos novos, correções). Não edite `public/index.html`, `morador.html` e `gestor.html` à mão.
-- O servidor Node (`server/`) e o Worker da Cloudflare (`cloudflare/`) usam o mesmo módulo de rotas, `server/api.js`.
+- Sem etapa de build: JavaScript puro no navegador e Node 22 no servidor, sem dependências de execução.
+- As rotas da API (`server/api.js`) são as mesmas no servidor Node local e nos Workers.
+- O APK (Capacitor) leva o app inteiro dentro e conversa com `https://sos.pelotas.workers.dev`.
 
-**Fontes de dados**
-- Nível do canal: estação Pelotas da FURG (ao vivo).
-- Avisos meteorológicos: INMET.
-- Altura do terreno, áreas baixas e domicílios: material de apoio do HackaPel (modelo de terreno de 2015, áreas do Decreto 25) e Censo 2022 (IBGE).
-- Locais de referência (postos, igrejas, mercados): OpenStreetMap (© colaboradores do OpenStreetMap, licença ODbL).
-- Histórico de alagamentos: notícias e registros públicos, cada evento com fonte.
+**Fontes de dados:** FURG (nível do canal), INMET (avisos), material do HackaPel (modelo de terreno e áreas baixas), Censo 2022 do IBGE (domicílios e endereços), OpenStreetMap (ruas e locais, licença ODbL) e notícias públicas (histórico de alagamentos).
 
----
+## Como usar
 
-## Estrutura do repositório
+Requer [Node.js 22](https://nodejs.org). Todos os comandos rodam em `sos-pelotas/`.
+
+| Comando | O que faz |
+|---|---|
+| `npm run start:sem-ia` | Servidor local em http://127.0.0.1:8787 (gestor em `/?p=gestor`) |
+| `npm start` | O mesmo, com IA (lê `OPENROUTER_API_KEY` de `secret.env` na raiz) |
+| `npm test` | Testes do servidor, do Worker e dos módulos do app |
+| `npm run paginas` | Gera `public/index.html`, `morador.html` e `gestor.html` a partir do protótipo |
+| `npm run deploy` | Gera as páginas e publica os dois Workers na Cloudflare |
+| `npm run apk` | Gera o APK em `apk/SOS-Pelotas.apk` |
+
+- **Publicar:** na primeira vez, em `sos-pelotas/cloudflare/`: `npm install`, `npx wrangler login` e `npx wrangler secret put GESTOR_PIN --env gestor` (12 caracteres ou mais).
+- **APK:** precisa do Android SDK (`ANDROID_HOME`), Java 21 e `npm install` em `sos-pelotas/apk/`. No iPhone, use o PWA: Safari → "Adicionar à Tela de Início".
+- **Mudar o app:** o código fica em `public/js/` e os ajustes das páginas em `gerar-paginas.mjs`. Não edite as três páginas geradas à mão.
+
+Detalhes de segurança, dados e cada módulo estão no [guia técnico](sos-pelotas/README.md).
+
+## Estrutura
 
 ```
-.
-├── sos-pelotas/            o app (guia técnico: sos-pelotas/README.md)
-│   ├── prototipo/          protótipo original: fonte das páginas geradas
-│   ├── gerar-paginas.mjs   gerador das páginas
-│   ├── public/             o app servido (páginas, js/, dados/, PWA)
-│   ├── server/             servidor Node, rotas (api.js), IA e testes
-│   ├── cloudflare/         Worker da Cloudflare e banco D1
-│   ├── apk/                projeto Android (Capacitor)
-│   ├── dados/              scripts que geram as tabelas de public/dados/ (precisam do kit completo do evento)
-│   └── data/               estado local do servidor e fixtures dos testes
-├── docs/
-│   ├── planejamento/       brainstorm, plano final, wireframe e imagens
-│   └── prototipos/         provas de conceito em HTML
-├── pitch/                  apresentação (PDF, PPTX e script que gera os slides)
-└── material-hackapel/      material de apoio do evento (dados SHP, MDT, áudios)
+sos-pelotas/          o app
+├── prototipo/        protótipo original, fonte das páginas
+├── gerar-paginas.mjs gerador das páginas
+├── public/           páginas, módulos (js/), dados e mapa offline
+├── server/           servidor Node, rotas, IA e testes
+├── cloudflare/       Workers e banco D1
+├── apk/              projeto Android (Capacitor)
+└── dados/            scripts que geram as tabelas de public/dados/
+docs/                 planejamento, wireframe e provas de conceito
+pitch/                slides e kit da demo no Android
+material-hackapel/    material de apoio do evento
 ```
 
----
+## Limitações
 
-## Rodar no computador
+- As alturas vêm do modelo de terreno de 2015 do kit, e a contagem por nível é por altura do terreno, não uma mancha de inundação.
+- Locais de apoio sugeridos não são abrigos oficiais; o histórico de alagamentos cobre só eventos com fonte pública.
+- Os chamados de ajuda do painel são dados de exemplo.
+- O APK é uma versão de teste, sem assinatura de loja.
 
-Precisa só do [Node.js 22](https://nodejs.org) ou mais novo. Não há nada para instalar.
+## Autores
 
-```bash
-cd sos-pelotas
-npm run start:sem-ia
-```
-
-Abra **http://127.0.0.1:8787** (app do cidadão) ou **http://127.0.0.1:8787/?p=gestor** (painel do gestor).
-
-- No próprio computador, o gestor grava sem PIN. Para testar com PIN: `GESTOR_PIN=um-pin-de-12-caracteres npm run start:sem-ia`.
-- Com IA: crie `secret.env` na raiz do repositório com `OPENROUTER_API_KEY=...` (e, se quiser, `AI_MODEL=...`) e rode `npm start`. Sem chave, os textos saem de um modelo fixo. O `secret.env` não vai para o git.
-- Para abrir no celular na mesma rede, use `HOST=0.0.0.0` com `GESTOR_PIN` de 8 ou mais caracteres; fora do `127.0.0.1` o modo offline precisa de HTTPS.
-- Os exemplos com variável (`GESTOR_PIN=... npm run ...`) são para Linux e macOS. No PowerShell (Windows): `$env:GESTOR_PIN='...'; npm run start:sem-ia`.
-
-### Testes
-
-```bash
-cd sos-pelotas
-npm test
-```
-
-### Mudar o app
-
-1. O código novo fica em `sos-pelotas/public/js/` e os ajustes das páginas em `sos-pelotas/gerar-paginas.mjs`.
-2. Gere as páginas de novo: `npm run paginas` (em `sos-pelotas/`).
-3. Rode `npm test` e confira no navegador.
-
----
-
-## Publicar na Cloudflare
-
-São dois Workers com o mesmo código e o mesmo banco D1, de graça:
-
-| Worker | Endereço | Papel |
-|---|---|---|
-| `sos` | https://sos.pelotas.workers.dev | Cidadão. Sem PIN, só lê; o painel do gestor não abre nele. Lê FURG e INMET a cada 10 minutos. |
-| `sos-gestor` | https://sos-gestor.pelotas.workers.dev | Painel do gestor. Grava com o PIN. |
-
-Primeira vez (em `sos-pelotas/cloudflare/`):
-
-```bash
-npm install
-npx wrangler login
-npx wrangler secret put GESTOR_PIN --env gestor          # 12 caracteres ou mais
-npx wrangler secret put OPENROUTER_API_KEY --env gestor  # opcional, para a IA
-```
-
-Depois, a cada mudança (em `sos-pelotas/`):
-
-```bash
-npm run deploy
-```
-
-Isso gera as páginas e publica os dois Workers. O banco D1 e os detalhes de segurança estão no [guia técnico](sos-pelotas/README.md#publicar-na-cloudflare).
-
----
-
-## Gerar o APK (Android)
-
-Precisa do [Android SDK](https://developer.android.com/studio) (variável `ANDROID_HOME`) e de Java 21. Na primeira vez, `npm install` em `sos-pelotas/apk/`. Depois, em `sos-pelotas/`:
-
-```bash
-npm run apk
-```
-
-Funciona no Linux e no Windows. O APK sai em **`sos-pelotas/apk/SOS-Pelotas.apk`** (é esse arquivo que vai para os celulares) e conversa com `https://sos.pelotas.workers.dev`. Publique o servidor antes (`npm run deploy`) para os dois estarem na mesma versão. No iPhone, o caminho é o PWA: abrir o site no Safari e "Adicionar à Tela de Início".
-
----
-
-## Limites conhecidos
-
-- As alturas vêm do modelo de terreno de 2015 do kit; a referência vertical não foi confirmada.
-- A contagem por nível é por altura do terreno, não uma mancha de inundação.
-- Pontos de apoio sugeridos são escolas fora da área baixa, não abrigos oficiais.
-- O histórico de alagamentos é incompleto (só eventos com fonte pública), e o app diz isso na tela.
-- Os chamados de ajuda do painel do gestor são fictícios.
-- O APK é de teste (debug, sem assinatura de loja).
-
----
-
-## Equipe
-
-Diogo Pereira Ribeiro, Jonas Roy, Lucas Kayser Vincensi e Rodrigo João.
+- Diogo Pereira Ribeiro
+- Jonas Roy
+- Lucas Kayser Vincensi
+- Marcos Vinícius Martins Cardoso
+- Rodrigo João
