@@ -2,8 +2,8 @@
 //
 // Do cidadão (sem PIN, corpo JSON enviado como text/plain para o app instalado não precisar de pré-consulta CORS):
 //   POST /api/eventos         cliques e rotas, em lote, anônimos (sem nome nem posição; só o bairro escolhido)
-//   POST /api/trajeto         posição de quem LIGOU "Compartilhar minha localização" no guia (vale 6 h; chegou: 2 h)
-//   POST /api/trajeto/parar   a pessoa desligou o compartilhamento ou encerrou o guia: o registro é apagado
+//   POST /api/trajeto         posição de quem LIGOU "Compartilhar minha localização" no guia (vale 6 h; chegou: 1 min)
+//   POST /api/trajeto/parar   a pessoa desligou o compartilhamento ou encerrou o guia: fica "encerrado" por 1 min
 // Do gestor (com PIN quando o servidor tem GESTOR_PIN; sem CORS):
 //   GET  /api/trajetos        quem está a caminho de um local agora
 //   GET  /api/metricas?dias=7 contagem de cliques nos contatos e das rotas iniciadas e concluídas
@@ -12,7 +12,8 @@ import crypto from 'node:crypto';
 const DIA = 86_400_000;
 const VALIDADE_EVENTO = 30 * DIA;
 const VALIDADE_TRAJETO = 6 * 3_600_000;
-const VALIDADE_CHEGADA = 2 * 3_600_000;
+// chegou ou encerrado: o gestor mostra o retorno e tira da lista em 15 s; o registro some do servidor em 1 min
+const VALIDADE_FIM = 60_000;
 const MAX_EVENTOS = 50;
 const MAX_RASTRO = 40;
 const POR_MINUTO = 30; // pedidos do cidadão por IP e por minuto (servidor Node; na Cloudflare vale o LIMITE_ESCRITA)
@@ -84,6 +85,8 @@ export function rotasAcompanhamento({ registros, exigirPin, ErroHttp }) {
       if (!pos || !destino) throw new ErroHttp(400, 'Envie a posição (pos) e o destino com x e y.');
       const chegou = c.situacao === 'chegou';
       const antigo = (await registros.ler('traj:' + id)) ?? {};
+      // envio atrasado depois de encerrar ou chegar não reabre o trajeto
+      if (antigo.situacao === 'encerrado' || antigo.situacao === 'chegou') return { ok: true, situacao: antigo.situacao };
       const agora = new Date().toISOString();
       const rastro = Array.isArray(antigo.rastro) ? antigo.rastro : [];
       const ultimo = rastro[rastro.length - 1];
@@ -102,7 +105,7 @@ export function rotasAcompanhamento({ registros, exigirPin, ErroHttp }) {
         atualizado_em: agora,
         rastro: rastro.slice(-MAX_RASTRO),
       };
-      await registros.gravar('traj:' + id, r, chegou ? VALIDADE_CHEGADA : VALIDADE_TRAJETO);
+      await registros.gravar('traj:' + id, r, chegou ? VALIDADE_FIM : VALIDADE_TRAJETO);
       return { ok: true, situacao: r.situacao };
     },
 
@@ -111,7 +114,11 @@ export function rotasAcompanhamento({ registros, exigirPin, ErroHttp }) {
       const c = await corpoCidadao(p);
       const id = String(c.id ?? '');
       if (!ID_TRAJETO.test(id)) throw new ErroHttp(400, 'id do trajeto inválido.');
-      await registros.apagar('traj:' + id);
+      // não apaga na hora: marca "encerrado pelo cidadão" para o gestor ver o retorno (some em 1 min)
+      const antigo = await registros.ler('traj:' + id);
+      if (!antigo || antigo.situacao === 'chegou' || antigo.situacao === 'encerrado') return { ok: true };
+      const agora = new Date().toISOString();
+      await registros.gravar('traj:' + id, { ...antigo, situacao: 'encerrado', encerrado_em: agora, atualizado_em: agora }, VALIDADE_FIM);
       return { ok: true };
     },
 

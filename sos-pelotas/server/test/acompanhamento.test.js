@@ -78,7 +78,7 @@ test('eventos: o cidadão envia sem PIN (até como texto puro) e as métricas co
   assert.equal(m.json.contatos.por_hora.length, 24);
 });
 
-test('trajeto: compartilhado sem PIN, lido só pelo gestor, fora do estado público; parar apaga', async () => {
+test('trajeto: compartilhado sem PIN, lido só pelo gestor, fora do estado público; chegada fica marcada', async () => {
   const id = 'a1b2c3d4e5f60718';
   const corpo = { id, destino: { x: 600, y: 400, nome: 'Escola Y', tipo: 'Escola' }, modo: 'pe',
     pos: { x: 580, y: 380, precisao_m: 12 }, restante_m: 900, eta_min: 12, situacao: 'a_caminho', bairro: 'TV.2.2', iniciado_em: new Date().toISOString() };
@@ -110,6 +110,28 @@ test('trajeto: compartilhado sem PIN, lido só pelo gestor, fora do estado públ
   assert.equal(c.json.trajetos[0].situacao, 'chegou');
   assert.ok(c.json.trajetos[0].chegou_em);
 
+  // depois da chegada, parar e envios atrasados não mudam o "Chegou" (o registro some sozinho em 1 min)
   assert.equal((await pedir('POST', '/api/trajeto/parar', { corpo: { id } })).status, 200);
-  assert.equal((await pedir('GET', '/api/trajetos', { cabecalhos: comPin })).json.trajetos.length, 0);
+  assert.equal((await pedir('POST', '/api/trajeto', { corpo })).status, 200);
+  const d = await pedir('GET', '/api/trajetos', { cabecalhos: comPin });
+  assert.equal(d.json.trajetos.length, 1);
+  assert.equal(d.json.trajetos[0].situacao, 'chegou');
+});
+
+test('trajeto: cidadão encerra o guia -> fica "encerrado" para o gestor ver, e não reabre', async () => {
+  const id = 'b1b2c3d4e5f60718';
+  const corpo = { id, destino: { x: 600, y: 400, nome: 'Escola Z', tipo: 'Escola' }, modo: 'carro',
+    pos: { x: 580, y: 380, precisao_m: 12 }, restante_m: 900, eta_min: 4, situacao: 'a_caminho', iniciado_em: new Date().toISOString() };
+  assert.equal((await pedir('POST', '/api/trajeto', { corpo })).status, 200);
+  assert.equal((await pedir('POST', '/api/trajeto/parar', { corpo: { id } })).status, 200);
+  const doId = async () => (await pedir('GET', '/api/trajetos', { cabecalhos: comPin })).json.trajetos.find((t) => t.codigo === 'B1B2');
+  const t = await doId();
+  assert.equal(t.situacao, 'encerrado');
+  assert.ok(t.encerrado_em);
+  // posição enviada atrasada (sem internet na hora) não volta para "a caminho"
+  assert.equal((await pedir('POST', '/api/trajeto', { corpo: { ...corpo, pos: { x: 590, y: 390, precisao_m: 9 } } })).status, 200);
+  assert.equal((await doId()).situacao, 'encerrado');
+  // parar um trajeto que não existe não cria nada
+  assert.equal((await pedir('POST', '/api/trajeto/parar', { corpo: { id: 'c9b2c3d4e5f60718' } })).status, 200);
+  assert.equal((await pedir('GET', '/api/trajetos', { cabecalhos: comPin })).json.trajetos.some((x) => x.codigo === 'C9B2'), false);
 });

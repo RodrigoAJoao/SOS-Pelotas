@@ -65,14 +65,17 @@
   const estado = {
     destino: ler(CH_DESTINO, null), // { ref, nome, sub, tipo, x, y, viagem, inicio, modo }
     rota: null, prog: null, pos: null, origemManual: false, erro: '', aviso: '', seguir: true, zoomManual: null,
-    chegou: false, compartilhar: false, ultimoEnvio: 0, desvios: 0, ultimoCalculo: 0, gpsId: null, gpsTimer: null, passoAnunciado: ''
+    chegou: false, fim: null, compartilhar: false, ultimoEnvio: 0, desvios: 0, ultimoCalculo: 0, gpsId: null, gpsTimer: null, passoAnunciado: ''
   }
   const modo = () => (estado.destino && estado.destino.modo) || 'pe'
 
-  function ir(d) {
+  // m: 'pe' ou 'carro' (botões "A pé" / "De carro" de cada local); sem m, o último modo usado
+  function ir(d, m) {
     if (!d || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return
     if (estado.destino && estado.compartilhar) pararCompartilhar()
-    estado.destino = { ref: d.ref, nome: d.nome, sub: d.sub || '', tipo: d.tipo || '', x: d.x, y: d.y, viagem: hex(10), inicio: Date.now(), modo: modo() }
+    const modoNovo = m === 'pe' || m === 'carro' ? m : modo()
+    estado.fim = null
+    estado.destino = { ref: d.ref, nome: d.nome, sub: d.sub || '', tipo: d.tipo || '', x: d.x, y: d.y, viagem: hex(10), inicio: Date.now(), modo: modoNovo }
     gravar(CH_DESTINO, estado.destino)
     Object.assign(estado, { rota: null, prog: null, chegou: false, erro: '', aviso: '', seguir: true, zoomManual: null, desvios: 0, passoAnunciado: '' })
     registrar('rota_inicio', d.nome, { modo: estado.destino.modo })
@@ -81,13 +84,20 @@
     pintar(); calcular()
   }
 
+  // encerrar à mão: a Defesa Civil vê "Encerrado pelo cidadão" (se compartilhava) e o mapa fica esperando o próximo destino
   function encerrar() {
-    if (estado.destino && !estado.chegou) registrar('rota_encerrada', estado.destino.nome, { modo: modo() })
+    const d = estado.destino
+    if (d && !estado.chegou) { registrar('rota_encerrada', d.nome, { modo: modo() }); estado.fim = { tipo: 'encerrado', nome: d.nome }; anunciar('Guia encerrado. O mapa continua aqui para o próximo destino.') }
     if (estado.compartilhar) pararCompartilhar()
     pararGps()
-    estado.destino = null; estado.rota = null; estado.prog = null; estado.chegou = false
+    finalizar()
+  }
+  // tira o destino e o caminho; o mapa continua na tela (com a posição) para o próximo destino
+  function finalizar() {
+    // o GPS parou: a posição velha sai (o mapa e a lista passam a usar o ponto escolhido no app)
+    estado.destino = null; estado.rota = null; estado.prog = null; estado.chegou = false; estado.pos = null
     gravar(CH_DESTINO, null)
-    if (mapaApi) { mapaApi.rota(null); mapaApi.destino(null); mapaApi.eu(null) }
+    if (mapaApi) { mapaApi.rota(null); mapaApi.destino(null) }
     pintar()
   }
 
@@ -135,13 +145,30 @@
     if (estado.compartilhar && Date.now() - estado.ultimoEnvio > ENVIO_MS) enviarTrajeto()
     atualizarTela()
   }
+  // chegou: o guia se encerra sozinho na hora e mostra o retorno; o aviso "Chegou" para a Defesa Civil (se
+  // compartilhava) sai em segundo plano, sem travar a tela nem apagar um guia novo escolhido enquanto isso
   function chegar() {
+    if (estado.chegou || !estado.destino) return
+    const d = estado.destino
     estado.chegou = true
     pararGps()
-    registrar('rota_chegada', estado.destino.nome, { modo: modo(), duracao_s: Math.round((Date.now() - estado.destino.inicio) / 1000) })
-    if (estado.compartilhar) enviarTrajeto(true)
-    anunciar('Você chegou: ' + estado.destino.nome)
-    pintar()
+    registrar('rota_chegada', d.nome, { modo: modo(), duracao_s: Math.round((Date.now() - d.inicio) / 1000) })
+    anunciar('Você chegou a ' + d.nome + '. Guia concluído.')
+    estado.fim = { tipo: 'chegou', nome: d.nome }
+    const corpo = estado.compartilhar ? corpoTrajeto() : null // situacao: 'chegou'
+    estado.compartilhar = false
+    finalizar()
+    if (corpo) avisarChegada(corpo)
+  }
+  // sem internet na hora (comum numa enchente): tenta de novo por alguns minutos enquanto o app estiver aberto
+  const TENTATIVAS_CHEGADA = 12
+  async function avisarChegada(corpo, tentativa = 0) {
+    if (!G.eloApi || !G.eloApi.enviarCidadao) return
+    try { await G.eloApi.enviarCidadao('/api/trajeto', corpo) }
+    catch (e) {
+      if (e && e.status >= 400 && e.status < 500) return // recusado pelo servidor: não adianta repetir
+      if (tentativa + 1 < TENTATIVAS_CHEGADA) setTimeout(() => avisarChegada(corpo, tentativa + 1), navigator.onLine === false ? 30000 : 10000)
+    }
   }
 
   // ---------------- caminho ----------------
@@ -188,7 +215,7 @@
     try {
       await G.eloApi.enviarCidadao('/api/trajeto', c)
       estado.envioErro = ''
-      if (estado.chegou) estado.compartilhar = false // depois da chegada, o registro some sozinho em 2 h
+      if (estado.chegou) estado.compartilhar = false // depois da chegada, o gestor mostra "Chegou" e o registro some em 1 min
     } catch {
       estado.envioErro = navigator.onLine === false ? 'Sem internet: a Defesa Civil vê a última posição enviada. O guia continua funcionando.' : 'A posição não foi enviada agora; o app tenta de novo.'
     }
@@ -233,11 +260,19 @@
       `${P} .gCompart input{width:22px;height:22px;margin-top:2px;flex:none}`,
       `${P} .gAviso{padding:10px 12px;border-radius:10px;background:#fff6e0;color:#5c4100}`,
       `${P} .gErro{padding:10px 12px;border-radius:10px;background:#fde8ec;color:#7a1230}`,
-      `${P} .gPassos ol{margin:8px 0 0;padding-left:0;list-style:none;display:grid;gap:6px}`,
-      `${P} .gPassos li{display:flex;gap:10px;align-items:center}`,
-      `${P} .gPassos li small{margin-left:auto;white-space:nowrap}`,
+      `${P} .gBusca{position:relative}`,
+      `${P} .gBusca input{width:100%;box-sizing:border-box;min-height:48px;padding:10px 14px;border:1.5px solid #c3cfda;border-radius:12px;font-size:1rem;background:#fff}`,
+      `${P} .gBuscaRes{display:grid;gap:10px;margin-top:10px}`,
+      `${P} .gFim{margin:0;padding:12px 14px;border-radius:12px;font-weight:600}`,
+      `${P} .gFim.chegou{background:#dcf2e4;color:#0c5a32}`,
+      `${P} .gFim.encerrado{background:#eceff3;color:#33475b}`,
+      `${P} .gLista{display:grid;gap:10px}`,
+      `${P} .gLocal{display:grid;gap:10px}`,
+      `${P} .gLocal strong,${P} .gLocal small{display:block}`,
+      `${P} .gIr{display:grid;grid-template-columns:1fr 1fr;gap:8px}`,
+      `${P} .gIr button{min-height:46px;margin:0}`,
       `${P} .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}`,
-      `@media (min-width:1000px){${P} .gNav{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);align-items:start}${P} .gNav>.gTopo{grid-column:1}${P} .gNav>.gMapaCaixa{grid-column:1;height:560px}${P} .gNav>.gPainel{grid-column:2;grid-row:1 / span 3}${P} .gNav>.gPassos{grid-column:1}${P} .gLista{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}}`
+      `@media (min-width:1000px){${P} .gNav{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);align-items:start}${P} .gNav>.gTopo{grid-column:1}${P} .gNav>.gMapaCaixa{grid-column:1;height:560px}${P} .gNav>.gPainel{grid-column:2;grid-row:1 / span 3}${P} .gNav.gSemDestino{grid-template-columns:minmax(0,1fr)}${P} .gLista{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}}`
     ].join('')
     document.head.appendChild(s)
   }
@@ -247,24 +282,82 @@
     raiz = document.createElement('div')
     raiz.id = 'eloGuia'
     raiz.innerHTML = `<p class="sr" role="status" aria-live="polite" id="gAnuncio"></p>
-      <div class="gNav" id="gNav" hidden>
-        <div class="gTopo" id="gTopo"></div>
+      <div class="gBusca" role="search">
+        <label class="sr" for="gBuscaCampo">Buscar um local</label>
+        <input type="search" id="gBuscaCampo" placeholder="Buscar abrigo, escola, posto, rua…" autocomplete="off" enterkeyhint="search">
+        <div class="gBuscaRes" id="gBuscaRes" aria-live="polite" hidden></div>
+      </div>
+      <p class="gFim" id="gFim" hidden></p>
+      <div class="gNav gSemDestino" id="gNav">
+        <div class="gTopo" id="gTopo" hidden></div>
         <div class="gMapaCaixa"><div class="gMapa" id="gMapa"></div></div>
-        <section class="panel box gPainel" id="gPainel"></section>
-        <details class="panel box gPassos" id="gPassos"></details>
-      </div>`
+        <section class="panel box gPainel" id="gPainel" hidden></section>
+      </div>
+      <section class="gPerto" id="gPerto"></section>`
     raiz.addEventListener('click', ev => {
       const t = ev.target.closest('button')
       if (!t || !raiz.contains(t)) return
       if (t.dataset.modo) { if (estado.destino && t.dataset.modo !== modo()) { estado.destino.modo = t.dataset.modo; gravar(CH_DESTINO, estado.destino); estado.rota = null; calcular() } return }
+      if (t.dataset.ir) {
+        const d = locais().find(x => x.ref === t.dataset.ir)
+        if (d) { limparBusca(); ir(d, t.dataset.irModo) }
+        return
+      }
       if (t.id === 'gEncerrar') { encerrar(); return }
-      if (t.id === 'gDeNovo') { const d = estado.destino; encerrar(); if (d) ir(d); return }
     })
+    const campo = raiz.querySelector('#gBuscaCampo')
+    campo.addEventListener('input', () => pintarBusca())
+    campo.addEventListener('keydown', ev => { if (ev.key === 'Escape') { limparBusca(); campo.blur() } })
     raiz.addEventListener('change', ev => {
       if (ev.target.id !== 'gCompartilhar') return
       if (ev.target.checked) { estado.compartilhar = true; enviarTrajeto(true) } else pararCompartilhar()
       atualizarTela()
     })
+  }
+
+  const locais = () => (app() && app().locaisGuia ? app().locaisGuia() : [])
+  const POR_PERTO = 5, NA_BUSCA = 6
+  const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  // de onde medir: GPS, ponto escolhido no app ou o centro do bairro escolhido
+  function referencia() {
+    if (estado.pos) return estado.pos
+    const st = app() ? app().state() : {}
+    if (st.pointer && Number.isFinite(st.pointer.x)) return st.pointer
+    if (st.area && app().geo) { const z = app().geo.zones.find(q => q.code === st.area); if (z) return { x: z.x, y: z.y } }
+    return null
+  }
+  // do mais perto para o mais longe (sem referência: abrigos primeiro, na ordem da lista)
+  function ordenar(lista) {
+    const ref = referencia()
+    if (!ref) return lista.slice().sort((a, b) => b.abrigo - a.abrigo)
+    return lista.map(d => ({ ...d, dist: R().metros(ref.x, ref.y, d.x, d.y) })).sort((a, b) => a.dist - b.dist)
+  }
+  function cartao(d) {
+    const quanto = d.dist != null ? ' · ' + R().textoDist(d.dist) : ''
+    return `<article class="panel box gLocal"><div><strong>${esc(d.nome)}</strong><small class="placeSub">${esc(d.sub)}</small><small>${esc(d.tipo)}${quanto}</small></div>
+      <div class="gIr" role="group" aria-label="Ir até ${esc(d.nome)}"><button type="button" class="primary" data-ir="${esc(d.ref)}" data-ir-modo="pe">A pé</button><button type="button" class="second" data-ir="${esc(d.ref)}" data-ir-modo="carro">De carro</button></div></article>`
+  }
+  let ultimoPerto = ''
+  function pintarPerto() {
+    const el = raiz.querySelector('#gPerto')
+    const ref = referencia()
+    const lista = ordenar(locais()).slice(0, POR_PERTO)
+    const h = `<h2>${ref ? 'Os 5 locais mais perto' : 'Locais de apoio'}</h2>
+      <p class="muted tight">${ref ? 'Do mais perto para o mais longe (distância em linha reta). Escolha a pé ou de carro: o caminho é calculado no aparelho e funciona sem internet.' : 'Defina sua localização no topo do app para ver os 5 mais perto de você.'}</p>
+      <div class="gLista">${lista.length ? lista.map(cartao).join('') : '<p>Nenhum local disponível.</p>'}</div>`
+    if (h !== ultimoPerto) { el.innerHTML = h; ultimoPerto = h }
+  }
+  function pintarBusca() {
+    const campo = raiz.querySelector('#gBuscaCampo'), res = raiz.querySelector('#gBuscaRes')
+    const termo = semAcento(campo.value.trim())
+    if (termo.length < 2) { res.hidden = true; res.innerHTML = ''; return }
+    const achados = ordenar(locais().filter(d => semAcento([d.nome, d.sub, d.tipo].join(' ')).includes(termo))).slice(0, NA_BUSCA)
+    res.hidden = false
+    res.innerHTML = achados.length ? achados.map(cartao).join('') : '<p class="muted">Nenhum local com esse nome. Tente outra palavra.</p>'
+  }
+  function limparBusca() {
+    const campo = raiz && raiz.querySelector('#gBuscaCampo')
+    if (campo) { campo.value = ''; pintarBusca() }
   }
 
   function anunciar(t) { const el = raiz && raiz.querySelector('#gAnuncio'); if (el) el.textContent = t }
@@ -285,11 +378,21 @@
   function centralizarGuia() {
     if (!mapaApi) return
     if (estado.pos && !estado.chegou) { estado.seguir = true; estado.zoomManual = null; mapaApi.centralizar(estado.pos.x, estado.pos.y, 17) }
-    else { estado.seguir = false; if (estado.rota) mapaApi.enquadrar(estado.rota.pontos); else if (estado.destino) mapaApi.centralizar(estado.destino.x, estado.destino.y, 15) }
+    else if (estado.destino) { estado.seguir = false; if (estado.rota) mapaApi.enquadrar(estado.rota.pontos); else mapaApi.centralizar(estado.destino.x, estado.destino.y, 15) }
+    else { const o = referencia(); mapaApi.centralizar(o ? o.x : 600, o ? o.y : 420, o ? 15 : 12) }
     atualizarTela()
   }
   function desenharMapa(enquadrar) {
-    if (!mapaApi || !estado.destino) return
+    if (!mapaApi) return
+    if (!estado.destino) {
+      // esperando o próximo destino: só a posição da pessoa (GPS ou ponto escolhido no app)
+      const o = referencia(), pt = app() && app().state().pointer
+      const eu = estado.pos || (pt && Number.isFinite(pt.x) ? pt : null) // o centro do bairro não é a posição da pessoa
+      mapaApi.destino(null); mapaApi.rota(null)
+      mapaApi.eu(eu ? eu.x : null, eu && eu.y)
+      if (enquadrar) mapaApi.centralizar(o ? o.x : 600, o ? o.y : 420, o ? 15 : 12)
+      return
+    }
     mapaApi.destino(estado.destino.x, estado.destino.y)
     const o = estado.pos || (estado.origemManual && app().state().pointer)
     mapaApi.eu(o && Number.isFinite(o.x) ? o.x : null, o && o.y)
@@ -299,13 +402,23 @@
 
   function pintar() {
     if (!raiz) return
-    const nav = raiz.querySelector('#gNav')
-    // sem destino, o guia some e a aba Abrigo mostra só a lista de locais
-    if (!estado.destino) { nav.hidden = true; return }
-    nav.hidden = false
+    const tem = Boolean(estado.destino)
+    raiz.querySelector('#gNav').classList.toggle('gSemDestino', !tem)
+    raiz.querySelector('#gTopo').hidden = !tem
+    raiz.querySelector('#gPainel').hidden = !tem
+    // retorno do fim do guia (chegou ou encerrou), até a pessoa escolher o próximo destino
+    const fim = raiz.querySelector('#gFim')
+    if (!tem && estado.fim) {
+      fim.hidden = false
+      fim.className = 'gFim ' + estado.fim.tipo
+      fim.textContent = estado.fim.tipo === 'chegou'
+        ? `Você chegou a ${estado.fim.nome}. Guia concluído. O mapa continua aqui para o próximo destino.`
+        : 'Guia encerrado. O mapa continua aqui para o próximo destino.'
+    } else fim.hidden = true
+    pintarPerto()
     garantirMapa()
     desenharMapa(false)
-    atualizarTela()
+    if (tem) atualizarTela()
   }
 
   function atualizarTela() {
@@ -331,11 +444,7 @@
       ${estado.erro ? `<p class="gErro">${esc(estado.erro)}</p>` : ''}${estado.aviso ? `<p class="gAviso">${esc(estado.aviso)}</p>` : ''}
       ${estado.chegou ? '' : `<label class="gCompart"><input type="checkbox" id="gCompartilhar" ${estado.compartilhar ? 'checked' : ''}><span><strong>Compartilhar minha localização com a Defesa Civil</strong><br><small>Só a equipe da Defesa Civil vê, até você chegar, desligar ou encerrar o guia.${estado.envioErro && estado.compartilhar ? ' ' + esc(estado.envioErro) : ''}</small></span></label>`}
       <small class="muted">${esc(gps)}${r ? ' · Caminho calculado no aparelho, funciona sem internet' : ''}</small>
-      <div class="tools">${estado.chegou ? '<button type="button" class="primary" id="gEncerrar">Concluir</button>' : '<button type="button" class="second" id="gEncerrar">Encerrar guia</button>'}</div>`
-    const passos = raiz.querySelector('#gPassos')
-    const aberto = passos.open
-    passos.innerHTML = r ? `<summary>Todas as instruções (${r.passos.length})</summary><ol>${r.passos.map(s => `<li>${seta(s.tipo, 20)}<span>${esc(s.texto)}</span><small>${Rt.textoDist(s.acum)}</small></li>`).join('')}</ol><small class="muted">${esc(r.fonte)}</small>` : '<summary>Instruções</summary><p>O caminho aparece aqui quando o app souber onde você está.</p>'
-    passos.open = aberto
+      <div class="tools">${estado.chegou ? '' : '<button type="button" class="second" id="gEncerrar">Encerrar guia</button>'}</div>`
     if (mapaApi) {
       const o = estado.pos || (estado.origemManual && app().state().pointer)
       if (o && Number.isFinite(o.x)) mapaApi.eu(o.x, o.y)

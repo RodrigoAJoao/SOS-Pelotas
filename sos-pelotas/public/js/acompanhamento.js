@@ -35,6 +35,7 @@
       `${P} .acChip{flex:none;padding:4px 10px;border-radius:999px;font-weight:600;font-size:.86rem;background:#e7eef7;color:#102b45}`,
       `${P} .acChip.chegou{background:#dcf2e4;color:#0c5a32}`,
       `${P} .acChip.parado{background:#fff1d6;color:#6b4a00}`,
+      `${P} .acChip.encerrado{background:#eceff3;color:#33475b}`,
       `${P} .acDetalhe{padding:0 16px 16px;display:grid;gap:10px}`,
       `${P} .acMapa{height:360px}`,
       `${P} .acDados{display:flex;flex-wrap:wrap;gap:6px 18px}`,
@@ -57,25 +58,49 @@
   const ler = p => (G.eloApi && G.eloApi.send ? G.eloApi.send('GET', p) : Promise.reject(new Error('sem servidor')))
 
   // ---------------- Acompanhamento ----------------
-  const ac = { lista: null, erro: '', aberto: null, raiz: null, mapa: null, mapaEl: null, timer: null, desenhado: '' }
+  const ac = { lista: null, erro: '', aberto: null, raiz: null, mapa: null, mapaEl: null, timer: null, desenhado: '', vistoFim: new Map(), timerFim: null }
+  // chegou ou encerrado: o item mostra o retorno e sai da lista 15 s depois de aparecer aqui (a lista é lida a cada
+  // 15 s; contar a partir de quando o gestor vê garante os 15 s na tela; o servidor guarda o registro por 1 min)
+  const MOSTRAR_FIM_MS = 15000
+  const fimDe = t => t.situacao === 'chegou' ? t.chegou_em : t.situacao === 'encerrado' ? t.encerrado_em : null
+  function visiveis() {
+    clearTimeout(ac.timerFim); ac.timerFim = null
+    let proximo = Infinity
+    const agora = Date.now(), ids = new Set()
+    const lista = (ac.lista || []).filter(t => {
+      if (!fimDe(t)) return true
+      const id = t.codigo + t.iniciado_em
+      ids.add(id)
+      if (!ac.vistoFim.has(id)) ac.vistoFim.set(id, agora)
+      const resta = ac.vistoFim.get(id) + MOSTRAR_FIM_MS - agora
+      if (resta > 0) proximo = Math.min(proximo, resta)
+      return resta > 0
+    })
+    for (const id of ac.vistoFim.keys()) if (!ids.has(id)) ac.vistoFim.delete(id) // registro já saiu do servidor
+    if (proximo < Infinity) ac.timerFim = setTimeout(pintarAcomp, proximo + 50)
+    return lista
+  }
 
   async function carregarTrajetos() {
-    try { const j = await ler('/api/trajetos'); ac.lista = j.trajetos || []; ac.erro = '' }
+    try {
+      const j = await ler('/api/trajetos'); ac.lista = j.trajetos || []; ac.erro = ''
+    }
     catch (e) { ac.erro = e && e.status === 401 ? 'Digite o PIN do gestor para ver os trajetos.' : navigator.onLine === false ? 'Sem internet: a lista volta quando a conexão voltar.' : 'Não foi possível ler os trajetos agora.' }
     pintarAcomp()
   }
   function situacao(t) {
     if (t.situacao === 'chegou') return ['chegou', 'Chegou ' + (t.chegou_em ? 'às ' + hora(t.chegou_em) : '')]
+    if (t.situacao === 'encerrado') return ['encerrado', 'Encerrado pelo cidadão' + (t.encerrado_em ? ' às ' + hora(t.encerrado_em) : '')]
     const parado = Date.now() - Date.parse(t.atualizado_em) > 5 * 60000
     return parado ? ['parado', 'Sem atualização ' + haQuanto(t.atualizado_em)] : ['', 'A caminho']
   }
   function pintarAcomp() {
     const raiz = ac.raiz
     if (!raiz) return
-    const lista = ac.lista
+    const lista = ac.lista ? visiveis() : null
     const cab = raiz.querySelector('#acCab')
     cab.innerHTML = `<div class="line"><h2>Pessoas a caminho de um local</h2><small>${lista ? lista.length + ' agora' : '…'}</small></div>
-      <p class="muted tight">Aparece aqui quem usa o guia do app até um abrigo ou ponto de apoio e ligou "Compartilhar minha localização". Sem nome nem telefone: cada pessoa tem um código. A posição chega a cada 20 s enquanto ela tem internet e some 2 h depois da chegada (ou 6 h sem notícias).</p>
+      <p class="muted tight">Aparece aqui quem usa o guia do app até um abrigo ou ponto de apoio e ligou "Compartilhar minha localização". Sem nome nem telefone: cada pessoa tem um código. A posição chega a cada 20 s enquanto ela tem internet Quando a pessoa chega ou encerra o guia, o item mostra o retorno e sai da lista em 15 s (sem notícias, em 6 h).</p>
       ${ac.erro ? `<p class="gErro" role="alert">${esc(ac.erro)}</p>` : ''}`
     const ul = raiz.querySelector('#acLista')
     if (!lista) { ul.innerHTML = '<p>Carregando…</p>'; return }
@@ -87,7 +112,7 @@
     soltarMapa()
     ul.innerHTML = lista.map(t => {
       const id = t.codigo + t.iniciado_em, aberto = id === ac.aberto, [cls, txt] = situacao(t)
-      const falta = t.situacao === 'chegou' ? '' : [t.restante_m != null ? R().textoDist(t.restante_m) + ' até o local' : '', t.eta_min != null ? 'cerca de ' + t.eta_min + ' min' : ''].filter(Boolean).join(' · ')
+      const falta = fimDe(t) ? '' : [t.restante_m != null ? R().textoDist(t.restante_m) + ' até o local' : '', t.eta_min != null ? 'cerca de ' + t.eta_min + ' min' : ''].filter(Boolean).join(' · ')
       return `<li class="acItem" data-id="${esc(id)}"><button type="button" aria-expanded="${aberto}" aria-controls="ac-${esc(id)}">
           <span><strong>Pessoa ${esc(t.codigo)} · ${t.modo === 'carro' ? 'de carro' : 'a pé'}</strong><small>Para ${esc(t.destino.nome)}${falta ? ' · ' + esc(falta) : ''}</small><small>Atualizado ${esc(haQuanto(t.atualizado_em))}${t.bairro ? ' · saiu de ' + esc(bairroNome(t.bairro)) : ''}</small></span>
           <span class="acChip ${cls}">${esc(txt)}</span></button>
@@ -118,7 +143,7 @@
     ac.mapa.eu(t.pos.x, t.pos.y)
     ac.mapa.rastro((t.rastro || []).map(p => [p.x, p.y]))
     let pts = [[t.pos.x, t.pos.y], [t.destino.x, t.destino.y]]
-    if (t.situacao !== 'chegou') {
+    if (!fimDe(t)) {
       try { const r = await R().rota(t.pos, t.destino, t.modo); if (r) pts = r.pontos } catch { }
       ac.mapa.rota(pts)
     } else ac.mapa.rota(null)
