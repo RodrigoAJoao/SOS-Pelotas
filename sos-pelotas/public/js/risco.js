@@ -131,7 +131,28 @@
     return maior(v) > maior(c) ? 'vendaval' : 'cheia'
   }
 
-  G.eloRiscoCalc = { indice, nivelPara, leituraAntiga, semHistorico, registrosPorBairro, classe, vendavalPara, modoMapa, ESCALA, ESCALA_V, RECENTE_MS }
+  // Vento, chuva e duração do aviso de vendaval, tirados do texto do alerta (o INMET escreve "ventos intensos (60-100
+  // km/h)" e "Chuva entre 30 e 60 mm/h ou 50 e 100 mm/dia"). O que o texto não tiver fica de fora (null).
+  function dadosVendaval(a) {
+    const q = ultima(a), txt = String(q.action || '').split(/\bDepois:/)[0]
+    let vento = null
+    const v1 = txt.match(/(\d+)\s*(?:-|–|a|e)\s*(\d+)\s*km\s*\/\s*h/i)
+    const v2 = txt.match(/(acima de|superior a|mais de|até)\s*(\d+)\s*km\s*\/\s*h/i)
+    if (v1) vento = `${v1[1]} a ${v1[2]} km/h`
+    else if (v2) vento = `${v2[1].toLowerCase()} ${v2[2]} km/h`
+    const chuvas = []
+    const re = /(?:entre\s+)?(\d+)\s*(?:e|a|-|–)\s*(\d+)\s*mm\s*\/\s*(h|dia)|(até|acima de|mais de|superior a)\s*(\d+)\s*mm\s*\/\s*(h|dia)/gi
+    let m
+    while ((m = re.exec(txt)) && chuvas.length < 2) chuvas.push(m[1] ? `${m[1]} a ${m[2]} mm/${m[3].toLowerCase()}` : `${m[4].toLowerCase()} ${m[5]} mm/${m[6].toLowerCase()}`)
+    const ini = String(q.time || '').match(/(\d{2})\/(\d{2})\/(\d{4}),?\s*(\d{2}):(\d{2})/)
+    const inicio = ini ? `${ini[3]}-${ini[2]}-${ini[1]}T${ini[4]}:${ini[5]}` : null
+    let fim = a && a.until ? String(a.until).replace(' ', 'T').slice(0, 16) : null
+    if (fim && fim.length === 10) fim += 'T23:59' // só a data: vale até o fim do dia (e fica na hora local, como o início)
+    const horas = inicio && fim ? Math.round((Date.parse(fim) - Date.parse(inicio)) / 3600000) : null
+    return { vento, chuva: chuvas.length ? chuvas.join(' ou ') : null, inicio, fim, horas: horas > 0 ? horas : null, fonte: q.source || '' }
+  }
+
+  G.eloRiscoCalc = { indice, nivelPara, leituraAntiga, semHistorico, registrosPorBairro, classe, vendavalPara, modoMapa, dadosVendaval, ESCALA, ESCALA_V, RECENTE_MS }
   if (!G.document) return
 
   // ---------- dados do aparelho ----------
@@ -243,16 +264,14 @@
     if (!r) return `<div class="box tightBox rk-cartao rk-vfora" role="status"><p class="rk-pequeno">Seu local · ${esc(nome)}</p>
 <p class="rk-titulo"><i style="background:${k.cor}"></i>${esc(k.rotulo)}</p>
 <p>O aviso de vendaval vigente é para outra área de Pelotas. Acompanhe a Defesa Civil: o tempo pode mudar rápido.</p></div>`
-    const q = ultima(r.alerta), cheia = avaliar(z.code)
-    const chuva = hist && cheia && (num(cheia.bairro.alagou_2024) || 0) + cheia.registros > 0 ? '<p>Com chuva forte, este bairro também pode alagar: ele já alagou antes.</p>' : ''
-    const ate = dataCurta(String(r.alerta.until || '').replace(' ', 'T'))
+    // só o essencial: vento, chuva e duração (as instruções ficam na aba Contatos; a fonte vai para o fim, na legenda)
+    const dv = dadosVendaval(r.alerta)
+    const duracao = dv.fim ? (dv.inicio ? dataCurta(dv.inicio) + ' até ' : 'até ') + dataCurta(dv.fim) + (dv.horas ? ` (${dv.horas} h)` : '') : null
+    const linhas = [['Vento', dv.vento], ['Chuva', dv.chuva], ['Duração', duracao]].filter(l => l[1])
     return `<div class="box tightBox rk-cartao rk-${k.id}" role="status">
 <p class="rk-pequeno">Seu local · ${esc(nome)}</p>
 <p class="rk-titulo"><i style="background:${k.cor}"></i>Aviso de vendaval: ${esc(k.rotulo.replace(/^Vendaval · /, ''))}</p>
-${q.action ? `<p>${esc(q.action)}</p>` : ''}
-<p>O aviso vale para toda a área marcada: não dá para saber antes por qual rua o vento mais forte vai passar.</p>${chuva}
-<div class="tools"><button class="link" type="button" data-do="page:3">Ver o que fazer antes, na hora e depois</button></div>
-<p class="rk-pequeno">${esc(q.source || 'Alerta da Defesa Civil')}${ate ? ' · até ' + esc(ate) : ''}</p>${pointer && Number.isFinite(pointer.x) ? '' : '<p class="rk-pequeno">Para marcar o ponto exato no mapa, use o GPS ou escolha sua rua.</p>'}</div>`
+${linhas.length ? `<dl class="rk-dados">${linhas.map(([t, v]) => `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}${pointer && Number.isFinite(pointer.x) ? '' : '<p class="rk-pequeno">Para marcar o ponto exato no mapa, use o GPS ou escolha sua rua.</p>'}</div>`
   }
 
   /** Cartão "Seu local" acima do mapa. */
@@ -288,7 +307,9 @@ ${q.action ? `<p>${esc(q.action)}</p>` : ''}
       const sevs = new Set(vs.map(a => num(ultima(a).severity) || 0))
       const keys = ESCALA_V.filter(k => k.sev >= 0 && sevs.has(k.sev))
       if (!hist && !vs.some(a => a.code === 'all')) keys.push(ESCALA_V[4])
-      return keys.map(k => chave(k, hist)).join('') + voce
+      const fontes = [...new Set(vs.map(a => ultima(a).source || 'Alerta da Defesa Civil'))]
+      const fonte = fontes.length ? `<small class="rk-fonte">Fonte: ${fontes.map(esc).join(' · ')}</small>` : ''
+      return keys.map(k => chave(k, hist)).join('') + voce + fonte
     }
     if (S.status !== 'ok') return hist ? voce : ESCALA_AGORA.slice(0, 3).map(k => chave(k, false)).join('') + voce
     const ids = new Set(S.cen.bairros.map(b => exibir(avaliar(b.code))))
@@ -331,6 +352,9 @@ ${q.action ? `<p>${esc(q.action)}</p>` : ''}
       `${P} .rk-titulo{font-weight:750;font-size:1.12em;display:flex;align-items:center;gap:8px}` +
       `${P} .rk-titulo i{display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.3);flex:none}` +
       `${P} .rk-pequeno{color:var(--muted);font-size:.9em}` +
+      `${P} .rk-dados{display:grid;gap:0;margin:4px 0 0}${P} .rk-dados>div{display:flex;gap:12px;justify-content:space-between;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}` +
+      `${P} .rk-dados dt{color:var(--muted);flex:none;white-space:nowrap}${P} .rk-dados dd{margin:0;font-weight:650;text-align:right}` +
+      `${P} .legend .rk-fonte{flex-basis:100%;width:100%;display:block;color:var(--muted);font-size:.85em;margin-top:6px}` +
       `${P} .legend .rk-voce::before{border-radius:50%!important;box-shadow:0 0 0 3px #2767cb33}` +
       `${P} .legend .rk-nadaKey::before{box-shadow:inset 0 0 0 1.5px #8da2b4!important}` +
       `${P} .rkBorda{fill:none;stroke-width:3.2;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}` +

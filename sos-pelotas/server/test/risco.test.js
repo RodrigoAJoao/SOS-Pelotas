@@ -7,7 +7,7 @@ import vm from 'node:vm';
 const codigo = fs.readFileSync(new URL('../../public/js/risco.js', import.meta.url), 'utf8');
 const caixa = {};
 vm.runInNewContext(codigo, caixa);
-const { nivelPara, leituraAntiga, semHistorico, classe, registrosPorBairro, indice, vendavalPara, modoMapa } = caixa.eloRiscoCalc;
+const { nivelPara, leituraAntiga, semHistorico, classe, registrosPorBairro, indice, vendavalPara, modoMapa, dadosVendaval } = caixa.eloRiscoCalc;
 
 const AGORA = Date.parse('2026-12-13T04:00:00-03:00');
 const alerta = (id, o) => ({ id, kind: 0, code: 'all', until: '2026-12-14T03:00', versions: [{ severity: 3, time: '13/12/2026, 03:34', ...o }] });
@@ -90,4 +90,31 @@ test('vendaval no mapa: o aviso mais grave que cobre o bairro; o modo segue o al
   assert.equal(modoMapa([cheia, v(5, 2)], AGORA), 'vendaval');
   assert.equal(modoMapa([cheia, v(3, 2)], AGORA), 'cheia');
   assert.equal(modoMapa([cheia, v(5, 2)], AGORA, 'cheia'), 'cheia');
+});
+
+test('aviso de vendaval no mapa: só vento, chuva e duração, tirados do texto do INMET', () => {
+  const inmet = {
+    id: 1, kind: 1, code: 'all', until: '2026-12-13 23:59',
+    versions: [{
+      severity: 3, time: '13/12/2026, 08:45', source: 'INMET · aviso 56694 · Tempestade (Perigo, laranja) · automático',
+      action: 'Chuva entre 30 e 60 mm/h ou 50 e 100 mm/dia, ventos intensos (60-100 km/h), e queda de granizo. Risco de corte de energia. Em caso de rajadas de vento: não se abrigue debaixo de árvores. Depois: laranja de 14/12 às 00:00 até 12:00 · amarelo até 14/12 às 23:59.',
+    }],
+  };
+  const d = dadosVendaval(inmet);
+  assert.equal(d.vento, '60 a 100 km/h');
+  assert.equal(d.chuva, '30 a 60 mm/h ou 50 a 100 mm/dia');
+  assert.equal(d.inicio, '2026-12-13T08:45');
+  assert.equal(d.fim, '2026-12-13T23:59');
+  assert.equal(d.horas, 15);
+  assert.match(d.fonte, /^INMET · aviso 56694/);
+  // alerta escrito pela Defesa Civil sem números: só a duração aparece
+  const manual = dadosVendaval({ until: '2026-12-14T06:00', versions: [{ time: '13/12/2026, 18:00', action: 'Ventos fortes à noite. Evite sair.' }] });
+  assert.equal(manual.vento, null);
+  assert.equal(manual.chuva, null);
+  assert.equal(manual.horas, 12);
+  // "até 50 mm/dia" e "acima de 100 km/h" também são entendidos
+  const outro = dadosVendaval({ until: '2026-12-14 23:59', versions: [{ action: 'Chuva de até 50 mm/dia, ventos acima de 100 km/h.' }] });
+  assert.equal(outro.chuva, 'até 50 mm/dia');
+  assert.equal(outro.vento, 'acima de 100 km/h');
+  assert.equal(outro.inicio, null);
 });

@@ -284,7 +284,7 @@
     raiz.innerHTML = `<p class="sr" role="status" aria-live="polite" id="gAnuncio"></p>
       <div class="gBusca" role="search">
         <label class="sr" for="gBuscaCampo">Buscar um local</label>
-        <input type="search" id="gBuscaCampo" placeholder="Buscar abrigo, escola, posto, rua…" autocomplete="off" enterkeyhint="search">
+        <input type="search" id="gBuscaCampo" placeholder="Buscar outro local ou rua" autocomplete="off" enterkeyhint="search">
         <div class="gBuscaRes" id="gBuscaRes" aria-live="polite" hidden></div>
       </div>
       <p class="gFim" id="gFim" hidden></p>
@@ -316,7 +316,7 @@
   }
 
   const locais = () => (app() && app().locaisGuia ? app().locaisGuia() : [])
-  const POR_PERTO = 5, NA_BUSCA = 6
+  const NA_BUSCA = 8
   const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   // de onde medir: GPS, ponto escolhido no app ou o centro do bairro escolhido
   function referencia() {
@@ -341,10 +341,12 @@
   function pintarPerto() {
     const el = raiz.querySelector('#gPerto')
     const ref = referencia()
-    const lista = ordenar(locais()).slice(0, POR_PERTO)
-    const h = `<h2>${ref ? 'Os 5 locais mais perto' : 'Locais de apoio'}</h2>
-      <p class="muted tight">${ref ? 'Do mais perto para o mais longe (distância em linha reta). Escolha a pé ou de carro: o caminho é calculado no aparelho e funciona sem internet.' : 'Defina sua localização no topo do app para ver os 5 mais perto de você.'}</p>
-      <div class="gLista">${lista.length ? lista.map(cartao).join('') : '<p>Nenhum local disponível.</p>'}</div>`
+    // só o local de apoio mais perto; os outros a pessoa acha pela busca acima do mapa
+    const perto = ref ? ordenar(locais())[0] : null
+    const h = `<h2>Local de apoio mais perto</h2>
+      ${perto ? `<div class="gLista">${cartao(perto)}</div>
+      <p class="muted tight">Distância em linha reta. O caminho é calculado no aparelho e funciona sem internet. Para ir a outro local, use a busca acima do mapa.</p>`
+      : `<p class="muted tight">${locais().length ? 'Defina sua localização no topo do app para ver o local de apoio mais perto de você, ou use a busca acima do mapa.' : 'Nenhum local disponível.'}</p>`}`
     if (h !== ultimoPerto) { el.innerHTML = h; ultimoPerto = h }
   }
   function pintarBusca() {

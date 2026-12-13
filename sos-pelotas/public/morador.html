@@ -914,7 +914,7 @@ function shelterPage(){
  return heading('Abrigos','e apoio',ok?'Distâncias em linha reta, sem confirmação das condições de acesso.':'')+
  `<div id="eloGuiaVaga"></div><div class="singleColumn"><div class="stack" hidden>
  <small role="status">${count} ${count===1?'local':'locais'}${count>1?(ok?' · Mais próximo primeiro':' · Ordem alfabética'):''}</small>
- ${list.map(r=>houseRow(r)).join('')}</div>${isManager?'':placesSection()}</div>`
+ ${list.map(r=>houseRow(r)).join('')}</div></div>`
 
 
 
