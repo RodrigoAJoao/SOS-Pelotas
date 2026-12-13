@@ -1,7 +1,7 @@
 # Pitch Deck Review: SOS Pelotas
 
 **Review Date:** 13/12/2026
-**Deck Version:** `SOS-Pelotas-pitch-HackaPel-2026.pptx` (8 slides, quarta versão: identidade visual do app e um slide novo, o 6, com a moldura de celular onde a demo acontece)
+**Deck Version:** `SOS-Pelotas-pitch-HackaPel-2026.pptx` (9 slides, quinta versão: entram o slide 8, de custo e retorno, e a frase final sobre informação. Na quarta versão entraram a identidade visual do app e o slide 6, com a moldura de celular)
 **Stage:** Pré-produto, protótipo de hackathon (HackaPel 2026)
 **Industry:** Tecnologia cívica, gestão de risco e desastres
 **Reviewer:** Claude Pitch Deck Reviewer
@@ -119,16 +119,38 @@ O ponto mais forte é a história: uma pessoa, um problema que cabe numa frase (
 - Se a Coinpel ou a Defesa Civil confirmarem interesse até a apresentação, dizer o nome em voz alta: vale mais que qualquer texto no slide.
 - Ter de cabeça um número do kit para a pergunta sobre escala (38.166 domicílios nos polígonos de cota até 4 m).
 
-### Slide 8: Encerramento ("O alerta avisa. O SOS Pelotas orienta")
+### Slide 8: Custo e retorno ("Custa pouco. Evita muito")
 
-**Content Summary:** Mensagem central e a chamada "Vamos pilotar com a Defesa Civil de Pelotas antes da próxima cheia".
-**Purpose:** Fixar a frase e pedir o próximo passo.
-**Effectiveness:** Boa. Frase curta, repetível, com um pedido concreto.
+**Content Summary:** Três números: US$ 5 por mês de hospedagem, com a IA somando menos de US$ 1; até R$ 661 em perdas evitadas para cada R$ 1 em alerta de inundação (ANA, 2024); 30% menos dano com 24 horas de aviso (Comissão Global de Adaptação). Subtítulo: o alerta só reduz o dano se a pessoa age a tempo, e o SOS Pelotas é esse passo.
+**Purpose:** Responder ao critério de modelo de negócio e à pergunta "quanto custa e por que vale".
+**Effectiveness:** Boa, se for dito com cuidado. Os dois retornos são de sistemas de alerta, não do SOS Pelotas; o slide os liga pelo argumento da última milha, e não diz que o app gera esse retorno sozinho.
 
 **Strengths:**
-- A mensagem central tem 30 caracteres e fecha o arco aberto na capa.
+- Ordem de grandeza de custo, que faltava.
+- O subtítulo transforma números genéricos em argumento para este produto.
 
 **Weaknesses:**
+- "R$ 661" é o teto da estimativa da ANA para inundação urbana, e a banca pode achar alto. O "até" está no corpo do card, em letra menor.
+- O custo mostrado é de hospedagem e IA. Manutenção e operação, que são o custo de verdade, ficam na fala.
+- O custo da IA é estimativa do grupo (tamanho real dos pedidos e preço público do modelo), não uma fatura.
+
+**Recommendations:**
+- Falar "até 661 reais" em voz alta, nunca só "661".
+- Não confundir acesso com usuário: os 10 milhões do plano pago são acessos ao servidor, cerca de 500 mil usos de 5 minutos por mês.
+- Ter de cabeça a resposta para "quem paga a manutenção": software livre, o município hospeda; a implantação pode ser contratada ou financiada por programas de resiliência.
+- Conferir o número R$ 18 a 41 do BRAINSTORM antes de usá-lo: não foi possível confirmá-lo na fonte.
+
+### Slide 9: Encerramento ("Informação é o primeiro socorro")
+
+**Content Summary:** Frase de impacto sobre informação e a linha "Ninguém deveria enfrentar a próxima cheia no escuro". A mensagem central ("O alerta avisa. O SOS Pelotas orienta") e o pedido de piloto com a Defesa Civil ficam na fala.
+**Purpose:** Fechar com uma frase que a banca lembre e pedir o próximo passo.
+**Effectiveness:** Boa. Uma ideia só, a do produto: o app informa. A primeira versão ("Informar é proteger. Educar é prevenir.") prometia educação, que o app não faz.
+
+**Strengths:**
+- "Socorro" conversa com o nome SOS, e "no escuro" retoma o "tirar o cidadão do escuro" do slide 4.
+
+**Weaknesses:**
+- A mensagem central saiu do slide; depende de ser dita.
 - Não há como a banca abrir o app depois.
 
 **Recommendations:**
@@ -154,7 +176,7 @@ O ponto mais forte é a história: uma pessoa, um problema que cabe numa frase (
 
 #### 1. Narrative Flow and Story Arc -- 8/10
 
-Estrutura de Aristóteles completa: história (2), problema (3), solução (4), prova (5 e 6), benefícios (7), chamada (8). Cada slide cria a pergunta que o seguinte responde. Perde pontos porque o trecho depois da demo depende de a demo ter corrido bem; se ela falhar, o slide 7 soa como promessa.
+Estrutura de Aristóteles completa: história (2), problema (3), solução (4), prova (5 e 6), benefícios (7), custo e retorno (8), chamada (9). Cada slide cria a pergunta que o seguinte responde. Perde pontos porque o trecho depois da demo depende de a demo ter corrido bem; se ela falhar, o slide 7 soa como promessa.
 
 #### 2. Problem/Solution Clarity -- 8/10
 
@@ -170,7 +192,7 @@ O deck não nomeia alternativas, mas o título do slide 3 posiciona bem: o alert
 
 #### 5. Financial Projections Realism -- 4/10
 
-Não há projeção, o que é esperado. O modelo aparece como "software livre, pronto para o município hospedar". Falta dizer quem mantém e uma ordem de grandeza de custo. O edital dá 10 pontos a modelo de negócio.
+Não há projeção, o que é esperado. O modelo aparece como "software livre, pronto para o município hospedar". Falta dizer quem mantém e uma ordem de grandeza de custo. O edital dá 10 pontos a modelo de negócio. Na quinta versão, o slide 8 traz o custo de hospedagem e o retorno da prevenção; esta nota não foi refeita.
 
 #### 6. Team Credibility -- 2/10
 
@@ -194,15 +216,15 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 | Inovação (20) | Posicionamento "pela dor, não pela IA" no slide 4, regra da IA no slide 7, uso offline | A IA precisa aparecer funcionando na demo, porque o edital exige IA agregada |
 | Protótipo usual e testável (15) | Slides 5 e 6 | Depende da demo; ter vídeo de reserva |
 | Expansão (15) | Card "Para outras cidades" | Sem número de alcance |
-| Pitch (15) | Oito slides, pouco texto, mensagem central repetida | Ensaiar com cronômetro |
-| Modelo de negócio (10) | Card "Para Pelotas" | Quem hospeda e mantém |
+| Pitch (15) | Nove slides, pouco texto, mensagem central repetida | Ensaiar com cronômetro: a demo caiu para 2 min 10 |
+| Modelo de negócio (10) | Card "Para Pelotas" e slide 8 (custo e retorno) | Quem paga a manutenção, dito em voz alta |
 | Título (4) | "SOS Pelotas, do alerta à ação" | Nenhuma |
 
 ---
 
 ## Design and Visual Communication Notes
 
-- Oito slides, um assunto por slide. Atende ao pedido de visual simples e à orientação do edital contra texto em excesso.
+- Nove slides, um assunto por slide. Atende ao pedido de visual simples e à orientação do edital contra texto em excesso.
 - Esta versão usa a identidade do app: azul-marinho e dourado, o logo SOS com o pino, o cabeçalho branco com a linha dourada e os ícones das quatro abas no slide 4. As cores, o logo e os ícones vêm dos arquivos do app (`sos.css`, `sos.svg`, `morador.html`).
 - Por seguir a identidade, o deck deixa as regras de cor, peso e cantos da skill `prznt-deck`. O linter dela acusa essas diferenças; a tela 16:9, as margens e a letra Arial continuam.
 - Os subtítulos e o texto dos cards estão em corpo 17; os títulos dos cards, em corpo 20 a 30. Não foi testado em projetor.
@@ -288,7 +310,7 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 **Severity:** Medium
 **Trigger:** Persona de meia-idade, sozinha, em pânico.
 **Suggested Verbal Response:** "Não precisa de loja nem de cadastro. Abre por um link, que pode ir no próprio alerta ou num QR code na UBS e na escola, e fica guardado no celular para funcionar sem internet."
-**Deck Fix:** QR code no slide 8.
+**Deck Fix:** QR code no slide 9.
 
 ### Objection 5: "Funciona sem internet como, se os dados mudam?"
 
@@ -342,7 +364,7 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 
 - **Time.** Ausente por limite de tempo; coberto em voz alta.
 - **Validação com usuário ou parceiro.** Não existe ainda.
-- **Custo e manutenção.** Uma linha no slide 7.
+- **Custo e manutenção.** Slide 8 na quinta versão; manutenção fica na fala.
 - **Concorrência, mercado e finanças.** Não se aplicam ao formato; preparar só as respostas.
 
 ---
