@@ -142,10 +142,32 @@
     return alertas.find(b => b && !b.closed && Date.parse(String(b.until) + '-03:00') > Date.now() && Array.isArray(b.versions) &&
       b.versions.some(q => String(q && q.source || '').startsWith(ref))) || null
   }
-  function publicarInmet(k) {
-    const av = (S.inmetAvisos || [])[k], app = window.eloApp
-    if (!av || !app || typeof app.prefillAlert !== 'function') return
-    app.prefillAlert(alertaDoInmet(av))
+  // ks: índices dos avisos de um mesmo grupo (mesmo aviso em períodos seguidos): o alerta vale do primeiro início ao último fim
+  function publicarInmet(ks) {
+    const escolhidos = (Array.isArray(ks) ? ks : [ks]).map(k => (S.inmetAvisos || [])[k]).filter(Boolean)
+      .sort((a, b) => String(a.inicio || '').localeCompare(String(b.inicio || '')))
+    const app = window.eloApp
+    if (!escolhidos.length || !app || typeof app.prefillAlert !== 'function') return
+    const fim = escolhidos.map(a => String(a.fim || '')).sort().pop()
+    app.prefillAlert(alertaDoInmet({ ...escolhidos[0], fim }))
+  }
+  // O INMET manda um aviso por período: avisos com o mesmo tipo, a mesma severidade e os mesmos riscos e instruções
+  // viram um cartão só, com os períodos listados (sem repetir riscos e instruções).
+  // Só junta períodos que se encostam ou se sobrepõem (23:59 e depois 00:00 contam como seguidos): um período em
+  // outro dia, com buraco no meio, ganha cartão próprio, e o alerta preenchido nunca cobre um intervalo sem aviso.
+  const msLocal = t => Date.parse(String(t || '').slice(0, 16).replace(' ', 'T'))
+  const ENCOSTA_MS = 2 * 60000
+  function agruparInmet(avs) {
+    const grupos = []
+    avs.map((av, k) => ({ av, k }))
+      .sort((a, b) => String(a.av.inicio || '').localeCompare(String(b.av.inicio || '')))
+      .forEach(x => {
+        const chave = JSON.stringify([x.av.evento || '', x.av.severidade || '', lista(x.av.riscos), lista(x.av.instrucoes)])
+        const g = grupos.find(y => y.chave === chave && !(msLocal(x.av.inicio) - y.fimMs > ENCOSTA_MS))
+        const fimMs = msLocal(x.av.fim)
+        if (g) { g.itens.push(x); g.fimMs = Math.max(g.fimMs, fimMs) } else grupos.push({ chave, itens: [x], fimMs })
+      })
+    return grupos.map(({ chave, itens }) => ({ chave, itens }))
   }
 
   // Nível do canal: vem dos alertas vigentes publicados (o maior nível previsto entre eles).
@@ -467,18 +489,31 @@ ${m ? `<p class="muted">medição ${esc(m.replace(/^às /, 'das ').replace(/^em 
       const avs = arr(i.avisos).filter(obj)
       S.inmetAvisos = avs
       const podePublicar = !!(window.eloApp && typeof window.eloApp.prefillAlert === 'function')
-      corpoI = avs.length ? avs.map((av, k) => {
+      const grupos = agruparInmet(avs)
+      // "Já publicado" só se o alerta publicado cobre até o fim do grupo (o INMET pode estender o aviso depois)
+      const publicado = g => {
+        const fim = g.itens.map(x => String(x.av.fim || '').slice(0, 16).replace(' ', 'T')).sort().pop()
+        return g.itens.some(x => { const b = publicadoDoInmet(x.av); return b && String(b.until || '').slice(0, 16).replace(' ', 'T') >= fim })
+      }
+      // a explicação vale para todos os avisos: aparece uma vez, no topo da lista
+      const explica = podePublicar && grupos.some(g => !publicado(g))
+        ? '<p class="muted">O cidadão já vê estes avisos automaticamente, como o INMET emitiu. Publicar como alerta troca pelo alerta da Defesa Civil, com a orientação que você escrever.</p>' : ''
+      corpoI = avs.length ? explica + grupos.map(g => {
+        const av = g.itens[0].av, k = g.itens[0].k
         const cor = /^#[0-9a-f]{3,8}$/i.test(String(av.cor || '')) ? ` style="--cor:${av.cor}"` : ''
         const riscos = lista(av.riscos), instr = lista(av.instrucoes)
         const chave = 'inmet:' + (av.id != null ? av.id : k)
+        const periodos = g.itens.length === 1
+          ? `Início: ${esc(diaHora(av.inicio))} · Fim: ${esc(diaHora(av.fim))}`
+          : 'Períodos: ' + g.itens.map(x => `${esc(diaHora(x.av.inicio))} até ${esc(diaHora(x.av.fim))}`).join(' · ')
         return `<div class="es-aviso"${cor}>
 <p class="es-rot">${esc(av.evento || 'Aviso sem nome')}</p>
 <p>Severidade: ${av.severidade ? esc(av.severidade) : 'sem dado'}</p>
-<p class="muted">Início: ${esc(diaHora(av.inicio))} · Fim: ${esc(diaHora(av.fim))}</p>
+<p class="muted">${periodos}</p>
 ${riscos.length || instr.length ? `<details data-k="${esc(chave)}"><summary>Riscos e instruções</summary>
 ${riscos.length ? '<p class="es-rot">Riscos</p><ul class="es-lista">' + riscos.map(r => `<li>${esc(r)}</li>`).join('') + '</ul>' : ''}
 ${instr.length ? '<p class="es-rot">Instruções</p><ul class="es-lista">' + instr.map(r => `<li>${esc(r)}</li>`).join('') + '</ul>' : ''}
-</details>` : ''}${podePublicar ? (publicadoDoInmet(av) ? '<p class="muted">Já publicado como alerta no SOS Pelotas.</p>' : `<p class="muted">O cidadão já vê este aviso automaticamente, como o INMET emitiu. Publicar como alerta troca pelo alerta da Defesa Civil, com a orientação que você escrever.</p><div class="tools"><button type="button" class="second" data-es="inmet-pub" data-i="${k}">Publicar como alerta</button></div>`) : ''}</div>`
+</details>` : ''}${podePublicar ? (publicado(g) ? '<p class="muted">Já publicado como alerta no SOS Pelotas.</p>' : `<div class="tools"><button type="button" class="second" data-es="inmet-pub" data-i="${g.itens.map(x => x.k).join(',')}">Publicar como alerta</button></div>`) : ''}</div>`
       }).join('') : '<p>Nenhum aviso em vigor para Pelotas nesta leitura.</p>'
     } else corpoI = '<p class="es-num">sem dado</p>'
     trocar(q(c, 'esInmet'), `<h3>Avisos do INMET para Pelotas</h3>${corpoI}${linhaLeitura(i)}`)
@@ -646,7 +681,7 @@ ${R.nivel !== n ? '<p class="advice">O nível dos alertas mudou desde este resum
     if (a === 'publicar') publicar()
     else if (a === 'gerar') gerar()
     else if (a === 'aprovar') aprovar()
-    else if (a === 'inmet-pub') publicarInmet(Number(b.dataset.i))
+    else if (a === 'inmet-pub') { const ks = String(b.dataset.i || '').split(',').filter(Boolean).map(Number).filter(Number.isInteger); if (ks.length) publicarInmet(ks) }
   }
   function aoDigitar(ev) {
     const t = ev.target, P = S.pub
@@ -694,5 +729,5 @@ ${R.nivel !== n ? '<p class="advice">O nível dos alertas mudou desde este resum
   if (!Array.isArray(window.eloExt.afterRender)) window.eloExt.afterRender = []
   window.eloExt.afterRender.push(function () { pintar() })
   try { const a = api(); if (a && typeof a.onChange === 'function') a.onChange(function () { pintar() }) } catch (e) { }
-  window.eloSituacao = { repintar: pintar }
+  window.eloSituacao = { repintar: pintar, agruparInmet }
 })()
