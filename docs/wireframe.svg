@@ -1,0 +1,262 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1660" viewBox="0 0 1600 1660" font-family="Arial, sans-serif">
+<title>Elo Pelotas • Wireframe de baixa fidelidade</title>
+<rect x="0" y="0" width="1600" height="1660" rx="0" fill="#f5f5f5" stroke="none"/>
+<text x="44" y="65" font-size="40" font-weight="700" fill="#242424" text-anchor="start">Elo Pelotas</text>
+<text x="1556" y="59" font-size="17" font-weight="700" fill="#242424" text-anchor="end">WIREFRAME DE BAIXA FIDELIDADE     /     CELULAR</text>
+<path d="M44 91 L1556 91" stroke="#aaa"/>
+<g transform="translate(44 154)">
+<text x="0" y="-20" font-size="19" font-weight="700" fill="#242424" text-anchor="start">01    Entrada</text>
+<rect x="0" y="0" width="360" height="674" rx="12" fill="white" stroke="#444"/>
+<text x="20" y="37" font-size="23" font-weight="700" fill="#242424" text-anchor="start">ELO</text>
+<text x="79" y="36" font-size="17" font-weight="400" fill="#242424" text-anchor="start">Pelotas</text>
+<text x="338" y="36" font-size="19" font-weight="700" fill="#242424" text-anchor="end">A+     ◐</text>
+<path d="M0 56 L360 56" stroke="#aaa"/>
+<text x="20" y="96" font-size="23" font-weight="700" fill="#242424" text-anchor="start">Segurança e localização</text>
+<text x="20" y="126" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Escolha seu perfil e o formato de tela.</text>
+<rect x="20" y="166" width="320" height="182" rx="5" fill="white" stroke="#999"/>
+<text x="36" y="202" font-size="22" font-weight="700" fill="#242424" text-anchor="start">Cidadão</text>
+<text x="36" y="234" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Veja alertas, contatos, abrigos</text>
+<text x="36" y="257" font-size="16" font-weight="400" fill="#242424" text-anchor="start">e pontos de apoio.</text>
+<rect x="36" y="284" width="143" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="107.5" y="312" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Computador</text>
+<rect x="190" y="284" width="134" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="257" y="312" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Celular</text>
+<rect x="20" y="371" width="320" height="182" rx="5" fill="white" stroke="#999"/>
+<text x="36" y="407" font-size="22" font-weight="700" fill="#242424" text-anchor="start">Gestor</text>
+<text x="36" y="439" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Acompanhe a situação, publique</text>
+<text x="36" y="462" font-size="16" font-weight="400" fill="#242424" text-anchor="start">alertas e atualize locais de apoio.</text>
+<rect x="36" y="489" width="143" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="107.5" y="517" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Computador</text>
+<rect x="190" y="489" width="134" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="257" y="517" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Celular</text>
+<text x="180" y="625" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Registro local neste navegador</text>
+</g>
+<g transform="translate(428 154)">
+<text x="0" y="-20" font-size="19" font-weight="700" fill="#242424" text-anchor="start">02    Cidadão  /  Alertas</text>
+<rect x="0" y="0" width="360" height="674" rx="12" fill="white" stroke="#444"/>
+<text x="20" y="37" font-size="23" font-weight="700" fill="#242424" text-anchor="start">ELO</text>
+<text x="79" y="36" font-size="17" font-weight="400" fill="#242424" text-anchor="start">Cidadão</text>
+<text x="338" y="36" font-size="19" font-weight="700" fill="#242424" text-anchor="end">A+     ◐</text>
+<path d="M0 56 L360 56" stroke="#aaa"/>
+<path d="M0 613 L360 613" stroke="#aaa"/>
+<rect x="0" y="613" width="90" height="5" rx="0" fill="#333" stroke="none"/>
+<text x="45" y="650" font-size="15" font-weight="700" fill="#242424" text-anchor="middle">Alertas</text>
+<text x="135" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Mapa</text>
+<text x="225" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Contatos</text>
+<text x="315" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Apoio</text>
+<text x="20" y="96" font-size="23" font-weight="700" fill="#242424" text-anchor="start">Minha rua</text>
+<text x="20" y="130" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Digite o nome da sua rua</text>
+<rect x="20" y="145" width="320" height="48" rx="5" fill="white" stroke="#999"/>
+<text x="34" y="175" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Buscar rua…</text>
+<text x="20" y="249" font-size="23" font-weight="700" fill="#242424" text-anchor="start">Alertas da área</text>
+<text x="20" y="278" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Pelotas, RS</text>
+<rect x="20" y="300" width="320" height="135" rx="5" fill="white" stroke="#999"/>
+<text x="34" y="330" font-size="18" font-weight="700" fill="#242424" text-anchor="start">Boletins locais</text>
+<text x="34" y="357" font-size="15" font-weight="400" fill="#242424" text-anchor="start">Fenômeno  ·  Área  ·  Validade</text>
+<rect x="34" y="376" width="292" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="180" y="404" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Ver alerta completo</text>
+<text x="21" y="484" font-size="17" font-weight="700" fill="#242424" text-anchor="start">Avisos anteriores</text>
+<text x="337" y="484" font-size="15" font-weight="400" fill="#242424" text-anchor="end">›</text>
+<path d="M20 500 L340 500" stroke="#aaa"/>
+<text x="21" y="543" font-size="17" font-weight="700" fill="#242424" text-anchor="start">Orientações</text>
+<text x="337" y="543" font-size="15" font-weight="400" fill="#242424" text-anchor="end">›</text>
+<path d="M20 559 L340 559" stroke="#aaa"/>
+</g>
+<g transform="translate(812 154)">
+<text x="0" y="-20" font-size="19" font-weight="700" fill="#242424" text-anchor="start">03    Cidadão  /  Mapa</text>
+<rect x="0" y="0" width="360" height="674" rx="12" fill="white" stroke="#444"/>
+<text x="20" y="37" font-size="23" font-weight="700" fill="#242424" text-anchor="start">ELO</text>
+<text x="79" y="36" font-size="17" font-weight="400" fill="#242424" text-anchor="start">Cidadão</text>
+<text x="338" y="36" font-size="19" font-weight="700" fill="#242424" text-anchor="end">A+     ◐</text>
+<path d="M0 56 L360 56" stroke="#aaa"/>
+<path d="M0 613 L360 613" stroke="#aaa"/>
+<text x="45" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Alertas</text>
+<rect x="90" y="613" width="90" height="5" rx="0" fill="#333" stroke="none"/>
+<text x="135" y="650" font-size="15" font-weight="700" fill="#242424" text-anchor="middle">Mapa</text>
+<text x="225" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Contatos</text>
+<text x="315" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Apoio</text>
+<text x="20" y="96" font-size="23" font-weight="700" fill="#242424" text-anchor="start">Mapa de Pelotas</text>
+<rect x="20" y="119" width="320" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="34" y="147" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Todas as localidades</text>
+<text x="313" y="147" font-size="20" font-weight="400" fill="#242424" text-anchor="start">⌄</text>
+<text x="20" y="197" font-size="16" font-weight="400" fill="#242424" text-anchor="start">□  Escolas e saúde</text>
+<rect x="20" y="216" width="320" height="237" rx="5" fill="#fafafa" stroke="#999"/>
+<path d="M20 216 L340 453" stroke="#aaa"/>
+<path d="M20 453 L340 216" stroke="#aaa"/>
+<rect x="86" y="317.5" width="188" height="34" rx="5" fill="white" stroke="none"/>
+<text x="180" y="340.5" font-size="15" font-weight="700" fill="#242424" text-anchor="middle">Mapa de Pelotas</text>
+<rect x="20" y="466" width="320" height="135" rx="5" fill="white" stroke="#999"/>
+<text x="34" y="496" font-size="18" font-weight="700" fill="#242424" text-anchor="start">Local selecionado</text>
+<text x="34" y="523" font-size="15" font-weight="400" fill="#242424" text-anchor="start">Endereço e serviços disponíveis</text>
+<rect x="34" y="542" width="292" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="180" y="570" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Ver detalhes</text>
+</g>
+<g transform="translate(1196 154)">
+<text x="0" y="-20" font-size="19" font-weight="700" fill="#242424" text-anchor="start">04    Cidadão  /  Contatos</text>
+<rect x="0" y="0" width="360" height="674" rx="12" fill="white" stroke="#444"/>
+<text x="20" y="37" font-size="23" font-weight="700" fill="#242424" text-anchor="start">ELO</text>
+<text x="79" y="36" font-size="17" font-weight="400" fill="#242424" text-anchor="start">Cidadão</text>
+<text x="338" y="36" font-size="19" font-weight="700" fill="#242424" text-anchor="end">A+     ◐</text>
+<path d="M0 56 L360 56" stroke="#aaa"/>
+<path d="M0 613 L360 613" stroke="#aaa"/>
+<text x="45" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Alertas</text>
+<text x="135" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Mapa</text>
+<rect x="180" y="613" width="90" height="5" rx="0" fill="#333" stroke="none"/>
+<text x="225" y="650" font-size="15" font-weight="700" fill="#242424" text-anchor="middle">Contatos</text>
+<text x="315" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Apoio</text>
+<text x="20" y="96" font-size="23" font-weight="700" fill="#242424" text-anchor="start">Contatos de emergência</text>
+<text x="20" y="127" font-size="15" font-weight="400" fill="#242424" text-anchor="start">Toque no número para abrir o telefone.</text>
+<rect x="20" y="151" width="156" height="88" rx="5" fill="white" stroke="#999"/>
+<text x="98" y="191" font-size="27" font-weight="700" fill="#242424" text-anchor="middle">193</text>
+<text x="98" y="219" font-size="16" font-weight="400" fill="#242424" text-anchor="middle">Bombeiros</text>
+<rect x="184" y="151" width="156" height="88" rx="5" fill="white" stroke="#999"/>
+<text x="262" y="191" font-size="27" font-weight="700" fill="#242424" text-anchor="middle">192</text>
+<text x="262" y="219" font-size="16" font-weight="400" fill="#242424" text-anchor="middle">SAMU</text>
+<rect x="20" y="249" width="156" height="88" rx="5" fill="white" stroke="#999"/>
+<text x="98" y="289" font-size="27" font-weight="700" fill="#242424" text-anchor="middle">199</text>
+<text x="98" y="317" font-size="16" font-weight="400" fill="#242424" text-anchor="middle">Defesa Civil</text>
+<rect x="184" y="249" width="156" height="88" rx="5" fill="white" stroke="#999"/>
+<text x="262" y="289" font-size="27" font-weight="700" fill="#242424" text-anchor="middle">190</text>
+<text x="262" y="317" font-size="16" font-weight="400" fill="#242424" text-anchor="middle">Brigada Militar</text>
+<rect x="20" y="350" width="320" height="80" rx="5" fill="white" stroke="#999"/>
+<text x="180" y="380" font-size="16" font-weight="400" fill="#242424" text-anchor="middle">Defesa Civil de Pelotas</text>
+<text x="180" y="411" font-size="22" font-weight="700" fill="#242424" text-anchor="middle">(53) 99700-7575</text>
+<text x="21" y="485" font-size="17" font-weight="700" fill="#242424" text-anchor="start">Abrigos e pontos de apoio</text>
+<text x="337" y="485" font-size="15" font-weight="400" fill="#242424" text-anchor="end">›</text>
+<path d="M20 501 L340 501" stroke="#aaa"/>
+<text x="21" y="545" font-size="17" font-weight="700" fill="#242424" text-anchor="start">Orientações</text>
+<text x="337" y="545" font-size="15" font-weight="400" fill="#242424" text-anchor="end">›</text>
+<path d="M20 561 L340 561" stroke="#aaa"/>
+</g>
+<g transform="translate(44 906)">
+<text x="0" y="-20" font-size="19" font-weight="700" fill="#242424" text-anchor="start">05    Cidadão  /  Apoio</text>
+<rect x="0" y="0" width="360" height="674" rx="12" fill="white" stroke="#444"/>
+<text x="20" y="37" font-size="23" font-weight="700" fill="#242424" text-anchor="start">ELO</text>
+<text x="79" y="36" font-size="17" font-weight="400" fill="#242424" text-anchor="start">Cidadão</text>
+<text x="338" y="36" font-size="19" font-weight="700" fill="#242424" text-anchor="end">A+     ◐</text>
+<path d="M0 56 L360 56" stroke="#aaa"/>
+<path d="M0 613 L360 613" stroke="#aaa"/>
+<text x="45" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Alertas</text>
+<text x="135" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Mapa</text>
+<text x="225" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Contatos</text>
+<rect x="270" y="613" width="90" height="5" rx="0" fill="#333" stroke="none"/>
+<text x="315" y="650" font-size="15" font-weight="700" fill="#242424" text-anchor="middle">Apoio</text>
+<text x="20" y="96" font-size="23" font-weight="700" fill="#242424" text-anchor="start">Abrigos e apoio</text>
+<rect x="20" y="121" width="162" height="44" rx="5" fill="#ddd" stroke="#444"/>
+<text x="101" y="149" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Abrigos com vagas</text>
+<rect x="189" y="121" width="151" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="264.5" y="149" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Pontos de apoio</text>
+<text x="20" y="204" font-size="17" font-weight="700" fill="#242424" text-anchor="start">O que você precisa?</text>
+<rect x="20" y="218" width="320" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="34" y="246" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Todos os serviços</text>
+<text x="313" y="246" font-size="20" font-weight="400" fill="#242424" text-anchor="start">⌄</text>
+<rect x="20" y="292" width="320" height="135" rx="5" fill="white" stroke="#999"/>
+<text x="34" y="322" font-size="18" font-weight="700" fill="#242424" text-anchor="start">Nome do abrigo</text>
+<text x="34" y="349" font-size="15" font-weight="400" fill="#242424" text-anchor="start">Endereço  ·  Vagas  ·  Serviços</text>
+<rect x="34" y="368" width="292" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="180" y="396" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Ver no mapa</text>
+<rect x="20" y="447" width="320" height="135" rx="5" fill="white" stroke="#999"/>
+<text x="34" y="477" font-size="18" font-weight="700" fill="#242424" text-anchor="start">Nome do abrigo</text>
+<text x="34" y="504" font-size="15" font-weight="400" fill="#242424" text-anchor="start">Endereço  ·  Vagas  ·  Serviços</text>
+<rect x="34" y="523" width="292" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="180" y="551" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Ver no mapa</text>
+</g>
+<g transform="translate(428 906)">
+<text x="0" y="-20" font-size="19" font-weight="700" fill="#242424" text-anchor="start">06    Gestor  /  Situação</text>
+<rect x="0" y="0" width="360" height="674" rx="12" fill="white" stroke="#444"/>
+<text x="20" y="37" font-size="23" font-weight="700" fill="#242424" text-anchor="start">ELO</text>
+<text x="79" y="36" font-size="17" font-weight="400" fill="#242424" text-anchor="start">Gestor</text>
+<text x="338" y="36" font-size="19" font-weight="700" fill="#242424" text-anchor="end">A+     ◐</text>
+<path d="M0 56 L360 56" stroke="#aaa"/>
+<path d="M0 613 L360 613" stroke="#aaa"/>
+<rect x="0" y="613" width="120" height="5" rx="0" fill="#333" stroke="none"/>
+<text x="60" y="650" font-size="15" font-weight="700" fill="#242424" text-anchor="middle">Situação</text>
+<text x="180" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Alertas</text>
+<text x="300" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Apoio</text>
+<text x="20" y="96" font-size="23" font-weight="700" fill="#242424" text-anchor="start">Situação agora</text>
+<text x="21" y="145" font-size="17" font-weight="700" fill="#242424" text-anchor="start">Estação Pelotas</text>
+<text x="337" y="145" font-size="15" font-weight="400" fill="#242424" text-anchor="end">CIEX / FURG</text>
+<path d="M20 161 L340 161" stroke="#aaa"/>
+<text x="21" y="198" font-size="17" font-weight="700" fill="#242424" text-anchor="start">Avisos</text>
+<text x="337" y="198" font-size="15" font-weight="400" fill="#242424" text-anchor="end">INMET</text>
+<path d="M20 214 L340 214" stroke="#aaa"/>
+<text x="20" y="254" font-size="18" font-weight="700" fill="#242424" text-anchor="start">Nível publicado pelo gestor</text>
+<rect x="20" y="271" width="320" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="180" y="299" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Publicar nível</text>
+<text x="20" y="360" font-size="18" font-weight="700" fill="#242424" text-anchor="start">Cenário por nível</text>
+<path d="M20 386 L340 386" stroke="#aaa"/>
+<rect x="129" y="378" width="16" height="16" rx="8" fill="#555" stroke="#555"/>
+<rect x="20" y="404" width="320" height="93" rx="5" fill="#fafafa" stroke="#999"/>
+<path d="M20 404 L340 497" stroke="#aaa"/>
+<path d="M20 497 L340 404" stroke="#aaa"/>
+<rect x="86" y="433.5" width="188" height="34" rx="5" fill="white" stroke="none"/>
+<text x="180" y="456.5" font-size="15" font-weight="700" fill="#242424" text-anchor="middle">Áreas por bairro</text>
+<text x="20" y="535" font-size="18" font-weight="700" fill="#242424" text-anchor="start">Resumo da situação</text>
+<rect x="20" y="550" width="320" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="180" y="578" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Gerar resumo</text>
+</g>
+<g transform="translate(812 906)">
+<text x="0" y="-20" font-size="19" font-weight="700" fill="#242424" text-anchor="start">07    Gestor  /  Alertas</text>
+<rect x="0" y="0" width="360" height="674" rx="12" fill="white" stroke="#444"/>
+<text x="20" y="37" font-size="23" font-weight="700" fill="#242424" text-anchor="start">ELO</text>
+<text x="79" y="36" font-size="17" font-weight="400" fill="#242424" text-anchor="start">Gestor</text>
+<text x="338" y="36" font-size="19" font-weight="700" fill="#242424" text-anchor="end">A+     ◐</text>
+<path d="M0 56 L360 56" stroke="#aaa"/>
+<path d="M0 613 L360 613" stroke="#aaa"/>
+<text x="60" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Situação</text>
+<rect x="120" y="613" width="120" height="5" rx="0" fill="#333" stroke="none"/>
+<text x="180" y="650" font-size="15" font-weight="700" fill="#242424" text-anchor="middle">Alertas</text>
+<text x="300" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Apoio</text>
+<text x="20" y="96" font-size="23" font-weight="700" fill="#242424" text-anchor="start">Alertas da área</text>
+<text x="20" y="130" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Boletins deste navegador</text>
+<rect x="20" y="154" width="320" height="44" rx="5" fill="#ddd" stroke="#444"/>
+<text x="180" y="182" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Novo alerta</text>
+<rect x="20" y="229" width="320" height="135" rx="5" fill="white" stroke="#999"/>
+<text x="34" y="259" font-size="18" font-weight="700" fill="#242424" text-anchor="start">Fenômeno e gravidade</text>
+<text x="34" y="286" font-size="15" font-weight="400" fill="#242424" text-anchor="start">Área  ·  Fonte  ·  Validade</text>
+<rect x="34" y="305" width="292" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="180" y="333" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Atualizar alerta</text>
+<rect x="20" y="383" width="320" height="135" rx="5" fill="white" stroke="#999"/>
+<text x="34" y="413" font-size="18" font-weight="700" fill="#242424" text-anchor="start">Fenômeno e gravidade</text>
+<text x="34" y="440" font-size="15" font-weight="400" fill="#242424" text-anchor="start">Área  ·  Fonte  ·  Validade</text>
+<rect x="34" y="459" width="292" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="180" y="487" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Atualizar alerta</text>
+<rect x="20" y="548" width="320" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="180" y="576" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Histórico</text>
+</g>
+<g transform="translate(1196 906)">
+<text x="0" y="-20" font-size="19" font-weight="700" fill="#242424" text-anchor="start">08    Gestor  /  Apoio</text>
+<rect x="0" y="0" width="360" height="674" rx="12" fill="white" stroke="#444"/>
+<text x="20" y="37" font-size="23" font-weight="700" fill="#242424" text-anchor="start">ELO</text>
+<text x="79" y="36" font-size="17" font-weight="400" fill="#242424" text-anchor="start">Gestor</text>
+<text x="338" y="36" font-size="19" font-weight="700" fill="#242424" text-anchor="end">A+     ◐</text>
+<path d="M0 56 L360 56" stroke="#aaa"/>
+<path d="M0 613 L360 613" stroke="#aaa"/>
+<text x="60" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Situação</text>
+<text x="180" y="650" font-size="15" font-weight="400" fill="#242424" text-anchor="middle">Alertas</text>
+<rect x="240" y="613" width="120" height="5" rx="0" fill="#333" stroke="none"/>
+<text x="300" y="650" font-size="15" font-weight="700" fill="#242424" text-anchor="middle">Apoio</text>
+<text x="20" y="96" font-size="23" font-weight="700" fill="#242424" text-anchor="start">Abrigos e apoio</text>
+<rect x="20" y="120" width="320" height="44" rx="5" fill="#ddd" stroke="#444"/>
+<text x="180" y="148" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Cadastrar local</text>
+<rect x="20" y="193" width="320" height="181" rx="5" fill="white" stroke="#999"/>
+<text x="35" y="226" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Abrigo</text>
+<text x="35" y="257" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Nome e endereço</text>
+<text x="35" y="283" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Serviços  ·  Validade</text>
+<rect x="35" y="309" width="130" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="100" y="337" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Editar</text>
+<rect x="175" y="309" width="150" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="250" y="337" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Fechar local</text>
+<rect x="20" y="398" width="320" height="181" rx="5" fill="white" stroke="#999"/>
+<text x="35" y="431" font-size="20" font-weight="700" fill="#242424" text-anchor="start">Ponto de apoio</text>
+<text x="35" y="462" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Nome e endereço</text>
+<text x="35" y="488" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Serviços  ·  Validade</text>
+<rect x="35" y="514" width="130" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="100" y="542" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Editar</text>
+<rect x="175" y="514" width="150" height="44" rx="5" fill="white" stroke="#999"/>
+<text x="250" y="542" font-size="16" font-weight="700" fill="#242424" text-anchor="middle">Fechar local</text>
+</g>
+<path d="M44 1609 L1556 1609" stroke="#aaa"/>
+<text x="44" y="1640" font-size="16" font-weight="400" fill="#242424" text-anchor="start">Estrutura simplificada das telas principais  •  Conteúdo ilustrativo</text>
+<text x="1556" y="1640" font-size="16" font-weight="700" fill="#242424" text-anchor="end">elo/public     /     b753bd9</text>
+</svg>
