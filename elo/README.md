@@ -72,7 +72,7 @@ Só entram alagamentos que aconteceram, com data e lugar escritos numa fonte pú
 
 ## Publicar na Cloudflare
 
-O servidor roda de graça num Worker da Cloudflare (pasta `cloudflare/`), sempre ligado, em `https://elo-pelotas.<sua-conta>.workers.dev`. As rotas são as mesmas do servidor Node (`server/api.js`); os arquivos do app (`public/`) saem direto da Cloudflare; alertas, abrigos, nível, cache das fontes e resumos à espera ficam num banco D1. A cada 10 minutos uma tarefa agendada lê FURG e INMET.
+O servidor roda de graça num Worker da Cloudflare (pasta `cloudflare/`), sempre ligado, em `https://sos.pelotas.workers.dev` (Worker `sos`; `pelotas` é o subdomínio da conta). As rotas são as mesmas do servidor Node (`server/api.js`); os arquivos do app (`public/`) saem direto da Cloudflare; alertas, abrigos, nível, cache das fontes e resumos à espera ficam num banco D1. A cada 10 minutos uma tarefa agendada lê FURG e INMET.
 
 Primeira vez (dentro de `elo/cloudflare`):
 
@@ -80,14 +80,14 @@ Primeira vez (dentro de `elo/cloudflare`):
 npm install
 npx wrangler login                 # abre o navegador para entrar na conta Cloudflare
 npm run criar-banco                # copie o database_id que aparecer para wrangler.jsonc
-npx wrangler secret put GESTOR_PIN # digite o PIN do gestor (12+ caracteres); ele fica só na Cloudflare
-npx wrangler secret put OPENROUTER_API_KEY   # opcional, para o resumo por IA
-npm run deploy
+npx wrangler secret put GESTOR_PIN --env gestor   # PIN do gestor (12+ caracteres), só no Worker do gestor
+npx wrangler secret put OPENROUTER_API_KEY --env gestor   # opcional, para o resumo por IA
+npm run deploy:todos   # sos (cidadão) e sos-gestor
 ```
 
-Depois, a cada mudança: `npm run deploy` (gere as páginas antes, se mexeu no protótipo). Para testar no computador com o motor da Cloudflare: `npm run dev` (PIN de teste em `.dev.vars`, que não vai para o git).
+São dois Workers com o mesmo código e o mesmo banco: `sos` (cidadão, `https://sos.pelotas.workers.dev`, sem PIN: só lê, e o painel do gestor não abre nele) e `sos-gestor` (`https://sos-gestor.pelotas.workers.dev`, abre direto no painel; a tarefa de 10 minutos fica só no `sos`). Depois, a cada mudança: `npm run deploy:todos` (gere as páginas antes, se mexeu no protótipo). Para testar no computador com o motor da Cloudflare: `npm run dev` (PIN de teste em `.dev.vars`, que não vai para o git).
 
-O app instalado (APK) usa esse endereço: em `apk/`, `ELO_API=https://elo-pelotas.<sua-conta>.workers.dev npm run apk`.
+O app instalado (APK) usa esse endereço: em `apk/`, `ELO_API=https://sos.pelotas.workers.dev npm run apk`.
 
 Segurança na Cloudflare:
 - Sem `GESTOR_PIN`, ou com PIN de menos de 8 caracteres, o Worker não grava nada. Use 12 ou mais, misturando letras e números.
@@ -101,7 +101,7 @@ Limites do plano grátis: 100 mil chamadas de API por dia e 100 mil gravações 
 
 - PWA: `public/manifest.webmanifest`, os ícones em `public/icones/` e o convite para instalar (`js/instalar.js`: passo a passo no iPhone, botão "Instalar" no Android). O app instalado abre direto no cidadão; no site, a escolha de perfil continua.
 - APK (Android, com Capacitor, pasta `apk/`): `npm install` e depois `ELO_API=https://<endereço do servidor> npm run apk` (no PowerShell: `$env:ELO_API='https://...'; npm run apk`). O `preparar.mjs` copia `public/` inteiro para dentro do APK, sem o `sw.js`, e grava `js/config.js` com o endereço do servidor e `window.ELO_APK = true`. Gere as páginas antes, se mexeu no protótipo.
-- O APK conversa com o servidor hospedado: publique o servidor de novo (`npm run deploy` em `cloudflare/`) antes de gerar o APK, para os dois estarem na mesma versão.
+- O APK conversa com o servidor hospedado: publique o servidor de novo (`npm run deploy:todos` em `cloudflare/`) antes de gerar o APK, para os dois estarem na mesma versão.
 - Os ícones do Android em `apk/android/app/src/main/res/` ainda são os padrão do Capacitor; dá para gerá-los a partir de `public/icones/icone-512.png`.
 
 ## Análise de impacto do alerta (IA)

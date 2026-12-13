@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
+    "deploy:gestor": "wrangler deploy --env gestor",
+    "deploy:todos": "wrangler deploy && wrangler deploy --env gestor",
     "conferir": "wrangler deploy --dry-run --outdir .wrangler/conferencia",
     "criar-banco": "wrangler d1 create elo-pelotas",
     "login": "wrangler login"

@@ -102,6 +102,21 @@ export function montar(env, { fetchImpl = (...a) => fetch(...a), registrar = con
     }
   }
 
+  // Dois endereços, o mesmo código e o mesmo banco (PERFIL vem de "vars" no wrangler.jsonc):
+  // - "cidadao" (sos.pelotas.workers.dev): só o app do cidadão; pedido do painel do gestor volta para o início;
+  // - "gestor" (sos-gestor.pelotas.workers.dev): a página inicial abre direto no painel do gestor.
+  // Sem PERFIL (wrangler dev, testes), os dois perfis ficam abertos.
+  function desvioDoPerfil(url, perfil) {
+    const inicio = url.pathname === '/' || url.pathname === '/index.html';
+    const pedeGestor = /^gestor/.test(url.searchParams.get('p') ?? '');
+    if (perfil === 'gestor' && inicio && !pedeGestor) return Response.redirect(new URL('/?p=gestor', url).href, 302);
+    if (perfil === 'cidadao') {
+      if (inicio && pedeGestor) return Response.redirect(new URL('/', url).href, 302);
+      if (url.pathname === '/gestor.html' || url.pathname === '/gestor') return new Response('Não encontrado.', { status: 404 });
+    }
+    return null;
+  }
+
   const api = criarApi({
     estado, fontes, lerCenario, lerHistorico, lerVendaval, env: envApi, fetchImpl, registrar, versao: VERSAO,
     pendentes: pendentesD1(armazem), pendentesImpacto: pendentesD1(armazem, 3_600_000, 'impacto:'),
@@ -117,6 +132,8 @@ export function montar(env, { fetchImpl = (...a) => fetch(...a), registrar = con
       const url = new URL(request.url);
       const ehApi = url.pathname === '/api' || url.pathname.startsWith('/api/');
       if (!ehApi) {
+        const desvio = desvioDoPerfil(url, env.PERFIL);
+        if (desvio) return desvio;
         // A Cloudflare redireciona /x.html para /x (307). O app pede morador.html/gestor.html (iframe e cópia
         // offline do sw.js), e uma resposta redirecionada guardada quebra a abertura sem internet:
         // aqui eles saem direto, com 200.

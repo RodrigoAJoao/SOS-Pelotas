@@ -89,6 +89,31 @@ test('arquivos do site saem do ASSETS; /api passa pelas rotas, com CORS na leitu
   assert.equal((await pedir(w, 'GET', '/api/nada')).status, 404);
 });
 
+test('PERFIL gestor: a página inicial abre no painel do gestor; o resto passa', async () => {
+  const w = montar({ DB: d1Falso(), ASSETS: assetsFalsos(), GESTOR_PIN: PIN, PERFIL: 'gestor' }, { fetchImpl: fetchFalso, registrar: () => {} });
+  for (const caminho of ['/', '/index.html', '/?p=cidadao-app', '/?p=xyz']) {
+    const r = await pedir(w, 'GET', caminho);
+    assert.equal(r.status, 302, caminho);
+    assert.equal(r.headers.get('location'), 'https://elo.exemplo.workers.dev/?p=gestor');
+  }
+  assert.equal((await pedir(w, 'GET', '/?p=gestor')).status, 200);
+  assert.equal((await pedir(w, 'GET', '/?p=gestor-app')).status, 200);
+  assert.equal((await pedir(w, 'GET', '/api/estado')).status, 200);
+});
+
+test('PERFIL cidadao: sem painel do gestor (volta ao início ou 404); o app do cidadão abre', async () => {
+  const w = montar({ DB: d1Falso(), ASSETS: assetsFalsos(), PERFIL: 'cidadao' }, { fetchImpl: fetchFalso, registrar: () => {} });
+  const r = await pedir(w, 'GET', '/?p=gestor-pc');
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get('location'), 'https://elo.exemplo.workers.dev/');
+  assert.equal((await pedir(w, 'GET', '/gestor.html')).status, 404);
+  assert.equal((await pedir(w, 'GET', '/gestor')).status, 404);
+  assert.equal((await pedir(w, 'GET', '/')).status, 200);
+  assert.equal((await pedir(w, 'GET', '/?p=cidadao-app')).status, 200);
+  // sem PIN neste endereço: nada é gravado
+  assert.equal((await pedir(w, 'PUT', '/api/alertas', { corpo: [] })).status, 403);
+});
+
 test('sem GESTOR_PIN o Worker não grava nada (pedido sempre vem pela rede)', async () => {
   const w = montar({ DB: d1Falso(), ASSETS: assetsFalsos() }, { fetchImpl: fetchFalso, registrar: () => {} });
   assert.equal((await pedir(w, 'PUT', '/api/alertas', { corpo: [] })).status, 403);
