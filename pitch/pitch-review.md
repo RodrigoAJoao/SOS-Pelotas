@@ -1,7 +1,7 @@
 # Pitch Deck Review: SOS Pelotas
 
 **Review Date:** 13/12/2026
-**Deck Version:** `SOS-Pelotas-pitch-HackaPel-2026.pptx` (9 slides, quinta versão: entram o slide 8, de custo e retorno, e a frase final sobre informação e educação. Na quarta versão entraram a identidade visual do app e o slide 6, com a moldura de celular)
+**Deck Version:** `SOS-Pelotas-pitch-HackaPel-2026.pptx` (9 slides, quinta versão: entram o slide 8, de custo e retorno, e a frase final sobre informação. Na quarta versão entraram a identidade visual do app e o slide 6, com a moldura de celular)
 **Stage:** Pré-produto, protótipo de hackathon (HackaPel 2026)
 **Industry:** Tecnologia cívica, gestão de risco e desastres
 **Reviewer:** Claude Pitch Deck Reviewer
@@ -121,7 +121,7 @@ O ponto mais forte é a história: uma pessoa, um problema que cabe numa frase (
 
 ### Slide 8: Custo e retorno ("Custa pouco. Evita muito")
 
-**Content Summary:** Três números: US$ 5 por mês para manter no ar; até R$ 661 em perdas evitadas para cada R$ 1 em alerta de inundação (ANA, 2024); 30% menos dano com 24 horas de aviso (Comissão Global de Adaptação). Subtítulo: o alerta só reduz o dano se a pessoa age a tempo, e o SOS Pelotas é esse passo.
+**Content Summary:** Três números: US$ 5 por mês de hospedagem, com a IA somando menos de US$ 1; até R$ 661 em perdas evitadas para cada R$ 1 em alerta de inundação (ANA, 2024); 30% menos dano com 24 horas de aviso (Comissão Global de Adaptação). Subtítulo: o alerta só reduz o dano se a pessoa age a tempo, e o SOS Pelotas é esse passo.
 **Purpose:** Responder ao critério de modelo de negócio e à pergunta "quanto custa e por que vale".
 **Effectiveness:** Boa, se for dito com cuidado. Os dois retornos são de sistemas de alerta, não do SOS Pelotas; o slide os liga pelo argumento da última milha, e não diz que o app gera esse retorno sozinho.
 
@@ -131,21 +131,23 @@ O ponto mais forte é a história: uma pessoa, um problema que cabe numa frase (
 
 **Weaknesses:**
 - "R$ 661" é o teto da estimativa da ANA para inundação urbana, e a banca pode achar alto. O "até" está no corpo do card, em letra menor.
-- O custo mostrado é só de hospedagem. Manutenção e operação, que são o custo de verdade, ficam na fala.
+- O custo mostrado é de hospedagem e IA. Manutenção e operação, que são o custo de verdade, ficam na fala.
+- O custo da IA é estimativa do grupo (tamanho real dos pedidos e preço público do modelo), não uma fatura.
 
 **Recommendations:**
 - Falar "até 661 reais" em voz alta, nunca só "661".
+- Não confundir acesso com usuário: os 10 milhões do plano pago são acessos ao servidor, cerca de 500 mil usos de 5 minutos por mês.
 - Ter de cabeça a resposta para "quem paga a manutenção": software livre, o município hospeda; a implantação pode ser contratada ou financiada por programas de resiliência.
 - Conferir o número R$ 18 a 41 do BRAINSTORM antes de usá-lo: não foi possível confirmá-lo na fonte.
 
-### Slide 9: Encerramento ("Informar é proteger. Educar é prevenir.")
+### Slide 9: Encerramento ("Informação é o primeiro socorro")
 
-**Content Summary:** Frase de impacto sobre informação e educação, e a linha "Ninguém deveria enfrentar a próxima cheia no escuro". A mensagem central ("O alerta avisa. O SOS Pelotas orienta") e o pedido de piloto com a Defesa Civil ficam na fala.
+**Content Summary:** Frase de impacto sobre informação e a linha "Ninguém deveria enfrentar a próxima cheia no escuro". A mensagem central ("O alerta avisa. O SOS Pelotas orienta") e o pedido de piloto com a Defesa Civil ficam na fala.
 **Purpose:** Fechar com uma frase que a banca lembre e pedir o próximo passo.
-**Effectiveness:** Boa. Frase curta, paralela, que liga o produto a educação para o risco.
+**Effectiveness:** Boa. Uma ideia só, a do produto: o app informa. A primeira versão ("Informar é proteger. Educar é prevenir.") prometia educação, que o app não faz.
 
 **Strengths:**
-- "No escuro" retoma o "tirar o cidadão do escuro" do slide 4.
+- "Socorro" conversa com o nome SOS, e "no escuro" retoma o "tirar o cidadão do escuro" do slide 4.
 
 **Weaknesses:**
 - A mensagem central saiu do slide; depende de ser dita.

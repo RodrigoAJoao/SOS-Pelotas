@@ -115,21 +115,24 @@ NOTES = {
        "números por bairro, e nada vai para a população sem uma pessoa aprovar. É "
        "software livre e sem cadastro: o município pode hospedar e manter. E o aviso "
        "do INMET é nacional: outra cidade troca os dados locais e usa.",
-    8: "4:20–4:45 | Custo e retorno. \"Manter o SOS Pelotas no ar custa US$ 5 por mês, "
-       "e é software livre: sem licença, o município hospeda. Do outro lado, a ANA "
-       "estima que cada real em sistemas de alerta de inundação pode evitar até 661 "
-       "reais em perdas, e um dia de aviso reduz o dano de uma tempestade em 30%. "
-       "Esse retorno só existe se a pessoa age a tempo: é esse passo que o SOS Pelotas "
-       "entrega.\" SE PERGUNTAREM: hoje o app roda no plano gratuito da hospedagem "
-       "(100 mil acessos por dia); os US$ 5 são o plano pago, com 10 milhões de acessos "
-       "por mês, para aguentar um dia de cheia. A IA roda só no servidor, com poucas "
-       "chamadas por evento. O custo de verdade é de pessoas: manutenção e operação. "
+    8: "4:20–4:45 | Custo e retorno. \"Manter o SOS Pelotas no ar custa uns 5 dólares "
+       "por mês, e a IA soma menos de 1 dólar: ela escreve uma vez por alerta, não uma "
+       "vez por morador. Do outro lado, a ANA estima até 661 reais em perdas evitadas "
+       "para cada real em alerta de inundação, e um dia de aviso reduz o dano em 30%. "
+       "Mas isso só vale se a pessoa age a tempo: é esse passo que o SOS Pelotas "
+       "entrega.\" SE PERGUNTAREM. Hospedagem: os US$ 5 são o plano pago, com 10 "
+       "milhões de acessos ao servidor por mês. Acesso não é usuário: cada pessoa gera "
+       "uns 20 acessos em 5 minutos de uso, então cabem cerca de 500 mil usos por mês; "
+       "acima disso, US$ 0,30 por milhão. Hoje roda no plano gratuito (100 mil acessos "
+       "por dia, uns 5 mil usos). IA: cada texto custa menos de 1 centavo de dólar e só "
+       "o gestor dispara; é estimativa nossa, pelo tamanho real dos pedidos e pelo preço "
+       "público do modelo. O custo de verdade é de pessoas: manutenção e operação. "
        "Fontes: ANA (2024), estudo de custos e benefícios da rede hidrometeorológica; "
        "Comissão Global de Adaptação (2019), citada pela OMM.",
-    9: "4:45–5:00 | Fecho. \"O alerta avisa. O SOS Pelotas orienta. Porque informar é "
-       "proteger, e educar é prevenir. Ninguém deveria enfrentar a próxima cheia no "
-       "escuro.\" Chamada para ação: pilotar o SOS Pelotas com a Defesa Civil de "
-       "Pelotas antes da próxima cheia.",
+    9: "4:45–5:00 | Fecho. \"O alerta avisa. O SOS Pelotas orienta. Porque informação é "
+       "o primeiro socorro, e ninguém deveria enfrentar a próxima cheia no escuro.\" "
+       "Chamada para ação: pilotar o SOS Pelotas com a Defesa Civil de Pelotas antes da "
+       "próxima cheia.",
 }
 
 
@@ -516,7 +519,7 @@ def build(out_path):
                "O SOS Pelotas é esse passo")
     cards_fila(s, [
         {"value": "US$ 5", "title": "Para manter no ar",
-         "body": "Por mês, com 10 milhões de acessos. Software livre"},
+         "body": "Hospedagem por mês. A IA soma menos de US$ 1"},
         {"value": "R$ 661", "title": "Evitados por R$ 1",
          "body": "Até esse valor, com alerta de inundação (ANA, 2024)"},
         {"value": "30%", "title": "Menos dano no temporal",
@@ -526,7 +529,7 @@ def build(out_path):
     # 9 — Encerramento: a frase de impacto
     s = deck.add_slide()
     cabecalho(s, 9, escuro=True)
-    frase(s, [("Informar é proteger.", WHITE), ("Educar é prevenir.", GOLD_ESCURO)],
+    frase(s, [("Informação é", WHITE), ("o primeiro socorro", GOLD_ESCURO)],
           y=412, extra="Ninguém deveria enfrentar a próxima cheia no escuro")
 
     for i, slide in enumerate(deck.prs.slides, start=1):
