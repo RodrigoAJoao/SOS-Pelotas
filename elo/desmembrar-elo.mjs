@@ -24,9 +24,6 @@ function page(html,role){
   // 4) módulos carregados antes do script principal
   // config.js primeiro: diz ao sync.js onde está o servidor (vazio = o mesmo do site; no APK, o hospedado)
   const mods=['config.js','sync.js','mapa-gestos.js',...(role==='gestor'?['historico.js','chamados.js','situacao.js','impacto.js']:['historico.js','vendaval.js','risco.js','impacto.js'])].map(m=>`<script src="js/${m}"></script>`).join('');
-  // botões do topo ("versão PC/app" e "voltar à escolha de perfil"): começam escondidos e só voltam no site, onde a
-  // escolha de perfil existe; no app instalado (APK ou PWA na tela inicial) ficam escondidos
-  const topoApp="<script>(function(){var app=window.ELO_APK===true;try{app=app||matchMedia('(display-mode: standalone)').matches||parent.matchMedia('(display-mode: standalone)').matches}catch(e){}var v=document.querySelector('.viewTools');if(v&&!app)v.hidden=false})()</script>";
   const css='<style>#elo .viewTools[hidden]{display:none!important}#elo .serviceChoice .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}'+
     'html body #elo#elo .serviceChoice .tools>button{width:100%;min-width:0;margin:0;height:auto;padding-inline:8px;line-height:1.25;font-size:min(var(--labelSize),4.2vw)}'+
     'html body #elo#elo section[aria-label="Telefones de emergência"] .numbers{margin-top:0}'+
@@ -66,7 +63,7 @@ function page(html,role){
     '#elo .histLegenda .n1::before{opacity:.35}#elo .histLegenda .n2::before{opacity:.6}'+
     '#elo .histLegenda .reg::before{background:repeating-linear-gradient(45deg,white,white 2px,#327097 3px,#327097 4px);border-color:#3983ac}'+
     '</style>';
-  s=once(s,"</div><script>(function(){\n'use strict'","</div>"+css+"<script>window.eloExt={afterRender:[]}</script>"+mods+topoApp+"<script>(function(){\n'use strict'",'scripts');
+  s=once(s,"</div><script>(function(){\n'use strict'","</div>"+css+"<script>window.eloExt={afterRender:[]}</script>"+mods+"<script>(function(){\n'use strict'",'scripts');
   if(role==='morador') s=once(s,"#elo{--tabs:5}","#elo{--tabs:4}",'tabs');
   // gestor: a aba Situação é a de alertas; 4 abas; ícone do chat
   s=once(s,"heading('Alertas','da área','Horário de Pelotas · Boletins deste navegador')","heading('Situação','e alertas','Horário de Pelotas · Alertas publicados para a população')",'titulo alertas');
@@ -225,7 +222,7 @@ function page(html,role){
   s=once(s," <button id=\"useGPS\" class=\"second\" data-do=\"gps\" type=\"button\">${ic('gps',18)}Usar meu GPS</button>\n <div id=\"gpsState\" aria-live=\"polite\"></div>\n","","gps sai do topo da janela");
   s=once(s,"<button type=\"button\" id=\"useArea\" data-do=\"useArea\" class=\"primary\">Salvar localização</button></div>\n",
            "<button type=\"button\" id=\"useArea\" data-do=\"useArea\" class=\"primary\">Salvar localização</button></div>\n <button id=\"useGPS\" class=\"second\" data-do=\"gps\" type=\"button\">${ic('gps',18)}Usar meu GPS</button>\n <div id=\"gpsState\" aria-live=\"polite\"></div>\n","gps abaixo do salvar");
-  // botões do topo começam escondidos (o script topoApp, lá em cima, mostra de novo só no site)
+  // sem a escolha de perfil, os botões do topo "versão PC/app" e "voltar à escolha de perfil" saem
   s=once(s,'<div class="viewTools" role="group" aria-label="Tela e perfil">','<div class="viewTools" role="group" aria-label="Tela e perfil" hidden>','sem botoes de tela e perfil');
   // alerta aberto: sem o botão Apoio
   if(role==="morador") s=once(s," ${b.kind===1&&window.eloVendaval?window.eloVendaval.protocolo(true)+button('Ver orientações completas','alertTab:3','link'):''}\n ${button('Apoio','alertTab:4','second','home')}"," ${window.eloProtocolo&&window.eloProtocolo.tem(b.kind)?window.eloProtocolo.de(b.kind,true)+button('Ver orientações completas','alertTab:3','link'):''}","alerta sem apoio");
@@ -322,7 +319,8 @@ idx=once(idx,"view.hidden=true;launch.hidden=false;view.replaceChildren();child=
 idx=once(idx,"return dataOf(bulletKey,[]).filter(","return [...dataOf(bulletKey,[]),...eloDebugAlertas()].filter(",'debug nos avisos do lancador');
 // ---- PWA e APK (da branch do Diogo): instalar na tela inicial e abrir como app ----
 // Manifesto, ícones e convite para instalar (js/instalar.js). js/config.js também no lançador: no APK ele traz
-// window.ELO_APK. O app instalado (APK ou PWA) é o do cidadão: abre direto nele; no site, a escolha de perfil fica.
+// window.ELO_APK. Sem tela de escolha de perfil (nem no site): abre direto no cidadão, em formato "app" no app
+// instalado e em tela estreita, e "pc" no computador. O gestor entra pelo endereço: ?p=gestor (ou gestor-pc / gestor-app).
 idx=once(idx,'<title>Elo Pelotas · Segurança e localização</title>',
   '<title>Elo Pelotas · Segurança e localização</title>'+
   '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icones/icone.svg" type="image/svg+xml">'+
@@ -330,10 +328,16 @@ idx=once(idx,'<title>Elo Pelotas · Segurança e localização</title>',
   '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">'+
   '<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="SOS Pelotas">'+
   '<script src="js/config.js"></script><script src="js/instalar.js" defer></script>','pwa');
-idx=once(idx,"get('p')||defaultStart\n","get('p')||(window.ELO_APK===true||matchMedia('(display-mode: standalone)').matches?'cidadao-app':'')||defaultStart\n",'app instalado abre no cidadao');
+// perfil: gestor só se o endereço pedir; qualquer outro valor (ou nenhum) abre o cidadão
+// formato: o do endereço (-app / -pc); senão "app" no app instalado e em tela estreita, "pc" no computador
+idx=once(idx,"get('p')||defaultStart\nif(inicio)openProfile(inicio)\n","get('p')||defaultStart||''\n"+
+  "const papel=/^gestor/.test(inicio)?'gestor':'cidadao'\n"+
+  "const formato=/-app$/.test(inicio)?'app':/-pc$/.test(inicio)?'pc':(window.ELO_APK===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(max-width: 700px)').matches?'app':'pc')\n"+
+  "openProfile(papel+'-'+formato)\n",'abre direto no cidadao');
+idx=once(idx,'<div id="launch">','<div id="launch" hidden>','sem tela de escolha');
 // App instalado (Android 15+ desenha por baixo das barras do sistema): o contêiner ganha margem do tamanho das
 // barras. Dentro do iframe essas medidas chegam zeradas, por isso é aqui. Fora do app instalado, env() dá 0.
-idx=once(idx,'</style></head><body>','#view{box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style></head><body>','margem das barras do sistema');
+idx=once(idx,'</style></head><body>','#launch[hidden]{display:none!important}#view{box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style></head><body>','margem das barras do sistema');
 // Tema SOS Pelotas (branch "interface", Jonas Roy): só cores, logo e nome; o layout não muda.
 // As cores vêm de tema-sos.json; as regras de cor e de logo ficam em public/sos.css.
 {
