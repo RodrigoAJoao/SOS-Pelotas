@@ -103,21 +103,33 @@ NOTES = {
        "\"você está seguro\".",
     5: "1:40–1:45 | Chamada da demo. \"Agora, ao vivo, de ponta a ponta. E sem internet.\" "
        "Avance para o slide do celular.",
-    6: "1:45–4:10 | DEMO AO VIVO. Ctrl+Alt+E abre o espelho do celular dentro da "
+    6: "1:45–3:55 | DEMO AO VIVO. Ctrl+Alt+E abre o espelho do celular dentro da "
        "moldura; Ctrl+Alt+F fecha (ver pitch/demo-android). "
        "1) Chega o alerta laranja. 2) Abrir o SOS Pelotas e ligar o MODO AVIÃO na "
        "frente da banca. 3) Localização: a região já alagou ou pode alagar. 4) O que "
        "fazer neste evento. 5) Canais de socorro. 6) Ponto de apoio mais perto. "
        "No fim, feche o espelho e clique uma vez no slide antes de avançar. "
        "Tenha um vídeo de reserva gravado.",
-    7: "4:10–4:40 | Impacto. Na próxima noite de alerta, a Dona Lúcia sabe o que "
+    7: "3:55–4:20 | Impacto. Na próxima noite de alerta, a Dona Lúcia sabe o que "
        "fazer, quem chamar e para onde ir, mesmo sem internet. A Defesa Civil vê os "
        "números por bairro, e nada vai para a população sem uma pessoa aprovar. É "
        "software livre e sem cadastro: o município pode hospedar e manter. E o aviso "
        "do INMET é nacional: outra cidade troca os dados locais e usa.",
-    8: "4:40–5:00 | Fecho. Repita a mensagem central: \"O alerta avisa. O SOS Pelotas "
-       "orienta.\" Chamada para ação: pilotar o SOS Pelotas com a Defesa Civil de Pelotas "
-       "antes da próxima cheia.",
+    8: "4:20–4:45 | Custo e retorno. \"Manter o SOS Pelotas no ar custa US$ 5 por mês, "
+       "e é software livre: sem licença, o município hospeda. Do outro lado, a ANA "
+       "estima que cada real em sistemas de alerta de inundação pode evitar até 661 "
+       "reais em perdas, e um dia de aviso reduz o dano de uma tempestade em 30%. "
+       "Esse retorno só existe se a pessoa age a tempo: é esse passo que o SOS Pelotas "
+       "entrega.\" SE PERGUNTAREM: hoje o app roda no plano gratuito da hospedagem "
+       "(100 mil acessos por dia); os US$ 5 são o plano pago, com 10 milhões de acessos "
+       "por mês, para aguentar um dia de cheia. A IA roda só no servidor, com poucas "
+       "chamadas por evento. O custo de verdade é de pessoas: manutenção e operação. "
+       "Fontes: ANA (2024), estudo de custos e benefícios da rede hidrometeorológica; "
+       "Comissão Global de Adaptação (2019), citada pela OMM.",
+    9: "4:45–5:00 | Fecho. \"O alerta avisa. O SOS Pelotas orienta. Porque informar é "
+       "proteger, e educar é prevenir. Ninguém deveria enfrentar a próxima cheia no "
+       "escuro.\" Chamada para ação: pilotar o SOS Pelotas com a Defesa Civil de "
+       "Pelotas antes da próxima cheia.",
 }
 
 
@@ -496,11 +508,26 @@ def build(out_path):
          "body": "O aviso do INMET é nacional: basta trocar os dados locais"},
     ])
 
-    # 8 — Encerramento
+    # 8 — Custo e retorno: o que custa manter no ar e o que a prevenção evita
     s = deck.add_slide()
-    cabecalho(s, 8, escuro=True)
-    frase(s, [("O alerta avisa.", MID), (f"O {APP} orienta", GOLD_ESCURO)], y=412,
-          extra="Vamos pilotar com a Defesa Civil de Pelotas antes da próxima cheia")
+    cabecalho(s, 8)
+    titulo(s, [("Custa pouco. ", NAVY), ("Evita muito", GOLD)],
+           sub="O alerta só reduz o dano se a pessoa age a tempo. "
+               "O SOS Pelotas é esse passo")
+    cards_fila(s, [
+        {"value": "US$ 5", "title": "Para manter no ar",
+         "body": "Por mês, com 10 milhões de acessos. Software livre"},
+        {"value": "R$ 661", "title": "Evitados por R$ 1",
+         "body": "Até esse valor, com alerta de inundação (ANA, 2024)"},
+        {"value": "30%", "title": "Menos dano no temporal",
+         "body": "Com 24 horas de aviso (Comissão Global de Adaptação)"},
+    ])
+
+    # 9 — Encerramento: a frase de impacto
+    s = deck.add_slide()
+    cabecalho(s, 9, escuro=True)
+    frase(s, [("Informar é proteger.", WHITE), ("Educar é prevenir.", GOLD_ESCURO)],
+          y=412, extra="Ninguém deveria enfrentar a próxima cheia no escuro")
 
     for i, slide in enumerate(deck.prs.slides, start=1):
         slide.notes_slide.notes_text_frame.text = NOTES[i]
