@@ -121,7 +121,7 @@ material-hackapel/    material de apoio do evento
 ## Equipe Pastel de Santa Clara
 
 - Diogo Pereira Ribeiro
-- Jonas Roy
+- Jonas Manfroi Roy
 - Lucas Kayser Vincensi
 - Marcos Vinícius Martins Cardoso
-- Rodrigo João
+- Rodrigo Aschidamini João
