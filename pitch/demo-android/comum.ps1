@@ -138,8 +138,31 @@ function Get-TelaCelular([string]$Adb, [string]$Serial) {
 
 # ---------- tela do notebook ----------
 
-# Monitor principal. Com o projetor em "Duplicar" (Win+P), é o que aparece no telão.
+# Tela do celular no slide da demo (o slide com a moldura de celular), em px do slide de
+# 1920 x 1080. Os mesmos números estão em pitch/build_deck.py (QUADRO). Ao mudar aqui, mude lá.
+$script:QuadroSlide = @{ X = 745; Y = 75; Largura = 430; Altura = 930 }
+
+# Monitor principal, em pixels reais. Com o projetor em "Duplicar" (Win+P), é o que aparece no telão.
+# O scrcpy posiciona a janela em pixels reais. Com a escala do Windows em 125% ou 150%, a medida
+# comum da tela vem reduzida (1920 x 1080 vira 1536 x 864), então a medida real é pedida ao Windows.
 function Get-Monitor {
+    try {
+        Add-Type -Namespace SosPelotas -Name Tela -MemberDefinition @'
+[DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr hWnd);
+[DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr hWnd, IntPtr hDC);
+[DllImport("gdi32.dll")] public static extern int GetDeviceCaps(IntPtr hdc, int nIndex);
+'@
+        $dc = [SosPelotas.Tela]::GetDC([IntPtr]::Zero)
+        try {
+            $w = [SosPelotas.Tela]::GetDeviceCaps($dc, 118)   # DESKTOPHORZRES: largura real
+            $h = [SosPelotas.Tela]::GetDeviceCaps($dc, 117)   # DESKTOPVERTRES: altura real
+        } finally {
+            [void][SosPelotas.Tela]::ReleaseDC([IntPtr]::Zero, $dc)
+        }
+        if ($w -gt 0 -and $h -gt 0) {
+            return [pscustomobject]@{ X = 0; Y = 0; Largura = $w; Altura = $h }
+        }
+    } catch { }
     try {
         Add-Type -AssemblyName System.Windows.Forms
         $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -149,20 +172,43 @@ function Get-Monitor {
     }
 }
 
-# Posição e tamanho da janela: celular em pé, no lado direito, centralizado na altura.
-# Valores passados (X, Y, Largura, Altura em pixels) têm prioridade sobre o cálculo.
-function Get-Geometria($Monitor, $Tela, [int]$AlturaPct = 80, [int]$MargemPct = 6,
+# Posição e tamanho da janela do espelho, em pixels da tela.
+# Padrão: dentro da moldura de celular do slide. O slide em tela cheia é ajustado à tela (com
+# faixas se ela não for 16:9) e o celular inteiro cabe no quadro, sem distorcer.
+#   TamanhoPct           tamanho em relação ao quadro (100 = encaixa)
+#   DeslocaX, DeslocaY   ajuste fino em pixels (positivo = para a direita e para baixo)
+#   NaDireita            sem a moldura: no lado direito da tela, com AlturaPct e MargemPct
+#   X, Y, Largura, Altura em pixels têm prioridade sobre o cálculo.
+function Get-Geometria($Monitor, $Tela, [int]$TamanhoPct = 100, [int]$DeslocaX = 0, [int]$DeslocaY = 0,
+                       [switch]$NaDireita, [int]$AlturaPct = 80, [int]$MargemPct = 6,
                        [int]$X = -1, [int]$Y = -1, [int]$Largura = 0, [int]$Altura = 0) {
-    if ($Altura -gt 0) { $h = $Altura } else { $h = [int][math]::Round($Monitor.Altura * $AlturaPct / 100) }
+    if ($Tela) { $prop = $Tela.Largura / $Tela.Altura } else { $prop = 9 / 19.5 }
+    if ($NaDireita) {
+        $h = $Monitor.Altura * $AlturaPct / 100
+        $w = $h * $prop
+        $cx = $Monitor.X + $Monitor.Largura - $Monitor.Largura * $MargemPct / 100 - $w / 2
+        $cy = $Monitor.Y + $Monitor.Altura / 2
+    } else {
+        $escala = [math]::Min($Monitor.Largura / 1920, $Monitor.Altura / 1080)
+        $q = $script:QuadroSlide
+        $qw = $q.Largura * $escala * $TamanhoPct / 100
+        $qh = $q.Altura * $escala * $TamanhoPct / 100
+        $h = [math]::Min($qh, $qw / $prop)
+        $w = $h * $prop
+        $cx = $Monitor.X + ($Monitor.Largura - 1920 * $escala) / 2 + ($q.X + $q.Largura / 2) * $escala + $DeslocaX
+        $cy = $Monitor.Y + ($Monitor.Altura - 1080 * $escala) / 2 + ($q.Y + $q.Altura / 2) * $escala + $DeslocaY
+    }
+    if ($Altura -gt 0) { $h = $Altura; $w = $h * $prop }
     if ($Largura -gt 0) { $w = $Largura }
-    elseif ($Tela) { $w = [int][math]::Round($h * $Tela.Largura / $Tela.Altura) }
-    else { $w = [int][math]::Round($h * 9 / 19.5) }
-    if ($X -ge 0) { $px = $X } else { $px = $Monitor.X + $Monitor.Largura - $w - [int][math]::Round($Monitor.Largura * $MargemPct / 100) }
-    if ($Y -ge 0) { $py = $Y } else { $py = $Monitor.Y + [int][math]::Round(($Monitor.Altura - $h) / 2) }
-    return [pscustomobject]@{ X = $px; Y = $py; Largura = $w; Altura = $h }
+    $px = $cx - $w / 2
+    $py = $cy - $h / 2
+    if ($X -ge 0) { $px = $X }
+    if ($Y -ge 0) { $py = $Y }
+    return [pscustomobject]@{
+        X = [int][math]::Round($px); Y = [int][math]::Round($py)
+        Largura = [int][math]::Round($w); Altura = [int][math]::Round($h)
+    }
 }
-
-# ---------- mensagens ----------
 
 # No console, escreve. Com -Janela (atalho de teclado, sem console), abre uma caixa por cima de tudo.
 function Show-Mensagem([string]$Texto, [switch]$Erro, [switch]$Janela) {
