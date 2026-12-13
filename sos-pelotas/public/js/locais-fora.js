@@ -86,7 +86,7 @@
     return `<section class="panel box stack eloFora" aria-labelledby="eloForaTit"><h2 id="eloForaTit">Locais na lista do cidadão</h2>
 <p class="muted">Escolas, saúde, postos, igrejas e mercados que o cidadão vê na aba Abrigo e no mapa. Retire o que não deve ser procurado agora, como uma escola alagada ou um posto fechado. Vale para todos os aparelhos, inclusive sem internet depois que receberem a lista.</p>
 ${online() ? '' : '<p class="alert">Sem conexão com o servidor: não dá para mudar a lista agora.</p>'}
-<h3>Pontos de apoio com situação · ${marcados.length}</h3>${marcados.length ? `<ul class="foraLista">${marcados.map(p => linha(p, false)).join('')}</ul>` : '<p class="muted">Nenhum. Toque num ponto no mapa ou em "Situação" num local da lista.</p>'}
+<h3>Pontos de apoio com situação · ${marcados.length}</h3>${marcados.length ? `<ul class="foraLista">${marcados.map(p => linha(p, false)).join('')}</ul>` : '<p class="muted">Nenhum. Procure o local abaixo e toque em "Situação".</p>'}
 <h3>Retirados · ${retirados.length}</h3>${retirados.length ? `<ul class="foraLista">${retirados.map(p => linha(p, true)).join('')}</ul>` : '<p class="muted">Nenhum local retirado.</p>'}
 <h3>Procurar um local</h3><div class="foraFiltro"><label>Bairro<select id="eloForaBairro"><option value="">Todos</option>${bairros.map(([c, n]) => `<option value="${esc(c)}" ${c === F.bairro ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
 <label>Nome<input id="eloForaBusca" type="search" value="${esc(F.busca)}" placeholder="Ex.: escola, UBS, posto"></label></div>
@@ -209,5 +209,7 @@ ${online() ? '' : '<p class="alert">Sem conexão com o servidor: não dá para m
 
   // abrir pela "origem" de um abrigo (a chave do local padrão) ou pelo próprio local
   const abrir = k => abrirAbrigo(typeof k === 'string' ? k : chave(k))
-  window.eloLocaisFora = { chave, fora, painel, abrir, abrigoDe, situacao }
+  // vindo do cartão do mapa: a lista da aba Apoio já abre filtrada no local
+  const procurar = p => { if (p) { F.bairro = p.code || ''; F.busca = p.name || '' } }
+  window.eloLocaisFora = { chave, fora, painel, abrir, abrigoDe, situacao, procurar }
 })()

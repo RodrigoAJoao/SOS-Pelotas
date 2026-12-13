@@ -6,6 +6,7 @@ import path from 'node:path';
 import { promises as fs, createReadStream } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { abrirEstado, lerJson, gravarJsonAtomico } from './estado.js';
+import { abrirRegistros } from './registros.js';
 import { criarFontes } from './fontes.js';
 import { cenarioValido } from './ia.js';
 import { criarApi, redigir, ErroHttp, LIMITE_CORPO, LOCAL, PIN_MINIMO } from './api.js';
@@ -123,6 +124,7 @@ export async function criarApp({
   const log = redigir(env, registrar); // estado, fontes e rotas: nenhum log escreve a chave da IA
   const estado = await abrirEstado(path.join(dirData, 'estado.json'), { registrar: log });
   const arquivoCache = path.join(dirData, 'cache-fontes.json');
+  const registros = await abrirRegistros(path.join(dirData, 'registros.json'), { registrar: log });
   const fontes = fontesDeFora ?? criarFontes({
     env,
     fetchImpl,
@@ -151,7 +153,7 @@ export async function criarApp({
 
   const lerHistorico = () => lerJson(path.join(dirPublic, 'dados', 'historico_alagamentos.json'), null).catch(() => null);
   const lerVendaval = () => lerJson(path.join(dirPublic, 'dados', 'vendaval_2026-08-06.json'), null).catch(() => null);
-  const api = criarApi({ estado, fontes, lerCenario, lerHistorico, lerVendaval, env, fetchImpl, registrar, versao });
+  const api = criarApi({ estado, fontes, lerCenario, lerHistorico, lerVendaval, env, fetchImpl, registrar, versao, registros });
 
   async function tratarApi(req, res, caminho) {
     const r = await api.tratar({

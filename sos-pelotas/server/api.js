@@ -8,6 +8,8 @@ import {
   analisarImpacto, fatosDoImpacto, INSTRUCAO_IMPACTO, textoModeloImpacto, analisePublica, alertaVigente, ultimaVersao,
   inicioDoAlerta, picoDesde, indiceDoNivel,
 } from './impacto.js';
+import { rotasAcompanhamento, ROTAS_PRIVADAS } from './acompanhamento.js';
+import { registrosEmMemoria } from './registros.js';
 
 export const LIMITE_CORPO = 1024 * 1024; // 1 MB
 const MAX_ITENS = 500; // tamanho máximo das listas de alertas e de abrigos
@@ -77,6 +79,7 @@ export function criarApi({
   lerVendaval = async () => null, // public/dados/vendaval_2026-08-06.json (corredor de 06/08/2026) ou null
   pendentes = pendentesEmMemoria(),
   pendentesImpacto = pendentesEmMemoria(), // análises de impacto à espera de aprovação
+  registros = registrosEmMemoria(), // trajetos compartilhados e métricas de uso (fora do estado público)
   env = {},
   fetchImpl = globalThis.fetch,
   registrar = console.log,
@@ -409,6 +412,10 @@ export function criarApi({
     },
   };
 
+  // Guia até o local (trajetos) e métricas de uso: ver acompanhamento.js.
+  const rotasCidadao = rotasAcompanhamento({ registros, exigirPin, ErroHttp });
+  Object.assign(rotas, rotasCidadao);
+
   // A rota de conferir o PIN só existe quando há PIN (sem GESTOR_PIN não há o que conferir).
   if (resumoPin) {
     rotas['POST /api/pin/conferir'] = async (p) => {
@@ -460,7 +467,10 @@ export function criarApi({
       const { __status = 200, ...resto } = corpo;
       // Leituras são públicas: o app instalado (APK) roda em outra origem e precisa ler alertas e abrigos.
       // Gravações ficam sem CORS (e com PIN quando há GESTOR_PIN).
-      const cors = p.metodo === 'GET' ? { 'Access-Control-Allow-Origin': '*' } : {};
+      // Exceções: posição de pessoas e métricas (gestor) nunca têm CORS; os envios do cidadão (eventos e trajeto) têm,
+      // para o app instalado gravar sem pré-consulta (o corpo vai como text/plain).
+      const doCidadao = p.metodo === 'POST' && /^\/api\/(eventos|trajeto(\/parar)?)$/.test(p.caminho);
+      const cors = (p.metodo === 'GET' && !ROTAS_PRIVADAS.has(p.caminho)) || doCidadao ? { 'Access-Control-Allow-Origin': '*' } : {};
       return { status: __status, corpo: Array.isArray(corpo) ? corpo : resto, cabecalhos: cors };
     } catch (e) {
       const status = e instanceof ErroHttp ? e.status : 500;

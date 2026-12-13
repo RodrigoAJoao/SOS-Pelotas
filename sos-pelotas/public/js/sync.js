@@ -107,7 +107,8 @@
   async function call(method, path, body, ms) {
     const headers = {}
     if (body !== undefined) headers['content-type'] = 'application/json'
-    if (pin && method !== 'GET') headers['x-gestor-pin'] = pin
+    // Leituras privadas do gestor (trajetos e métricas) também levam o PIN.
+    if (pin && (method !== 'GET' || /^\/?api\/(trajetos|metricas)\b/.test(path))) headers['x-gestor-pin'] = pin
     const r = await fetch(url(path), {
       method, headers, cache: 'no-store',
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -247,6 +248,12 @@
 
   window.eloApi = {
     get: p => call('GET', p),
+    // Envio do cidadão (eventos e trajeto): JSON como text/plain, sem PIN; o app instalado grava sem pré-consulta CORS.
+    enviarCidadao: async (p, corpo) => {
+      const r = await fetch(url(p), { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(corpo), cache: 'no-store', keepalive: true, signal: AbortSignal.timeout(10000) })
+      if (!r.ok) { const e = new Error('Erro ' + r.status); e.status = r.status; throw e }
+      return r.json().catch(() => ({}))
+    },
     send,
     estado: () => S.estado,
     aoVivo: () => S.aoVivo,

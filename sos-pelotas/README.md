@@ -71,7 +71,9 @@ Postos de combustível, igrejas e mercados da aba Abrigo vêm do OpenStreetMap (
 
 Abaixo do nome de cada local aparece a rua e o bairro. O bairro vem do mapa; a rua é a do endereço do Censo 2022 (IBGE) mais próximo do local, até 120 m, e pode sair a rua do lado num local de esquina. Os nomes ficam em `dados/ruas_locais.json` (só o nome da rua, sem número), gerado por `python -I gerar_ruas_locais.py` em `sos-pelotas/dados/` a partir de `dados/saida/domicilios.csv`; o gerador das páginas lê esse arquivo. Abrigos cadastrados pelo gestor mostram o endereço informado e o bairro.
 
-Com alerta ativo para o local da pessoa, a aba Contatos mostra um botão para cada alerta, acima das Orientações, na cor da gravidade (rosa moderada, laranja severa, vermelho extrema); tocar abre o alerta. A aba Mapa não tem mais esses botões.
+Com alerta ativo para o local da pessoa, a aba Contatos destaca a orientação do evento em vigor (fundo claro na cor da gravidade). O botão do alerta que ficava acima das Orientações saiu; o alerta continua na aba Alertas.
+
+A malha de ruas do guia até o local (`public/dados/malha_ruas.json`, cerca de 480 KB) vem do OpenStreetMap (© colaboradores do OpenStreetMap, licença ODbL). Para atualizar, rode a consulta Overpass descrita no topo de `dados/gerar_malha_ruas.mjs`, salve a resposta e rode `node dados/gerar_malha_ruas.mjs <resposta.json> [mais.json…]` em `sos-pelotas/` (aceita mais de um arquivo, por exemplo quando a resposta vem cortada e os pontos que faltaram são baixados à parte).
 
 Os chamados de ajuda das abas Mapa e Info do gestor são fictícios, gerados por `node dados/gerar_chamados_exemplo.mjs` (rodar em `sos-pelotas/`) em `public/dados/exemplo/chamados.json`. O formato (protocolo, bairro, tipo, prioridade, status, pessoas) é uma proposta para a integração com a triagem por WhatsApp; para usar dados reais, troque a origem em `public/js/chamados.js`.
 
@@ -156,18 +158,21 @@ O terreno não diz por onde o vento passa: em 06/08/2026 a faixa destruída teve
 
 - Os avisos do INMET para Pelotas (lidos pelo servidor a cada 15 minutos) aparecem sozinhos no app do cidadão como alertas, com o texto do INMET, a fonte ("Aviso do INMET · Tempestade · laranja"), a validade e, se ainda não começou, a hora de início (`public/js/sync.js`, `inmetAlertas`). Grau do INMET: amarelo = gravidade moderada, laranja = severa, vermelho = extrema. "Tempestade" conta como vendaval.
 - **Um cartão por tipo de evento:** o INMET emite avisos sobrepostos (um amarelo para a região toda e laranjas para o pior momento, um por janela de tempo). O app mostra o mais grave em vigor agora (ou, se nenhum começou, o próximo) e uma linha "Depois:" com os que continuam, em ordem de fim. A escolha é feita pelo código, sem IA, e vale sem internet.
-- Valem para o mapa, os botões de Contatos e o guia em destaque, como os alertas publicados, e ficam guardados para uso sem internet até o fim da validade.
+- Valem para o mapa e o guia em destaque em Contatos, como os alertas publicados, e ficam guardados para uso sem internet até o fim da validade.
 - Quando o gestor publica o aviso como alerta ("Publicar como alerta" na aba Info), o aviso automático sai e fica só o alerta da Defesa Civil, com a orientação escrita por ela.
 - A janela do alerta mostra o texto do próprio alerta: "O que diz o INMET" ou "Orientação do alerta".
 
 ## Painel do gestor
 
-Quatro abas, focadas em criar, editar e enviar alertas ao cidadão:
+Sete abas, focadas em criar, editar e enviar alertas ao cidadão (no menu, nesta ordem):
 
 - **Alertas:** alertas em vigor, "Novo alerta" (formulário, modelos e arquivo CAP), atualizar e encerrar. No topo, "Avisos online": os avisos do INMET para Pelotas, a mesma fonte que o cidadão recebe, com "Publicar como alerta".
 - **Histórico:** alertas encerrados e vencidos, com as versões anteriores.
-- **Mapa:** o mapa do cidadão, mas a lista "Alerta no mapa" troca entre os alertas em vigor (inclusive os avisos do INMET): o mapa pinta só o alerta escolhido e aproxima na área dele. Os pontos de apoio aparecem sempre. Tocar num ponto mostra o cartão com "Situação do local"; abaixo do mapa ficam os abrigos cadastrados e os locais na lista do cidadão.
+- **Mapa:** o mapa do cidadão, mas a lista "Alerta no mapa" troca entre os alertas em vigor (inclusive os avisos do INMET): o mapa pinta só o alerta escolhido e aproxima na área dele. Os pontos de apoio aparecem sempre. Tocar num ponto mostra o cartão do local com "Gerenciar na aba Apoio", que abre a aba Apoio já filtrada naquele local.
+- **Apoio:** tudo o que é cadastro e gestão de locais, fora do mapa: abrigos cadastrados e "Cadastrar local", e "Locais na lista do cidadão" (procurar por bairro ou nome, "Situação" e "Retirar da lista").
 - **Análise:** o mesmo mapa de risco, com o histórico de alagamentos em liga/desliga, as leituras do nível do canal (FURG e Defesa Civil RS) e o resumo da situação.
+- **Acompanhamento** ("Trajetos" no celular): quem está indo até um local pelo guia do app e ligou "Compartilhar minha localização". Lista com código da pessoa, destino, distância e tempo que faltam e última atualização; tocar abre o mapa com a posição, o caminho já feito (tracejado) e o que falta pelas ruas (azul). Atualiza a cada 15 segundos (`public/js/acompanhamento.js`).
+- **Métricas:** comportamento de uso, anônimo, por período (24 horas, 7 ou 30 dias): cliques em cada contato (193, 192, 199, 190 e WhatsApp), contatos por bairro e por hora do dia, guias iniciados, chegadas, taxa de chegada, tempo médio e destinos mais procurados.
 
 O mapa de chamados e a aba Info saíram. `public/js/chamados.js` continua no projeto, mas o gestor não o carrega.
 
@@ -185,7 +190,7 @@ O mapa de chamados e a aba Info saíram. `public/js/chamados.js` continua no pro
 
 ## Tela de computador
 
-A partir de 1000 px de largura, as abas ficam no centro exato do cabeçalho, alinhado às bordas do conteúdo, e cada aba usa a largura em duas colunas: o mapa à esquerda e os controles à direita (Mapa do cidadão, Mapa e Análise do gestor); os alertas à esquerda e notificações e avisos anteriores à direita (Alertas do cidadão); os telefones ao lado dos alertas e das orientações (Contatos); os locais em grade (Abrigo); os alertas ao lado dos avisos online do INMET (Alertas do gestor); o histórico em grade; os abrigos cadastrados ao lado da lista de locais (Mapa do gestor). Entre 761 e 999 px, uma coluna centralizada. No celular nada muda. As regras ficam no estilo `eloLayoutPc` do gerador; cada aba marca o seu número em `#content[data-page]`.
+A partir de 1000 px de largura, as abas ficam no centro exato do cabeçalho, alinhado às bordas do conteúdo, e cada aba usa a largura em duas colunas: o mapa à esquerda e os controles à direita (Mapa do cidadão, Mapa e Análise do gestor); os alertas à esquerda e notificações e avisos anteriores à direita (Alertas do cidadão); os telefones ao lado dos alertas e das orientações (Contatos); os locais em grade (Abrigo); os alertas ao lado dos avisos online do INMET (Alertas do gestor); o histórico em grade; os abrigos cadastrados ao lado da lista de locais (Apoio do gestor); o mapa do guia ao lado do painel do trajeto (Guia do cidadão); as métricas em duas colunas. Entre 1000 e 1210 px o menu fica numa linha própria, abaixo do logo. Entre 761 e 999 px, uma coluna centralizada. No gestor, de 761 a 1279 px, o menu usa os rótulos curtos ("Trajetos" no lugar de "Acompanhamento"). No celular nada muda. As regras ficam no estilo `eloLayoutPc` do gerador; cada aba marca o seu número em `#content[data-page]`.
 
 ## Listas de seleção
 
@@ -202,13 +207,30 @@ As listas de escolha (bairro, fenômeno, gravidade e filtros) usam um componente
 - **Chuva intensa:** tem guia fixo em três partes, como inundação e vendaval (`public/js/vendaval.js`).
 - **Os textos de baixo risco e dos três guias precisam ser validados com a Defesa Civil.**
 
+## Guia até o local (cidadão)
+
+Aba **Guia**: escolher um abrigo ou ponto de apoio (a lista mostra os 12 mais próximos, abrigos primeiro) ou tocar em "Ir até o local" no cartão de um local no mapa ou num abrigo da aba Abrigo. O app desenha o caminho pelas ruas, mostra a próxima instrução no topo ("Em 120 m · Vire à direita na Rua X"), a distância e o tempo, e acompanha a pessoa pelo GPS.
+
+- **Sem internet:** o caminho é calculado no próprio aparelho, com a malha de ruas do OpenStreetMap (`public/dados/malha_ruas.json`) e o mapa de fundo guardados na cópia offline e no APK (`public/js/rotas.js`). Testado com o servidor desligado.
+- **A pé ou de carro:** a pé por padrão; de carro respeita mão única e avisa para não entrar em rua alagada (a malha não sabe quais ruas estão alagadas).
+- **Fora do caminho:** a mais de 45 m da rota por duas leituras seguidas, o caminho é refeito a partir da posição atual.
+- **Chegada:** a menos de 35 a 60 m do local (conforme a precisão do GPS), o app mostra "Você chegou" e registra a chegada nas métricas.
+- **Sem GPS:** depois de 15 segundos sem sinal, ou com o GPS negado, parte do local escolhido no app e avisa.
+- **Compartilhar minha localização:** desligado por padrão. Ligado, a posição vai ao servidor a cada 20 segundos, só enquanto o guia estiver aberto, com um código anônimo; some ao desligar, ao encerrar o guia, 2 horas depois da chegada ou 6 horas sem notícias.
+
+### Métricas e privacidade
+
+- **Eventos:** cliques em telefones e no WhatsApp, guia iniciado, chegada e guia encerrado. Cada aparelho tem um número aleatório (`elo-dispositivo`), sem nome, telefone ou posição; vai junto só o bairro escolhido no app. Sem internet, os eventos ficam numa fila no aparelho e são enviados quando a conexão volta (`public/js/guia.js`).
+- **Servidor:** `POST /api/eventos`, `POST /api/trajeto` e `POST /api/trajeto/parar` aceitam envios do app sem PIN (no máximo 30 por minuto por endereço). Ficam num armazenamento à parte do estado público (`data/registros.json` no Node; tabela `dados` do D1 na Cloudflare): eventos por 30 dias. `GET /api/trajetos` e `GET /api/metricas` são só do gestor, com PIN, e sem CORS. Nada disso aparece em `GET /api/estado` (`server/acompanhamento.js`, testes em `server/test/acompanhamento.test.js`).
+- **Cloudflare:** o Worker do cidadão (`sos`, sem PIN) aceita só essas três rotas de envio; o resto continua recusado. Elas têm limite próprio, `LIMITE_CIDADAO` (60 por minuto por endereço), separado das gravações do gestor. Publique os dois Workers de novo (`npm run deploy:todos`) para valer.
+
 ## Regras do produto
 
 - O código faz as contas, a IA só escreve, o código confere cada número e uma pessoa aprova.
 - Avisos oficiais do INMET chegam ao cidadão como o INMET emitiu, com a fonte; texto da IA nunca chega sem aprovação.
 - O app nunca diz que alguém ou algum lugar está seguro.
 - Toda informação mostra quando foi atualizada.
-- A rua e a localização do morador ficam só no aparelho.
+- A rua e a localização do morador ficam só no aparelho, a não ser que a pessoa ligue "Compartilhar minha localização" no guia; aí só o gestor vê, com PIN, até a chegada.
 - Os níveis das estações têm referências diferentes e não são comparados entre si.
 
 ## Mapa de fundo (ruas, água e nomes)
@@ -229,4 +251,6 @@ Todos os mapas do app (Mapa e alerta do cidadão, escolha de local, Mapa de cham
 - Pontos de apoio sugeridos são escolas fora da área baixa, não abrigos oficiais.
 - Fora de `127.0.0.1` o app precisa de HTTPS para funcionar offline no celular.
 - O mapa de fundo precisa de WebGL; não foi testado num celular real nem no iPhone.
+- O guia foi testado com GPS simulado no navegador, não andando com um celular de verdade. A malha de ruas é a do OpenStreetMap e não sabe quais ruas estão alagadas ou bloqueadas.
+- Atrás de uma mesma rede de celular (CGNAT) muitos aparelhos dividem o mesmo endereço; o limite de envios por endereço pode atrasar métricas (elas ficam na fila do aparelho e são reenviadas).
 - O corredor do vendaval de 06/08/2026 é uma linha reta pelo relato da Defesa Civil; o traçado real não foi publicado.

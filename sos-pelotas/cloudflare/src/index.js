@@ -7,7 +7,7 @@
 import { criarApi, redigir, ErroHttp, LIMITE_CORPO, PIN_MINIMO } from '../../server/api.js';
 import { criarFontes } from '../../server/fontes.js';
 import { cenarioValido } from '../../server/ia.js';
-import { armazemD1, estadoD1, pendentesD1 } from './armazem-d1.js';
+import { armazemD1, estadoD1, pendentesD1, registrosD1 } from './armazem-d1.js';
 
 const VERSAO = '0.1.0';
 const RECARREGAR_FONTES_MS = 30_000; // cada cópia relê o cache das fontes no D1 no máximo a cada 30 s
@@ -120,6 +120,7 @@ export function montar(env, { fetchImpl = (...a) => fetch(...a), registrar = con
   const api = criarApi({
     estado, fontes, lerCenario, lerHistorico, lerVendaval, env: envApi, fetchImpl, registrar, versao: VERSAO,
     pendentes: pendentesD1(armazem), pendentesImpacto: pendentesD1(armazem, 3_600_000, 'impacto:'),
+    registros: registrosD1(armazem),
   });
   const pin = (env.GESTOR_PIN ?? '').trim();
   // Na Cloudflare todo pedido vem pela rede: sem PIN, ou com PIN curto, nada é gravado.
@@ -145,7 +146,15 @@ export function montar(env, { fetchImpl = (...a) => fetch(...a), registrar = con
         return env.ASSETS.fetch(request);
       }
       const ip = request.headers.get('cf-connecting-ip') ?? 'desconhecido';
-      if (request.method !== 'GET') {
+      // Envios do app do cidadão (métricas anônimas e trajeto compartilhado no guia): sem PIN, também no Worker
+      // "sos", que não tem PIN. Limite próprio (LIMITE_CIDADAO), separado do limite das gravações do gestor.
+      const doCidadao = request.method === 'POST' && /^\/api\/(eventos|trajeto(\/parar)?)$/.test(url.pathname);
+      if (doCidadao) {
+        if (env.LIMITE_CIDADAO && typeof env.LIMITE_CIDADAO.limit === 'function') {
+          const { success } = await env.LIMITE_CIDADAO.limit({ key: chaveDoIp(ip) });
+          if (!success) return json(429, { erro: 'Muitos envios. Espere um minuto.' }, { 'Retry-After': '60' });
+        }
+      } else if (request.method !== 'GET') {
         if (problemaPin) return json(403, { erro: problemaPin });
         // Limite de tentativas fora da memória do Worker (vale para todas as cópias): binding LIMITE_ESCRITA.
         if (env.LIMITE_ESCRITA && typeof env.LIMITE_ESCRITA.limit === 'function') {

@@ -23,7 +23,8 @@
   // Limite de gravações e tentativas de PIN por endereço (IPv6 pelo /64), contado pela Cloudflare para
   // todas as cópias do Worker: 20 por minuto. Leituras não passam por ele.
   "ratelimits": [
-    { "name": "LIMITE_ESCRITA", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
+    { "name": "LIMITE_ESCRITA", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
+    { "name": "LIMITE_CIDADAO", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
   ],
   // Lê FURG e INMET a cada 10 minutos (horário UTC).
   "triggers": { "crons": ["*/10 * * * *"] },
@@ -43,7 +44,8 @@
         { "binding": "DB", "database_name": "elo-pelotas", "database_id": "fb25cd30-389b-482b-874a-29b51a8e35af" }
       ],
       "ratelimits": [
-        { "name": "LIMITE_ESCRITA", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
+        { "name": "LIMITE_ESCRITA", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
+    { "name": "LIMITE_CIDADAO", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
       ],
       // FURG e INMET já são lidos pelo Worker do cidadão (mesmo banco): aqui não repete
       "triggers": { "crons": [] }

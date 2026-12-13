@@ -186,5 +186,6 @@
     .observe(document.documentElement, { childList: true, subtree: true })
   addEventListener('resize', () => pool.forEach(m => m.agenda && m.agenda()))
   procurar()
-  G.eloMapaBase = { pool, sincronizar: () => pool.forEach(m => m.agenda && m.agenda()) }
+  // estilo: o mesmo mapa real para quem precisa de um mapa próprio e interativo (guia até o local, acompanhamento do gestor)
+  G.eloMapaBase = { pool, sincronizar: () => pool.forEach(m => m.agenda && m.agenda()), estilo: preparar }
 })()

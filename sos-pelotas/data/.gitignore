@@ -3,3 +3,4 @@ cache-fontes.json
 *.tmp
 *.corrompido-*
 pin-atual.txt
+registros.json

@@ -42,6 +42,12 @@ function d1Falso() {
         if (/^DELETE FROM dados WHERE chave = \?/.test(sql)) { linhas.delete(args[0]); return res(1); }
         throw new Error('run() inesperado: ' + sql);
       },
+      async all() {
+        if (!/^SELECT chave, valor FROM dados WHERE chave >= \? AND chave < \?/.test(sql)) throw new Error('all() inesperado: ' + sql);
+        const results = [...linhas].filter(([k, l]) => k >= args[0] && k < args[1] && (l.expira === null || l.expira > args[2]))
+          .map(([chave, l]) => ({ chave, valor: l.valor }));
+        return { success: true, results };
+      },
     };
     return exec;
   };
@@ -263,4 +269,29 @@ test('morador.html e gestor.html saem direto (200), sem o redirecionamento que q
 test('a exportação padrão tem fetch e scheduled (formato de Worker)', () => {
   assert.equal(typeof worker.fetch, 'function');
   assert.equal(typeof worker.scheduled, 'function');
+});
+
+test('Worker do cidadão sem PIN aceita os envios do app (métricas e trajeto); a leitura fica só para o gestor com PIN', async () => {
+  const DB = d1Falso();
+  const cidadao = montar({ DB, ASSETS: assetsFalsos(), PERFIL: 'cidadao', LIMITE_CIDADAO: limitadorFalso(5) }, { fetchImpl: fetchFalso, registrar: () => {} });
+  const em = new Date().toISOString();
+  const ev = await pedir(cidadao, 'POST', '/api/eventos', { corpo: { dispositivo: 'aparelho-cf', eventos: [{ tipo: 'contato', detalhe: '199', bairro: 'CE.1.1', em }] } });
+  assert.equal(ev.status, 200);
+  assert.equal(ev.headers.get('access-control-allow-origin'), '*');
+  const tr = await pedir(cidadao, 'POST', '/api/trajeto', { corpo: { id: 'b1b2c3d4e5f60718', destino: { x: 600, y: 400, nome: 'Escola Z' }, modo: 'pe', pos: { x: 590, y: 390 }, situacao: 'a_caminho', iniciado_em: em } });
+  assert.equal(tr.status, 200);
+  // o resto continua fechado no Worker sem PIN, e a leitura das posições também
+  assert.equal((await pedir(cidadao, 'PUT', '/api/alertas', { corpo: [] })).status, 403);
+  assert.equal((await pedir(cidadao, 'GET', '/api/trajetos')).status, 403);
+  // limite próprio dos envios do cidadão
+  for (let i = 0; i < 3; i++) await pedir(cidadao, 'POST', '/api/trajeto/parar', { corpo: { id: 'c1b2c3d4e5f60718' } });
+  assert.equal((await pedir(cidadao, 'POST', '/api/trajeto/parar', { corpo: { id: 'c1b2c3d4e5f60718' } })).status, 429);
+
+  const gestor = montar({ DB, ASSETS: assetsFalsos(), PERFIL: 'gestor', GESTOR_PIN: PIN }, { fetchImpl: fetchFalso, registrar: () => {} });
+  const l = await pedir(gestor, 'GET', '/api/trajetos', { cabecalhos: { 'x-gestor-pin': PIN } });
+  assert.equal(l.status, 200);
+  assert.equal((await l.json()).trajetos[0].destino.nome, 'Escola Z');
+  const m = await pedir(gestor, 'GET', '/api/metricas?dias=1', { cabecalhos: { 'x-gestor-pin': PIN } });
+  assert.equal((await m.json()).contatos.por_numero['199'], 1);
+  assert.equal((await pedir(gestor, 'GET', '/api/metricas?dias=1')).status, 401);
 });

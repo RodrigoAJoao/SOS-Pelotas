@@ -9,6 +9,7 @@ const CRIAR = 'CREATE TABLE IF NOT EXISTS dados (chave TEXT PRIMARY KEY, valor T
 const LER = 'SELECT valor, expira FROM dados WHERE chave = ?';
 const GRAVAR = 'INSERT INTO dados (chave, valor, expira) VALUES (?, ?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor, expira = excluded.expira';
 const APAGAR = 'DELETE FROM dados WHERE chave = ?';
+const LISTAR = 'SELECT chave, valor FROM dados WHERE chave >= ? AND chave < ? AND (expira IS NULL OR expira > ?) LIMIT 50000';
 const LIMPAR = 'DELETE FROM dados WHERE expira IS NOT NULL AND expira < ?';
 // Troca condicional do estado: só grava se ninguém gravou desde a leitura (mesmo atualizado_em).
 const CRIAR_SE_NOVO = 'INSERT INTO dados (chave, valor, expira) VALUES (?, ?, NULL) ON CONFLICT(chave) DO NOTHING';
@@ -32,6 +33,15 @@ export function armazemD1(db) {
     async apagar(chave) {
       await preparar();
       await db.prepare(APAGAR).bind(chave).run();
+    },
+    /** Registros cuja chave começa com `prefixo` e que não venceram (trajetos e métricas). */
+    async listar(prefixo) {
+      await preparar();
+      const fim = prefixo.slice(0, -1) + String.fromCharCode(prefixo.charCodeAt(prefixo.length - 1) + 1);
+      const r = await db.prepare(LISTAR).bind(prefixo, fim, Date.now()).all();
+      const out = [];
+      for (const l of r?.results ?? []) { try { out.push({ chave: l.chave, valor: JSON.parse(l.valor) }); } catch { /* registro ilegível fica de fora */ } }
+      return out;
     },
     /** Apaga o que venceu (resumos não aprovados). Chamado pela tarefa agendada. */
     async limparVencidos() {
@@ -87,5 +97,15 @@ export function pendentesD1(armazem, validadeMs = 3_600_000, prefixo = 'resumo:'
     guardar: (id, r) => armazem.gravar(prefixo + id, r, validadeMs),
     obter: (id) => armazem.ler(prefixo + id),
     apagar: (id) => armazem.apagar(prefixo + id),
+  };
+}
+
+/** Trajetos compartilhados e métricas de uso: um registro por chave, fora do estado público. */
+export function registrosD1(armazem) {
+  return {
+    ler: (chave) => armazem.ler(chave),
+    gravar: (chave, valor, validadeMs = 0) => armazem.gravar(chave, valor, validadeMs),
+    apagar: (chave) => armazem.apagar(chave),
+    listar: (prefixo) => armazem.listar(prefixo),
   };
 }
