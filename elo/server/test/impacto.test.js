@@ -74,16 +74,38 @@ test('chuva intensa: bairros e regiões com alagamento por chuva, por número de
   assert.equal(a.regioes[1].tipo, 'regiao');
 });
 
-test('vendaval: sem histórico por bairro, sem regiões', () => {
-  const a = analisarImpacto({ alerta: alerta(1), cenario, historico });
-  assert.equal(a.criterio, 'sem_historico');
-  assert.equal(a.regioes.length, 0);
+const vendaval = {
+  largura_m: 500, comprimento_km: 16.78, domicilios: 12631, por_zona: { 'SG.1.1': 40, 'CE.1.1': 7 },
+  prefeitura: { edificacoes_no_corredor: 13125, edificacoes_com_danos: 3905 },
+  relato: { atendimentos: 1000, telhas_por_casa: 15, kg_por_telha: 30 },
+};
+const comTotais = { ...cenario, bairros: cenario.bairros.map((b, i) => ({ ...b, domicilios_total: [500, 900, 0, 300][i] })) };
+
+test('vendaval: a área toda entra, bairros com mais domicílios primeiro; 06/08 como referência', () => {
+  const a = analisarImpacto({ alerta: alerta(1), cenario: comTotais, historico, vendaval });
+  assert.equal(a.criterio, 'vendaval_area_toda');
+  assert.deepEqual(a.regioes.map((r) => r.code), ['SG.1.2', 'SG.1.1', 'TV.1.1']); // Centro Alto tem 0 domicílios
+  assert.equal(a.domicilios_na_area, 1700);
+  assert.equal(a.regioes[1].corredor_2026, 40);
+  assert.equal(a.vendaval_ref.telhas, 15000);
+  assert.equal(a.vendaval_ref.toneladas, 450);
+  assert.match(motivoDaRegiao(a.regioes[1], a), /500 domicílios no bairro; 40 deles ficavam no corredor do vendaval de 06\/08\/2026/);
+  const fatos = fatosDoImpacto(a);
+  const m = textoModeloImpacto(a);
+  assert.equal(conferir(m.texto, m.sugestoes, fatos).ok, true, m.texto);
+  assert.equal(conferir('No vendaval de 06/08/2026 a prefeitura contou 3905 edificações com danos; seriam 450 toneladas de telhas.', [], fatos).ok, true);
+  assert.equal(conferir('O vendaval vai passar por 3 bairros com 2000 casas.', [], fatos).ok, false);
+  // só um bairro no alerta: a lista fica nele
+  const b = analisarImpacto({ alerta: { ...alerta(1), code: 'SG.1.1' }, cenario: comTotais, historico, vendaval });
+  assert.deepEqual(b.codigos, ['SG.1.1']);
+  // sem o arquivo do corredor: a análise sai sem a referência
+  assert.equal(analisarImpacto({ alerta: alerta(1), cenario: comTotais, historico }).vendaval_ref, undefined);
 });
 
 test('fatos e texto do sistema passam na conferência; prévia pública tem motivo', () => {
   const pico = { valor_cm: 212, medido_em: '2026-12-13T01:00:00', desde: '2026-12-13T00:10' };
   for (const [al, pk] of [[alerta(0, { level_m: 2.5 }), null], [alerta(0), null], [alerta(0), pico], [alerta(2), null], [alerta(1), null]]) {
-    const a = analisarImpacto({ alerta: al, cenario, historico, aoVivo: furg(15), pico: pk });
+    const a = analisarImpacto({ alerta: al, cenario: comTotais, historico, aoVivo: furg(15), pico: pk, vendaval });
     const fatos = fatosDoImpacto(a, { ...furg(15), inmet: { status: 'ok', avisos: [] } });
     const m = textoModeloImpacto(a);
     assert.equal(conferir(m.texto, m.sugestoes, fatos).ok, true, a.criterio);

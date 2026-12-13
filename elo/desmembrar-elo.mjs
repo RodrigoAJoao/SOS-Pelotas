@@ -22,7 +22,7 @@ function page(html,role){
   s=once(s,"frameZone();render();before=signature()\n",
            "window.eloApp={isManager,geo,keys:{pubKey,houseKey},state:()=>({page,area,pointer,focus}),refresh:()=>{before='';refresh()},go,ic,setLoc:(c,p)=>setLoc(c,p)}\nframeZone();render();before=signature()\n",'api');
   // 4) módulos carregados antes do script principal
-  const mods=['sync.js',...(role==='gestor'?['historico.js','chamados.js','situacao.js','impacto.js','casoteste.js']:['historico.js','risco.js','impacto.js'])].map(m=>`<script src="js/${m}"></script>`).join('');
+  const mods=['sync.js','mapa-gestos.js',...(role==='gestor'?['historico.js','chamados.js','situacao.js','impacto.js']:['historico.js','vendaval.js','risco.js','impacto.js'])].map(m=>`<script src="js/${m}"></script>`).join('');
   const css='<style>#elo .serviceChoice .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}'+
     'html body #elo#elo .serviceChoice .tools>button{width:100%;min-width:0;margin:0;height:auto;padding-inline:8px;line-height:1.25;font-size:min(var(--labelSize),4.2vw)}'+
     'html body #elo#elo section[aria-label="Telefones de emergência"] .numbers{margin-top:0}'+
@@ -99,7 +99,7 @@ function page(html,role){
   // mapa: histórico de alagamentos desde 2024 (js/historico.js, do Diogo), ligado por padrão, com seletor de período.
   // Os polígonos fixos de geo.flood saem: o módulo pinta os bairros dentro de #eloHistLayer.
   s=once(s,"zoom=1,center=[600,420],hist=false",role==="gestor"?"zoom=1,center=[600,420],hist=true":"zoom=1,center=[600,420],hist=false",'camada ligada');
-  s=once(s,"${!mini&&hist?geo.flood.map(p=>`<path class=\"flood\" d=\"${p}\"/>`).join(''):''}","${!mini&&hist?'<g id=\"eloHistLayer\"></g>':''}",'camada do mapa');
+  s=once(s,"${!mini&&hist?geo.flood.map(p=>`<path class=\"flood\" d=\"${p}\"/>`).join(''):''}","${!mini&&hist?'<g id=\"eloHistLayer\"></g>'+(window.eloRisco?'<g id=\"eloRiscoBordas\">'+positions.map(p=>{const c=window.eloRisco.borda(p.code);return c?`<path d=\"${p.shape}\" class=\"${c}\"/>`:''}).join('')+'</g>':''):''}",'camada do mapa');
   s=once(s,"Alagamentos históricos</label>","Histórico de alagamentos</label>",'rotulo camada');
   s=once(s,"<span class=\"historicKey\">Alagamento histórico</span>","<span class=\"historicKey\">Histórico de alagamento</span>",'legenda');
   s=once(s,"<p class=\"tight muted\">Verde · Abrigo com vagas. Roxo · Ponto de apoio. O mapa não informa rotas ou condições de acesso.</p>",
@@ -151,12 +151,9 @@ function page(html,role){
   // análise de impacto do alerta (IA): gestor gera e aprova, cidadão vê dentro do alerta
   if(role==="gestor") s=once(s,"const list=shown.map(v=>`<div class=\"bullet\"><div class=\"line\">","const list=shown.map(v=>`<div class=\"bullet\" data-alerta=\"${v.id}\"><div class=\"line\">","bullet id");
   if(role==="gestor") s=once(s,"${v.versions.length>1?`<details><summary>Versões anteriores","${live(v)&&!board?`<div class=\"eloImpacto\" data-alerta=\"${v.id}\"></div>`:''}${v.versions.length>1?`<details><summary>Versões anteriores","impacto no cartao");
-  if(role==="gestor") s=once(s,"${btn('Novo alerta','edit:0','primary')}</div></div>","${board?'':btn('Receber alerta simulado (CAP)','simular','second')}${btn('Novo alerta','edit:0','primary')}</div></div>","botao simular");
-  if(role==="gestor") s=once(s,"case 'board':board=!board;editing=-1;break","case 'simular':editing=0;board=false;render(true);simulateCAP();return\n case 'board':board=!board;editing=-1;break","case simular");
   if(role==="gestor") s=once(s,"if(!['Actual'].includes(txt(node,'status'))","if(!['Actual','Exercise'].includes(txt(node,'status'))","cap exercise");
   if(role==="gestor") s=once(s,"imported.push({event,stamp,kind,severity,desc,action,ref})","const exercicio=txt(node,'status')==='Exercise',lv=elements(info,'parameter').find(p=>/n[ií]vel|level/i.test(txt(p,'valueName'))),level_m=lv&&isFinite(parseFloat(txt(lv,'value').replace(',','.')))?Math.round(parseFloat(txt(lv,'value').replace(',','.'))*100)/100:null\n    imported.push({event,stamp,kind,severity,desc,action,ref:(exercicio?'EXERCÍCIO · ':'')+ref,level_m})","cap nivel");
   if(role==="gestor") s=once(s,"$('hazard').value=x.kind;$('severity').value=x.severity","$('hazard').value=x.kind;$('severity').value=x.severity;if($('alertLevel'))$('alertLevel').value=x.level_m!=null?x.level_m:''","cap preenche nivel");
-  if(role==="gestor") s=once(s,"function chooseCAP(v){","// Alerta simulado no formato CAP (o padrão dos alertas públicos da Defesa Civil), marcado como exercício.\nasync function simulateCAP(){\n const exp=new Date(Date.now()+24*3600000).toISOString().replace(/\\.\\d+Z$/,'-00:00').replace('Z','-00:00')\n const id='SIMULACAO-PEL-'+new Date().toISOString().slice(0,16).replace(/\\D/g,'')\n const xml=`<?xml version=\"1.0\" encoding=\"UTF-8\"?><alert xmlns=\"urn:oasis:names:tc:emergency:cap:1.2\"><identifier>${id}</identifier><sender>defesacivil.pelotas</sender><sent>${new Date().toISOString().replace(/\\.\\d+Z$/,'-00:00')}</sent><status>Exercise</status><msgType>Alert</msgType><scope>Public</scope><info><language>pt-BR</language><category>Met</category><event>Inundação</event><urgency>Expected</urgency><severity>Severe</severity><certainty>Likely</certainty><expires>${exp}</expires><senderName>Defesa Civil de Pelotas</senderName><headline>Alerta de inundação: elevação do Canal São Gonçalo e da Laguna dos Patos</headline><description>Previsão de elevação do nível do Canal São Gonçalo nas próximas 24 horas, com possibilidade de alagamento em áreas baixas.</description><instruction>Moradores de áreas baixas: separem documentos, remédios e itens essenciais, protejam animais e preparem a saída. Não atravessem áreas alagadas. Sigam as orientações da Defesa Civil.</instruction><parameter><valueName>nivel_previsto_canal_m</valueName><value>2.8</value></parameter><area><areaDesc>Pelotas - RS</areaDesc><geocode><valueName>IBGE</valueName><value>4314407</value></geocode></area></info></alert>`\n await readCAP(new File([xml],'alerta-simulado.xml',{type:'application/xml'}))\n if(!imported.length)return\n $('capPick').value='0';chooseCAP(0);$('scope').value='all';refreshSummary();formDirty=true\n const det=$('capFile')?.closest('details');if(det)det.open=true\n $('capHint').textContent='Alerta simulado recebido em CAP (exercício, não é um alerta real) · área do arquivo: Pelotas - RS. Revise e clique em Publicar alerta.'\n}\nfunction chooseCAP(v){","simulateCAP");
   if(role==="morador") s=once(s,"<div>${button(done?'Rever alerta':'Abrir alerta','alert:'+b.id,'second')}</div></article>","${window.eloImpactoLinha?window.eloImpactoLinha(b):''}<div>${button(done?'Rever alerta':'Abrir alerta','alert:'+b.id,'second')}</div></article>","linha impacto");
   if(role==="morador") s=once(s," ${button('Apoio','alertTab:4','second','home')}"," ${window.eloImpacto?window.eloImpacto(b,atHome()):''}\n ${button('Apoio','alertTab:4','second','home')}","impacto no alerta");
   // mapa do cidadão: escala de risco de alagamento (js/risco.js) no lugar da cor por gravidade do alerta,
@@ -165,7 +162,7 @@ function page(html,role){
     s=once(s,"function riskAt(z){\n const b=active.filter(x=>covers(x,z))",
              "function riskAt(z){\n if(window.eloRisco)return hist?'':window.eloRisco.css(z.code)\n const b=active.filter(x=>covers(x,z))",'risco no mapa');
     s=once(s,"<div class=\"legend\"><span>Área selecionada</span><span>Moderada</span><span class=\"severeKey\">Severa</span><span class=\"extremeKey\">Extrema</span>",
-             "<div class=\"legend\">${window.eloRisco?(hist?'':window.eloRisco.legenda(!!(pointer&&Number.isFinite(pointer.x)))):'<span>Área selecionada</span><span>Moderada</span><span class=\"severeKey\">Severa</span><span class=\"extremeKey\">Extrema</span>'}",'legenda do risco');
+             "<div class=\"legend\">${window.eloRisco?window.eloRisco.legenda(!!(pointer&&Number.isFinite(pointer.x)),hist):'<span>Área selecionada</span><span>Moderada</span><span class=\"severeKey\">Severa</span><span class=\"extremeKey\">Extrema</span>'}",'legenda do risco');
     s=once(s,"'alert:'+b.id,'second','warn')).join('')}</div>\n ${carto(z)}",
              "'alert:'+b.id,'second','warn')).join('')}</div>\n ${window.eloRisco?window.eloRisco.cartao(atHome(),pointer,hist):''}\n ${carto(z)}",'cartao do risco');
     s=once(s," const [x,y,w,h]=z.box;center=[x+w/2,y+h/2];zoom=Math.max(1,Math.min(10,Math.min(770/(w+25),550/(h+25))))\n}",
@@ -174,6 +171,94 @@ function page(html,role){
     s=once(s,"(pointer?`<g pointer-events=\"none\" transform=\"translate(${pointer.x} ${pointer.y})\"><circle r=\"${Math.min(1200,pointer.accuracy*.046)}\" fill=\"#3866b523\" stroke=\"#3960a5\" vector-effect=\"non-scaling-stroke\"/><circle r=\"${6/s}\" fill=\"#2767cb\" stroke=\"white\" stroke-width=\"${2/s}\"/></g>`:'')",
              "(pointer&&Number.isFinite(pointer.x)&&Number.isFinite(pointer.y)?`<g pointer-events=\"none\" transform=\"translate(${pointer.x} ${pointer.y})\" class=\"voceAqui\"><circle r=\"${Math.min(1200,Math.max((+pointer.accuracy||0)*.046,20/s))}\" fill=\"#2767cb\" fill-opacity=\".16\" stroke=\"#2767cb\" stroke-opacity=\".35\" vector-effect=\"non-scaling-stroke\"/><circle r=\"${10/s}\" fill=\"#000\" fill-opacity=\".18\"/><circle r=\"${8/s}\" fill=\"white\"/><circle r=\"${5.6/s}\" fill=\"#2767cb\"/></g>`:'')",'ponto azul');
   }
+  // número do alerta novo: o maior número já usado + 1 (antes era o tamanho da lista, que repetia números depois de um alerta apagado)
+  {const de="b={id:state.bulletins.length+1,kind,versions:[]}",para="b={id:state.bulletins.reduce((m,v)=>Math.max(m,+v.id||0),0)+1,kind,versions:[]}",n=s.split(de).length-1;if(n>1)throw new Error('id do alerta: esperava 0 ou 1, achei '+n);s=s.split(de).join(para)}
+  // vendaval: aviso "Tempestade" do INMET conta como vendaval; orientação curta do modelo; protocolo completo (js/vendaval.js)
+  s=once(s,"/vendaval|vento/i.test(event)?1","/vendaval|vento|tempestade|ciclone|tornado/i.test(event)?1","cap tempestade");
+  s=once(s,"action:'Procure abrigo firme. Vá para um cômodo interno sem janelas. Afaste-se de árvores e postes.'","action:'Prepare-se já: o temporal pode chegar antes do previsto. Na hora, fique no banheiro ou num corredor, longe de janelas. Afaste-se de árvores e postes.'","orientacao vendaval");
+  if(role==="gestor"){
+    // aviso do INMET (js/situacao.js) preenche o formulário de alerta; uma pessoa confere e publica
+    s=once(s,"setLoc:(c,p)=>setLoc(c,p)}\nframeZone();","setLoc:(c,p)=>setLoc(c,p),prefillAlert:x=>prefillAlert(x)}\nframeZone();","api preencher alerta");
+    s=once(s,"function applyModel(n){","function prefillAlert(x){\n if(!x)return\n if(page!==0)go(0)\n if(page!==0)return\n editing=0;board=false;render(true)\n if(!$('hazard'))return\n $('hazard').value=x.kind;$('scope').value=x.code||'all';$('issuer').value=String(x.ref||'').slice(0,130);$('expiry').value=x.stamp||'';$('severity').value=x.severity||0\n if($('alertLevel'))$('alertLevel').value=''\n $('guidance').value=String(x.action||'').slice(0,320)\n formDirty=true;refreshSummary()\n const h=$('capHint');if(h){h.textContent=x.hint||'';const d=h.closest('details');if(d)d.open=true}\n $('hazard').scrollIntoView({block:'center'})\n}\nfunction applyModel(n){","funcao preencher alerta");
+  }
+  if(role==="morador"){
+    s=once(s,"<ul class=\"steps\">${sentences(msg)}</ul><small>","<ul class=\"steps\">${sentences(msg)}</ul>${v.kind===1&&window.eloVendaval?window.eloVendaval.protocolo():''}<small>","protocolo no alerta da area");
+    s=once(s,"${hazards[m.kind]}</summary><ul>${sentences(m.action)}</ul></details>","${hazards[m.kind]}</summary>${m.kind===1&&window.eloVendaval?window.eloVendaval.protocolo():`<ul>${sentences(m.action)}</ul>`}</details>","protocolo geral");
+    s=once(s," ${window.eloImpacto?window.eloImpacto(b,atHome()):''}\n ${button('Apoio','alertTab:4','second','home')}"," ${window.eloImpacto?window.eloImpacto(b,atHome()):''}\n ${b.kind===1&&window.eloVendaval?window.eloVendaval.protocolo(true)+button('Ver orientações completas','alertTab:3','link'):''}\n ${button('Apoio','alertTab:4','second','home')}","protocolo no alerta aberto");
+  }
+  // ---- mapas: os mesmos gestos em todos (js/mapa-gestos.js, adaptado do mapa-local.js da branch do Diogo) ----
+  {
+    const A=" const touches=new Map();let pinch=null\n",B=" land.addEventListener('wheel',v=>{if(!v.ctrlKey)return;v.preventDefault();scale(v.deltaY<0?1.15:1/1.15)},{passive:false})\n";
+    const a=s.indexOf(A),b=s.indexOf(B,a);
+    if(a<0||b<0||s.indexOf(A,a+1)>=0)throw new Error('gestos do mapa: trecho não encontrado');
+    const G=" if(window.eloMapa)window.eloMapa.ligar(land,{botoes:false,limites:{minW:1,maxW:1e6,x0:0,y0:0,x1:1200,y1:840},\n"+
+      "  vista:()=>{const r=land.getBoundingClientRect();if(!r.width||!r.height)return null;const k=Math.min(r.width/1300,r.height/960)*zoom;return{x:center[0]-r.width/2/k,y:center[1]-r.height/2/k,w:r.width/k,h:r.height/k}},\n"+
+      "  mudar:v=>{const r=land.getBoundingClientRect();if(!r.width||!r.height)return;const k=Math.min(r.width/1300,r.height/960);zoom=Math.max(1,Math.min(28,r.width/v.w/k));center=zoom===1?[600,420]:[Math.max(0,Math.min(1200,v.x+v.w/2)),Math.max(0,Math.min(840,v.y+v.h/2))];draw()},\n"+
+      "  completa:()=>{zoom=1;center=[600,420];draw()}})\n";
+    s=s.slice(0,a)+G+s.slice(b+B.length);
+  }
+  s=once(s,"land.style.touchAction=zoom>1&&!mini?'none':'pan-y'","land.style.touchAction=mini?'pan-y':'none'","mapa arrasta sempre");
+  // aba Mapa: mapa logo abaixo da localidade; camadas (e o período do histórico) logo abaixo do mapa; cartão, avisos e legenda depois
+  {
+    const cart=role==="morador"?" ${window.eloRisco?window.eloRisco.cartao(atHome(),pointer,hist):''}\n":"";
+    s=once(s,"<select id=\"scope\" aria-label=\"Localidade do mapa\">${choices(focus)}</select>\n <div class=\"tools\">","<select id=\"scope\" aria-label=\"Localidade do mapa\">${choices(focus)}</select></div>\n ${carto(z)}\n <div class=\"box tightBox stack\"><div class=\"tools\">","mapa: camadas abaixo");
+    s=once(s,"Escolas, saúde e outros locais</label></div>\n ${active.filter(b=>covers(b,z)||!z)","Escolas, saúde e outros locais</label></div>${hist?'<div id=\"eloHist\"></div>':''}</div>\n"+cart+" <div class=\"box tightBox stack eloMapAlertas\">${active.filter(b=>covers(b,z)||!z)","mapa: avisos abaixo");
+    s=once(s,"'alert:'+b.id,'second','warn')).join('')}</div>\n"+cart+" ${carto(z)}\n <div class=\"box tightBox\"><div class=\"legend\">","'alert:'+b.id,'second','warn')).join('')}</div>\n <div class=\"box tightBox\"><div class=\"legend\">","mapa: tira o mapa de baixo");
+    s=once(s,"</div>${hist?'<div id=\"eloHist\"></div>':''}</div></section></div>`","</div></div></section></div>`","mapa: historico junto das camadas");
+  }
+  // mapa do alerta e do cadastro de local: mesmo quadro e botões do mapa da aba Mapa; bairro da pessoa com contorno, na cor do alerta
+  s=once(s,"function smallMap(","function pinFixo(x,y,cor,alvo,svg){const W=svg&&svg.viewBox&&svg.viewBox.baseVal&&svg.viewBox.baseVal.width||1330;return `<g data-fixo=\"${x} ${y}\" data-fixo-w=\"${W}\">${pinGraphic(x,y,W/360,cor,alvo)}</g>`}\nfunction smallMap(","pino fixo");
+  s=once(s,"return `<svg ${editing?'id=\"houseMap\"':''} class=\"locmap\" viewBox=\"${x} ${y} ${w} ${hh}\" role=\"img\" aria-label=\"Mapa de Pelotas · ${e(locName(z))}\">${areasSvg}<path d=\"${geo.borders}\" fill=\"none\" stroke=\"#917d9f\" stroke-width=\".8\" vector-effect=\"non-scaling-stroke\"/>\n ${p?pinGraphic(p.x,p.y,w/360,'#1265bd'):''}<g ${editing?'id=\"spotMark\"':''}>${target?pinGraphic(target.x,target.y,w/360,'#056a59',true):''}</g></svg>`",
+    "return `<div class=\"atlas eloAtlas\"><svg ${editing?'id=\"houseMap\"':''} data-mapa=\"${editing?'local-apoio':'alerta'}\" class=\"locmap\" viewBox=\"${x} ${y} ${w} ${hh}\" role=\"img\" aria-label=\"Mapa de Pelotas · ${e(locName(z))}\">${areasSvg}<path d=\"${geo.borders}\" fill=\"none\" stroke=\"#917d9f\" stroke-width=\".8\" vector-effect=\"non-scaling-stroke\"/>${z&&!editing?`<path d=\"${z.shape}\" class=\"eloSeuBairro\" fill=\"none\" stroke=\"#2b1a38\" stroke-width=\"3\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>`:''}\n ${p?`<g data-fixo=\"${p.x} ${p.y}\" data-fixo-w=\"${w}\">${pinGraphic(p.x,p.y,w/360,'#1265bd')}</g>`:''}<g ${editing?'id=\"spotMark\"':''}>${target?`<g data-fixo=\"${target.x} ${target.y}\" data-fixo-w=\"${w}\">${pinGraphic(target.x,target.y,w/360,'#056a59',true)}</g>`:''}</g></svg></div>`","mapa pequeno com gestos");
+  s=once(s,"pinGraphic(spot.x,spot.y,3.7,'#056a59',true)","pinFixo(spot.x,spot.y,'#056a59',true,$('houseMap'))","pino do local");
+  // janela "Minha localização": mesmo quadro; tocar no mapa marca o ponto sem perder o zoom
+  s=once(s,"<svg id=\"pickMap\" role=\"img\" aria-label=\"Mapa de Pelotas para marcar um ponto\"></svg>","<div class=\"atlas eloAtlas\"><svg id=\"pickMap\" data-mapa=\"minha-localizacao\" role=\"img\" aria-label=\"Mapa de Pelotas para marcar um ponto\"></svg></div>","mapa da localizacao");
+  s=once(s,"function drawPicker(){","function drawPicker(keep){","desenho mantem zoom");
+  s=once(s," svg.setAttribute('viewBox',[x+w/2-width/2,y+h/2-height/2,width,height].join(' '))\n"," if(!(keep&&svg.dataset.gestos))svg.setAttribute('viewBox',[x+w/2-width/2,y+h/2-height/2,width,height].join(' '))\n const W=svg.viewBox.baseVal.width||width\n","vista da localizacao");
+  s=once(s,"(pin?pinGraphic(pin.x,pin.y,width/340,'#1768b4'):'')","(pin?`<g data-fixo=\"${pin.x} ${pin.y}\" data-fixo-w=\"${W}\">${pinGraphic(pin.x,pin.y,W/340,'#1768b4')}</g>`:'')","pino da localizacao");
+  s=once(s,"draftPoint={code:hit.zone.code,x:hit.x,y:hit.y,lat,lon,manual:true,at:Date.now(),accuracy:0}\n  drawPicker()","draftPoint={code:hit.zone.code,x:hit.x,y:hit.y,lat,lon,manual:true,at:Date.now(),accuracy:0}\n  drawPicker(true)","toque mantem zoom");
+  // alerta aberto: sem o botão Apoio
+  if(role==="morador") s=once(s," ${b.kind===1&&window.eloVendaval?window.eloVendaval.protocolo(true)+button('Ver orientações completas','alertTab:3','link'):''}\n ${button('Apoio','alertTab:4','second','home')}"," ${window.eloProtocolo&&window.eloProtocolo.tem(b.kind)?window.eloProtocolo.de(b.kind,true)+button('Ver orientações completas','alertTab:3','link'):''}","alerta sem apoio");
+  else s=once(s," ${button('Apoio','alertTab:4','second','home')}\n","","alerta sem apoio");
+  // Orientações (aba Contatos): cada guia é uma lista recolhível, no estilo do vendaval; o alerta aberto por último vem aberto
+  if(role==="morador"){
+    // Orientações: uma lista fechada por tipo de evento, só com o protocolo (antes, durante, depois).
+    // O tipo com alerta em vigor vem primeiro, com fundo claro na cor do nível, sem selo.
+    {
+      const A="function guide(){\n",B="</section>`\n}\n";
+      const i=s.indexOf(A),j=s.indexOf(B,i);
+      if(i<0||j<0)throw new Error('guia: função não encontrada');
+      const G="function guide(){\n"+
+        " const top=k=>here().filter(v=>v.kind===k).sort((a,b)=>last(b).severity-last(a).severity)[0]\n"+
+        " const nivel=k=>{const v=top(k);return v?(last(v).severity||1):0}\n"+
+        " const kinds=[0,1,...new Set(here().map(v=>v.kind).filter(k=>k>1))].sort((a,b)=>nivel(b)-nivel(a))\n"+
+        " const item=k=>{const v=top(k),n=nivel(k),corpo=window.eloProtocolo&&window.eloProtocolo.tem(k)?window.eloProtocolo.de(k):`<ul>${sentences(displayInstructions(last(v).action))}</ul>`\n"+
+        "  return `<details class=\"guiaItem${n?' guiaAtivo level'+n:''}\"><summary>${ic(k===0?'water':k===1?'wind':'warn')}${hazards[k]}${n?'<span class=\"guiaOculto\"> · alerta em vigor</span>':''}</summary>${corpo}</details>`}\n"+
+        " return `<section class=\"panel box guide stack\"><h2>Orientações</h2>${kinds.map(item).join('')}</section>`\n}\n";
+      s=s.slice(0,i)+G+s.slice(j+B.length);
+    }
+  }
+  // alerta de teste do painel de debug do lançador: só o app do cidadão lê, e nunca vai ao servidor
+  if(role==="morador") s=once(s,"const pubRead=()=>{try{return JSON.parse(localStorage.getItem(pubKey))||[]}catch{return getData(pubKey,[])}}",
+    "const eloDebugAlertas=()=>{try{const a=JSON.parse(localStorage.getItem('elo-debug-alerta'));return a&&a.id===9999&&Array.isArray(a.versions)&&a.versions.length?[a]:[]}catch{return[]}}\nconst pubRead=()=>{let v;try{v=JSON.parse(localStorage.getItem(pubKey))||[]}catch{v=getData(pubKey,[])}return [...(Array.isArray(v)?v:[]),...eloDebugAlertas()]}","alerta de teste no cidadao");
+  // locais com rua e bairro logo abaixo do nome (rua: endereço do IBGE mais próximo, dados/ruas_locais.json)
+  s=once(s,"const points=rawPlaces.map(([kind,name,code,x,y,hist],id)=>({kind,name,code,x,y,hist,id}))",
+    "const points=rawPlaces.map(([kind,name,code,x,y,hist,rua],id)=>({kind,name,code,x,y,hist,rua:rua||'',id}))\nconst bairroDe=code=>{const z=zone(code);return z?titleOf(z):''}",'rua dos locais');
+  s=once(s,"<div><strong>${placeKinds[kindOf(r)]}</strong><p>${e(r.address)}</p><small>${e(locName(zone(r.code)))}${r.access?' · Acesso adaptado':''}</small></div>",
+    "<p class=\"placeSub\">${e([r.address,bairroDe(r.code)].filter(Boolean).join(' · '))}</p><div><strong>${placeKinds[kindOf(r)]}</strong>${r.access?'<small> · Acesso adaptado</small>':''}</div>",'abrigo: rua e bairro');
+  s=once(s,"<span><strong>${e(p.name)}</strong><small>${p.kind}${z?'':' · '+e(locName(zone(p.code)))}</small></span>",
+    "<span><strong>${e(p.name)}</strong><small class=\"placeSub\">${e([p.rua,bairroDe(p.code)].filter(Boolean).join(' · '))}</small><small>${p.kind}</small></span>",'locais: rua e bairro');
+  if(role==="morador"){
+    // botão de cada alerta ativo: sai da aba Mapa e fica em Contatos, acima das Orientações, na cor do nível
+    s=once(s,"\n <div class=\"box tightBox stack eloMapAlertas\">${active.filter(b=>covers(b,z)||!z).map(b=>button(e(tier(b)+' · '+hazards[b.kind]+(z&&b.code===z.code?'':' · '+whereName(b.code))),'alert:'+b.id,'second','warn')).join('')}</div>","",'mapa sem botao de alerta');
+    s=once(s,"function contacts(){","function alertasAtivos(){\n const l=here().slice().sort((a,b)=>(last(b).severity||0)-(last(a).severity||0))\n return l.length?`<div class=\"box tightBox stack eloAlertasAtivos\">${l.map(b=>button(e(tier(b)+' · '+hazards[b.kind]+' · '+whereName(b.code)),'alert:'+b.id,'second alertaNivel band'+(last(b).severity||0),'warn')).join('')}</div>`:''\n}\nfunction contacts(){",'funcao alertas ativos');
+    s=once(s,"${guide()}</div>`","${alertasAtivos()}${guide()}</div>`",'alertas acima das orientacoes');
+  }
+  s=once(s,"</head>","<style id=\"eloLocaisCss\">html body #elo .placeSub{display:block;margin:2px 0 0;color:var(--ink)}"+
+    "html body #elo#elo button.alertaNivel{width:100%;justify-content:flex-start;text-align:left}"+
+    "html body #elo#elo button.alertaNivel.band3{background:#b81240!important;border-color:#b81240!important;color:#fff!important}"+
+    "html body #elo#elo button.alertaNivel.band2{background:#a84108!important;border-color:#a84108!important;color:#fff!important}"+
+    "html body #elo#elo button.alertaNivel:is(.band0,.band1){background:#f8c4be!important;border-color:#d9738b!important;color:#5c1430!important}</style></head>",'css locais e alertas');
   return s;
 }
 gestor=page(gestor,'gestor'); morador=page(morador,'morador');
@@ -199,6 +284,20 @@ idx=once(idx,"if(defaultStart)openProfile(defaultStart)\n</script></body></html>
     idx=once(idx,'points=[[','points=['+osm.map(l=>JSON.stringify(l)).join(',')+',[','locais osm');
   } else console.warn('aviso: dados/locais_osm.json não encontrado; sem postos, igrejas e mercados');
 }
+// Rua de cada local (endereço do IBGE mais próximo; dados/ruas_locais.json, gerado por dados/gerar_ruas_locais.py): 7º campo do ponto.
+{
+  const f=new URL('./dados/ruas_locais.json',import.meta.url);
+  if(fs.existsSync(f)){
+    const ruas=JSON.parse(fs.readFileSync(f,'utf8')).ruas||{};
+    const i=idx.indexOf('points=[[')+7;
+    let d=0,j=i,str=false,esc=false;
+    for(;j<idx.length;j++){const c=idx[j];if(str){if(esc)esc=false;else if(c==='\\')esc=true;else if(c==='"')str=false;continue}if(c==='"')str=true;else if(c==='[')d++;else if(c===']'){d--;if(!d)break}}
+    const pts=JSON.parse(idx.slice(i,j+1));
+    let n=0;for(const p of pts){const r=ruas[Number(p[3]).toFixed(2)+','+Number(p[4]).toFixed(2)];if(r){p[6]=r;n++}}
+    idx=idx.slice(0,i)+JSON.stringify(pts)+idx.slice(j+1);
+    if(n<pts.length)console.warn('aviso: '+(pts.length-n)+' locais sem rua');
+  } else console.warn('aviso: dados/ruas_locais.json não encontrado; locais sem rua');
+}
 // sem tema escuro: tira o botão e a troca de tema do lançador (preferência antiga de tema escuro é ignorada)
 idx=once(idx,"<button type=\"button\" id=\"theme\" aria-pressed=\"false\" aria-label=\"Tema escuro\" title=\"Ativar tema escuro\"><svg class=\"sun\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4.5\"/><path d=\"M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5\"/></svg><svg class=\"moon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M21 13a9 9 0 0 1-10-10 9 9 0 1 0 10 10Z\"/></svg></button>",'','sem botao tema (lancador)');
 idx=once(idx," const size=doc.getElementById('readSize'),theme=doc.getElementById('theme')\n if(!size||!theme)return\n const dark=!!pref.dark,large=!!pref.large"," const size=doc.getElementById('readSize')\n if(!size)return\n const dark=false,large=!!pref.large",'tema sempre claro');
@@ -206,6 +305,29 @@ idx=once(idx," theme.setAttribute('aria-pressed',String(dark))\n theme.title=dar
 idx=once(idx," doc.getElementById('theme').onclick=()=>flip('dark')\n",'','sem clique do tema');
 idx=once(idx,'Registro local neste navegador','Alertas e locais publicados pela Defesa Civil','rodape');
 idx=once(idx,"const label=['Aviso','Alerta moderado','Alerta severo','Alerta extremo'][q.severity]||'Aviso'","const label=['Gravidade não informada','Gravidade moderada','Gravidade severa','Gravidade extrema'][q.severity]||'Gravidade não informada'",'gravidade lancador');
+// painel de debug no lançador (fora do celular): escolhe o evento e a gravidade do app do cidadão, só neste navegador
+idx=once(idx,"const inicio=new URLSearchParams",JSON.parse("\"// Painel de debug (fora do celular): escolhe o evento e a gravidade que o app do cidad\\u00e3o mostra.\\n// S\\u00f3 neste navegador: guarda um alerta de teste em localStorage ('elo-debug-alerta') e n\\u00e3o grava nada no servidor.\\nfunction eloDebugAlertas(){try{const a=JSON.parse(localStorage.getItem('elo-debug-alerta'));return a&&a.id===9999&&Array.isArray(a.versions)&&a.versions.length?[a]:[]}catch{return[]}}\\nconst dbgTipos=['Inunda\\u00e7\\u00e3o','Vendaval','Chuva intensa'],dbgGrav=['','moderada','severa','extrema']\\nconst dbgAcoes=['Se a \\u00e1gua subir, busque local alto e seguro. S\\u00f3 saia por caminho seguro. N\\u00e3o atravesse alagamentos. Ficou ilhado? Acione os Bombeiros.','Prepare-se j\\u00e1: o temporal pode chegar antes do previsto. Na hora, fique no banheiro ou num corredor, longe de janelas. Afaste-se de \\u00e1rvores e postes.','Evite sair durante a chuva forte. N\\u00e3o atravesse ruas alagadas e fique longe de c\\u00f3rregos e bueiros.']\\nconst dbgCss=document.createElement('style');dbgCss.id='eloDebugCss'\\ndbgCss.textContent='#eloDebug{position:fixed;left:16px;bottom:16px;z-index:60;display:flex;flex-direction:column;align-items:flex-start;gap:8px}#eloDebug[hidden],#dbgPanel[hidden],#dbgPanel label[hidden]{display:none}'+\\n '#dbgBtn{border:1px dashed #7a5a8c;background:#fff;color:#3b2550;border-radius:999px;padding:8px 14px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 10px #30173a1a}'+\\n '#dbgPanel{width:240px;background:#fff;border:1px solid #d8d3dc;border-radius:12px;box-shadow:0 8px 28px #30173a26;padding:12px;display:grid;gap:10px}'+\\n '#dbgPanel label{display:grid;gap:4px;font-size:13px;color:#4b3a58}#dbgPanel select,#dbgPanel input{font-family:inherit;font-size:14px;padding:7px 8px;border:1px solid #cfc8d6;border-radius:8px;background:#fff}'+\\n '#dbgPanel .dbgTit{margin:0;font-weight:700;color:#3b2550}#dbgPanel .dbgAplicar{background:#3b2550;color:#fff;border:0;border-radius:8px;padding:9px;font-family:inherit;font-weight:600;cursor:pointer}'+\\n '#dbgPanel .dbgNota{margin:0;font-size:12px;color:#6d6178}@media(max-width:760px){#eloDebug{display:none!important}}'\\ndocument.head.appendChild(dbgCss)\\nconst dbgBox=document.createElement('div');dbgBox.id='eloDebug';dbgBox.hidden=true\\ndbgBox.innerHTML='<form id=\\\"dbgPanel\\\" hidden aria-labelledby=\\\"dbgTit\\\"><p id=\\\"dbgTit\\\" class=\\\"dbgTit\\\">Evento de teste</p>'+\\n '<label>Evento<select id=\\\"dbgKind\\\"><option value=\\\"\\\">Nenhum</option><option value=\\\"0\\\">Inunda\\u00e7\\u00e3o</option><option value=\\\"1\\\">Vendaval</option><option value=\\\"2\\\">Chuva intensa</option></select></label>'+\\n '<label>Gravidade<select id=\\\"dbgSev\\\"><option value=\\\"1\\\">Moderada</option><option value=\\\"2\\\">Severa</option><option value=\\\"3\\\">Extrema</option></select></label>'+\\n '<label id=\\\"dbgNivRot\\\">N\\u00edvel do canal (m)<input id=\\\"dbgNiv\\\" type=\\\"number\\\" min=\\\"0\\\" max=\\\"6\\\" step=\\\"0.1\\\" inputmode=\\\"decimal\\\" placeholder=\\\"sem n\\u00edvel\\\"></label>'+\\n '<button type=\\\"submit\\\" class=\\\"dbgAplicar\\\">Aplicar</button><p class=\\\"dbgNota\\\">S\\u00f3 neste navegador. N\\u00e3o grava no servidor.</p></form>'+\\n '<button type=\\\"button\\\" id=\\\"dbgBtn\\\" aria-expanded=\\\"false\\\" aria-controls=\\\"dbgPanel\\\"></button>'\\ndocument.body.appendChild(dbgBox)\\nconst dbgEl=id=>document.getElementById(id)\\nfunction dbgRotulo(){const a=eloDebugAlertas()[0],v=a&&a.versions.at(-1),vale=!!a&&Date.parse(a.until+'-03:00')>Date.now();dbgEl('dbgBtn').textContent=vale?'Debug \\u00b7 '+dbgTipos[a.kind]+' '+dbgGrav[v.severity]+(v.level_m!=null?' \\u00b7 '+String(v.level_m).replace('.',',')+' m':''):'Debug \\u00b7 sem evento'}\\nfunction dbgFechar(){dbgEl('dbgPanel').hidden=true;dbgEl('dbgBtn').setAttribute('aria-expanded','false')}\\ndbgEl('dbgBtn').onclick=()=>{const p=dbgEl('dbgPanel');if(!p.hidden){dbgFechar();return}\\n const a=eloDebugAlertas()[0],v=a&&a.versions.at(-1),vale=!!a&&Date.parse(a.until+'-03:00')>Date.now()\\n dbgEl('dbgKind').value=vale?String(a.kind):'';dbgEl('dbgSev').value=vale?String(v.severity):'3';dbgEl('dbgNiv').value=vale&&v.level_m!=null?v.level_m:''\\n dbgEl('dbgNivRot').hidden=dbgEl('dbgKind').value!=='0';p.hidden=false;dbgEl('dbgBtn').setAttribute('aria-expanded','true');dbgEl('dbgKind').focus()}\\ndbgEl('dbgKind').onchange=()=>{dbgEl('dbgNivRot').hidden=dbgEl('dbgKind').value!=='0'}\\ndbgEl('dbgPanel').onkeydown=ev=>{if(ev.key==='Escape'){dbgFechar();dbgEl('dbgBtn').focus()}}\\ndbgEl('dbgPanel').onsubmit=ev=>{ev.preventDefault()\\n const k=dbgEl('dbgKind').value\\n if(k===''){try{localStorage.removeItem('elo-debug-alerta')}catch{}}\\n else{const kind=Number(k),severity=Number(dbgEl('dbgSev').value)||3,n=parseFloat(String(dbgEl('dbgNiv').value).replace(',','.'))\\n  const until=new Date(Date.now()+21*3600000).toISOString().slice(0,16) // daqui a 24 h, na hora de Pelotas (UTC-3)\\n  const time=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})\\n  const v={code:'all',source:'TESTE LOCAL \\u00b7 painel de debug',until,action:dbgAcoes[kind],severity,time}\\n  if(kind===0&&Number.isFinite(n)&&n>=0&&n<=6)v.level_m=Math.round(n*10)/10\\n  try{localStorage.setItem('elo-debug-alerta',JSON.stringify({id:9999,kind,code:'all',until,versions:[v]}))}catch{}}\\n dbgRotulo();dbgFechar()\\n if(typeof child!=='undefined'&&child&&child.contentWindow)child.contentWindow.location.reload()\\n}\\nfunction eloDebugUi(role){dbgBox.hidden=role!=='cidadao';if(dbgBox.hidden)dbgFechar();else dbgRotulo()}\\n\\n\"")+"const inicio=new URLSearchParams",'painel de debug');
+idx=once(idx,"view.replaceChildren(child)\n}","view.replaceChildren(child)\n eloDebugUi(role)\n}",'debug ao abrir perfil');
+idx=once(idx,"view.hidden=true;launch.hidden=false;view.replaceChildren();child=null;","view.hidden=true;launch.hidden=false;view.replaceChildren();child=null;eloDebugUi('');",'debug ao voltar');
+idx=once(idx,"return dataOf(bulletKey,[]).filter(","return [...dataOf(bulletKey,[]),...eloDebugAlertas()].filter(",'debug nos avisos do lancador');
+// Tema SOS Pelotas (branch "interface", Jonas Roy): só cores, logo e nome; o layout não muda.
+// As cores vêm de tema-sos.json; as regras de cor e de logo ficam em public/sos.css.
+{
+  const t=JSON.parse(fs.readFileSync(new URL('./tema-sos.json',import.meta.url),'utf8'));
+  const cores={...t.da_branch_interface,...t.complemento};
+  const recolor=x=>x.replace(/#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\b/g,c=>cores[c.toLowerCase()]||c);
+  const nomes=[['Elo Pelotas · Cidadão','SOS Pelotas · Cidadão'],['Elo Segurança · Gestor','SOS Pelotas · Gestor'],['Elo Segurança','SOS Pelotas'],['ELO SEGURANÇA','SOS PELOTAS'],['Elo Pelotas','SOS Pelotas'],
+    ['dentro do Elo','dentro do SOS Pelotas'],['Mantenha o Elo aberto','Mantenha o SOS Pelotas aberto'],["child.title='Elo '+label","child.title='SOS Pelotas '+label"],
+    ["new Notification('Elo · '","new Notification('SOS Pelotas · '"],["document.title='Segurança e localização · Acesso'","document.title='SOS Pelotas · Acesso'"],
+    ["document.title='Segurança e localização · '+label","document.title='SOS Pelotas · '+label"]];
+  const logo='<img class="sos-logo" src="sos.svg" alt="SOS Pelotas" width="89" height="40">';
+  const marca=(x,lanc)=>{
+    for(const [a,b] of nomes)x=x.split(a).join(b);
+    x=lanc?once(x,'<strong>EL<i aria-hidden="true"></i></strong> Pelotas',logo,'logo do lancador'):once(x,'<b>EL<i aria-hidden="true"></i></b><span class="brandName">Segurança</span>',logo,'logo');
+    return once(x,'</head>','<link rel="stylesheet" href="sos.css"></head>','sos.css');
+  };
+  gestor=marca(recolor(gestor),false); morador=marca(recolor(morador),false); idx=marca(recolor(idx),true);
+}
 fs.mkdirSync(OUT+'/js',{recursive:true});
 fs.writeFileSync(OUT+'/index.html',idx); fs.writeFileSync(OUT+'/gestor.html',gestor); fs.writeFileSync(OUT+'/morador.html',morador);
 for(const m of ['sync.js','situacao.js','minha-rua.js','chat.js','chamados.js','historico.js','impacto.js']){const p=OUT+'/js/'+m; if(!fs.existsSync(p)) fs.writeFileSync(p,`// ${m}: módulo do Elo (a preencher). Registra funções em window.eloExt.afterRender.\n`)}

@@ -51,7 +51,6 @@
     st.textContent = [
       p + ' .chm{display:grid;gap:14px}',
       p + ' .chmMapa{background:var(--sea);border-radius:12px;overflow:hidden;border:1px solid var(--line)}',
-      p + ' .chmMapa svg{display:block;width:100%;height:auto;max-height:68vh}',
       p + ' .chmZona{fill:var(--land);stroke:var(--edge);stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}',
       p + ' .chmZona.tem{fill-opacity:.45}',
       p + ' .chmZona.sel{stroke:var(--text);stroke-width:2.5}',
@@ -97,7 +96,7 @@
 
   function mapa(g, grupos) {
     const vb = enquadrar(g, new Set(grupos.keys()))
-    const k = Number(vb.split(' ')[2]) / 1300 // tamanho do pino acompanha o enquadramento
+    const vbw = Number(vb.split(' ')[2]), k = vbw / 1300 // tamanho do pino acompanha o enquadramento; com zoom, mapa-gestos.js mantém o tamanho na tela
     const zonas = g.zones.slice().sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3]).map(z => {
       const lista = grupos.get(z.code)
       const cor = lista ? COR[maior(lista)] : ''
@@ -107,12 +106,12 @@
       const z = g.zones.find(q => q.code === code)
       if (!z) return ''
       const n = lista.length, r = (n > 9 ? 25 : 21) * k
-      return `<g class="chmPino" data-chm="${code}" transform="translate(${z.x} ${z.y})"><title>${esc(z.name)}: ${n} ${n === 1 ? 'chamado' : 'chamados'} · maior prioridade ${NOME[maior(lista)].toLowerCase()}</title>` +
-        `<circle r="${r.toFixed(1)}" fill="${COR[maior(lista)]}" stroke="#fff" stroke-width="${(3 * k).toFixed(1)}"/>` +
-        `<text font-size="${(r * 1.05).toFixed(1)}">${n}</text></g>`
+      return `<g class="chmPino" data-chm="${code}" data-fixo="${z.x} ${z.y}" data-fixo-w="${vbw}"><title>${esc(z.name)}: ${n} ${n === 1 ? 'chamado' : 'chamados'} · maior prioridade ${NOME[maior(lista)].toLowerCase()}</title>` +
+        `<circle cx="${z.x}" cy="${z.y}" r="${r.toFixed(1)}" fill="${COR[maior(lista)]}" stroke="#fff" stroke-width="${(3 * k).toFixed(1)}"/>` +
+        `<text x="${z.x}" y="${z.y}" font-size="${(r * 1.05).toFixed(1)}">${n}</text></g>`
     }).join('')
     const total = [...grupos.values()].reduce((a, l) => a + l.length, 0)
-    return `<div class="chmMapa"><svg viewBox="${vb}" role="img" aria-label="Mapa de Pelotas com ${total} chamados abertos em ${grupos.size} bairros. A lista abaixo traz os mesmos dados.">` +
+    return `<div class="chmMapa atlas eloAtlas"><svg data-mapa="chamados" viewBox="${vb}" role="img" aria-label="Mapa de Pelotas com ${total} chamados abertos em ${grupos.size} bairros. A lista abaixo traz os mesmos dados.">` +
       zonas + `<path d="${g.borders}" class="chmBorda"/>` + pinos + '</svg></div>'
   }
 

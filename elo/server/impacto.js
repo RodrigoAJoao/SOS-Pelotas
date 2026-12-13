@@ -131,9 +131,11 @@ function contarEventos(historico, tipo) {
  * Analisa um alerta. Devolve as regiões em ordem, cada uma com os números que justificam estar na lista.
  * Inundação: bairros com domicílios de terreno até o nível; primeiro os que mais alagaram na cheia de 2024.
  * Chuva intensa: bairros e regiões com alagamento por chuva registrado desde 2024.
- * Vendaval e outros: o histórico não tem registro por bairro; a lista fica vazia e o motivo vai junto.
+ * Vendaval: o terreno não diz por onde o vento passa; a área do alerta inteira entra na lista, com os bairros de mais
+ *   domicílios primeiro, e o vendaval de 06/08/2026 (dados/vendaval_2026-08-06.json) entra como referência.
+ * Outros: a lista fica vazia e o motivo vai junto.
  */
-export function analisarImpacto({ alerta, cenario = null, historico = null, aoVivo = null, nomesBairros = new Map(), pico = null }) {
+export function analisarImpacto({ alerta, cenario = null, historico = null, aoVivo = null, nomesBairros = new Map(), pico = null, vendaval = null }) {
   const v = ultimaVersao(alerta);
   const kind = Number.isInteger(alerta?.kind) && alerta.kind >= 0 && alerta.kind < PERIGOS.length ? alerta.kind : 3;
   const regioesNomes = nomesDasRegioes(cenario);
@@ -233,7 +235,31 @@ export function analisarImpacto({ alerta, cenario = null, historico = null, aoVi
     return base;
   }
 
-  return base; // vendaval e outros: sem registro por bairro no histórico disponível
+  if (kind === 1) {
+    base.criterio = 'vendaval_area_toda';
+    const corredor = vendaval && typeof vendaval.por_zona === 'object' ? vendaval.por_zona : {};
+    const linhas = bairrosNaArea.map((b) => ({
+      tipo: 'bairro', code: b.code, nome: nomes.get(b.code) ?? b.code, regiao: b.macro ? String(b.macro).slice(0, 60) : '',
+      domicilios: num(b.domicilios_total) ?? 0, corredor_2026: num(corredor[b.code]) ?? 0,
+    })).filter((r) => r.domicilios > 0)
+      .sort((a, b) => b.domicilios - a.domicilios || a.nome.localeCompare(b.nome));
+    base.total_regioes = linhas.length;
+    base.codigos = linhas.map((r) => r.code);
+    base.domicilios_na_area = linhas.reduce((t, r) => t + r.domicilios, 0);
+    base.regioes = linhas.slice(0, MAX_REGIOES);
+    const p = vendaval?.prefeitura, rel = vendaval?.relato;
+    if (p && num(vendaval.domicilios) !== null) {
+      const telhas = num(rel?.atendimentos) !== null && num(rel?.telhas_por_casa) !== null ? rel.atendimentos * rel.telhas_por_casa : null;
+      base.vendaval_ref = {
+        data: '06/08/2026', largura_m: num(vendaval.largura_m), comprimento_km: num(vendaval.comprimento_km),
+        domicilios_corredor: vendaval.domicilios, edificacoes_corredor: num(p.edificacoes_no_corredor), edificacoes_danos: num(p.edificacoes_com_danos),
+        atendimentos: num(rel?.atendimentos), telhas, toneladas: telhas !== null && num(rel?.kg_por_telha) !== null ? arred(telhas * rel.kg_por_telha / 1000, 0) : null,
+      };
+    }
+    return base;
+  }
+
+  return base; // outros: sem registro por bairro no histórico disponível
 }
 
 /** Motivo de uma região em uma frase curta (usado nos fatos, no texto sem IA e no app). */
@@ -250,6 +276,9 @@ export function motivoDaRegiao(r, analise) {
     else if (r.alagou_2024 === true || r.registros > 0) partes.push('alagou na cheia de 2024');
     else if (r.domicilios_ate_nivel > 0) partes.push('sem alagamento registrado em 2024');
     if (!(r.domicilios_ate_nivel > 0) && nivel != null) partes.push(`nenhum domicílio com terreno até ${fmtNumero(nivel)} m`);
+  } else if (analise?.kind === 1) {
+    partes.push(`${fmtNumero(r.domicilios)} domicílios no bairro`);
+    if (r.corredor_2026 > 0) partes.push(`${fmtNumero(r.corredor_2026)} deles ficavam no corredor do vendaval de 06/08/2026`);
   } else if (analise?.kind === 2) {
     partes.push(`${fmtNumero(r.registros)} ${r.registros === 1 ? 'alagamento por chuva registrado' : 'alagamentos por chuva registrados'} desde 2024`);
     if (r.ultimo_registro) partes.push(`o último em ${r.ultimo_registro}${r.chuva_ultimo ? ` (${r.chuva_ultimo})` : ''}`);
@@ -263,6 +292,7 @@ const CRITERIOS = {
   historico: 'sem nível disponível, a lista usa só os bairros que já alagaram em cheia',
   historico_chuva: 'bairros e regiões com alagamento por chuva registrado no histórico, por número de registros',
   sem_historico: 'o histórico disponível não registra este tipo de evento por bairro, então a análise não aponta regiões',
+  vendaval_area_toda: 'o vendaval pode atingir qualquer bairro da área do alerta, e não dá para saber antes por onde o vento mais forte vai passar; a lista mostra primeiro os bairros com mais domicílios, onde mais casas podem ser atingidas',
 };
 
 /** Fatos para a IA: [{chave, rotulo, valor, unidade}]. Tudo aqui foi calculado pelo código. */
@@ -313,6 +343,16 @@ export function fatosDoImpacto(analise, aoVivo = null) {
     chave: `regiao_${k + 1}`, rotulo: `Região ${k + 1} da lista: ${r.nome}${r.tipo === 'bairro' && r.regiao ? ` (região ${r.regiao})` : ''}`,
     valor: motivoDaRegiao(r, analise) || 'sem detalhe', unidade: '',
   }));
+  if (analise.kind === 1) {
+    fatos.push({ chave: 'domicilios_area', rotulo: 'Domicílios na área do alerta (IBGE, Censo 2022)', valor: analise.domicilios_na_area ?? 0, unidade: 'domicílios' });
+    const ref = analise.vendaval_ref;
+    if (ref) {
+      fatos.push({ chave: 'vendaval_ref_corredor', rotulo: `Vendaval de ${ref.data}: domicílios no corredor de ${fmtNumero(ref.largura_m)} m da Gotuzzo ao Barro Duro, calculado pelo sistema`, valor: ref.domicilios_corredor, unidade: 'domicílios' });
+      if (ref.edificacoes_danos !== null) fatos.push({ chave: 'vendaval_ref_danos', rotulo: `Vendaval de ${ref.data}: edificações com danos, segundo a prefeitura`, valor: ref.edificacoes_danos, unidade: 'edificações' });
+      if (ref.telhas !== null) fatos.push({ chave: 'vendaval_ref_telhas', rotulo: `Telhas para ${fmtNumero(ref.atendimentos)} atendimentos como os de ${ref.data}, a 15 telhas por casa (números da Defesa Civil)`, valor: ref.telhas, unidade: 'telhas' });
+      if (ref.toneladas !== null) fatos.push({ chave: 'vendaval_ref_toneladas', rotulo: 'Peso dessas telhas, a 30 kg cada', valor: ref.toneladas, unidade: 'toneladas' });
+    }
+  }
   if (analise.kind === 0 && analise.criterio === 'terreno_e_historico') {
     fatos.push({ chave: 'domicilios_total', rotulo: 'Domicílios com terreno até o nível, somando todos os bairros da lista', valor: analise.domicilios_ate_nivel, unidade: 'domicílios' });
   }
@@ -329,6 +369,7 @@ export const INSTRUCAO_IMPACTO = [
   '- Escreva datas como DD/MM/AAAA e horas como HH:MM, iguais às dos fatos.',
   '- Se o nível for um pico provisório, diga que é o maior nível medido desde o início do alerta e que o pico real pode ser maior.',
   '- Se a lista de regiões estiver vazia, explique o motivo usando o critério dos fatos.',
+  '- Se o perigo for Vendaval: diga que o aviso vale para toda a área do alerta e que não dá para saber antes por onde o vento mais forte vai passar; diga que a lista mostra onde há mais casas, não onde o vento vai passar; não fale de histórico de alagamentos nem de altura do terreno; se houver fatos do vendaval de 06/08/2026, use-os como referência do tamanho do estrago.',
   '- Nunca diga que alguém ou algum lugar está "seguro". Não dê ordem de evacuação e não invente orientações.',
   '- No campo "sugestoes", escreva até 3 ações para a Defesa Civil (avisar os bairros listados, conferir em campo, confirmar uma leitura).',
   'Responda somente com JSON: {"texto": "...", "sugestoes": ["..."]}.',
@@ -337,14 +378,21 @@ export const INSTRUCAO_IMPACTO = [
 /** Texto sem IA: montado pelo código, só com os fatos. */
 export function textoModeloImpacto(analise) {
   let texto;
-  if (!analise.regioes.length) {
+  if (analise.kind === 1) {
+    const ref = analise.vendaval_ref;
+    texto = `Análise montada pelo sistema, sem IA. O aviso de vendaval vale para ${analise.area.nome}, com ${fmtNumero(analise.domicilios_na_area ?? 0)} domicílios: não dá para saber antes por onde o vento mais forte vai passar. `
+      + `Bairros com mais domicílios: ${analise.regioes.slice(0, 4).map((r) => r.nome).join(', ')}.`
+      + (ref ? ` Referência: no vendaval de ${ref.data}, o corredor de ${fmtNumero(ref.largura_m)} m tinha ${fmtNumero(ref.domicilios_corredor)} domicílios${ref.edificacoes_danos !== null ? ` e a prefeitura contou ${fmtNumero(ref.edificacoes_danos)} edificações com danos` : ''}.` : '');
+  } else if (!analise.regioes.length) {
     texto = `Análise montada pelo sistema, sem IA. Para este alerta de ${analise.perigo.toLowerCase()}, a lista não aponta regiões: ${CRITERIOS[analise.criterio]}.`;
   } else {
     const itens = analise.regioes.slice(0, 4).map((r) => `${r.nome} (${motivoDaRegiao(r, analise)})`);
     texto = `Análise montada pelo sistema, sem IA, a partir do histórico de alagamentos e da altura do terreno; não é uma previsão exata. `
       + `Regiões que podem ser mais afetadas por este alerta de ${analise.perigo.toLowerCase()}: ${itens.join('; ')}.`;
   }
-  const sugestoes = analise.regioes.length
+  const sugestoes = analise.kind === 1
+    ? ['Divulgar o aviso e o protocolo de vendaval para toda a cidade.', 'Conferir o estoque de lonas e telhas antes do temporal.', 'Combinar com a companhia de energia a prioridade de quem depende de aparelho elétrico.']
+    : analise.regioes.length
     ? ['Avisar primeiro os moradores dos bairros listados.', 'Conferir em campo a situação dos bairros listados antes de divulgar números.']
     : ['Comunicar as orientações do alerta para toda a área.'];
   return { texto, sugestoes };

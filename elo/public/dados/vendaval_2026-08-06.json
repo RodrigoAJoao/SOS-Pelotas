@@ -1,0 +1,148 @@
+{
+ "evento": "Vendaval de 6 de agosto de 2026",
+ "gerado_em": "2026-12-13T08:46:21+00:00",
+ "metodo": "Linha reta entre o centro dos endereços do IBGE das localidades GOTUZO e BARRO DURO, com 250 m para cada lado; conta os endereços do Censo 2022 dentro do corredor.",
+ "inicio": {
+  "nome": "Gotuzzo (fim do Fragata)",
+  "lat": -31.751933,
+  "lon": -52.389505,
+  "xy": [
+   379.7,
+   596.4
+  ],
+  "enderecos_localidade": 141
+ },
+ "fim": {
+  "nome": "Barro Duro",
+  "lat": -31.73268,
+  "lon": -52.213663,
+  "xy": [
+   1142.9,
+   498.2
+  ],
+  "enderecos_localidade": 1920
+ },
+ "largura_m": 500,
+ "poligono_xy": [
+  [
+   378.3,
+   585.0
+  ],
+  [
+   1141.4,
+   486.8
+  ],
+  [
+   1144.3,
+   509.6
+  ],
+  [
+   381.2,
+   607.8
+  ]
+ ],
+ "comprimento_km": 16.78,
+ "enderecos": 14197,
+ "domicilios": 12631,
+ "pontos_unicos": 10382,
+ "por_zona": {
+  "AR.1.2": 179,
+  "AR.3.1": 766,
+  "AR.3.2": 49,
+  "AR.3.3": 1217,
+  "AR.3.4": 428,
+  "AR.3.5": 627,
+  "AR.3.6": 284,
+  "AR.3.7": 88,
+  "AR.3.8": 476,
+  "AR.4.1": 560,
+  "CE.1.1": 239,
+  "CE.1.2": 825,
+  "CE.1.3": 172,
+  "CE.2.3": 380,
+  "FR.2.1": 1078,
+  "FR.2.3": 969,
+  "FR.2.4": 942,
+  "FR.3.1": 27,
+  "FR.3.2": 785,
+  "FR.3.3": 1654,
+  "LA.1.1": 856,
+  "TV.7.5": 30
+ },
+ "por_localidade": [
+  [
+   "FRAGATA",
+   5327
+  ],
+  [
+   "AREAL",
+   2505
+  ],
+  [
+   "CENTRO",
+   1209
+  ],
+  [
+   "BARRO DURO",
+   768
+  ],
+  [
+   "BOM JESUS",
+   628
+  ],
+  [
+   "JARDIM EUROPA",
+   475
+  ],
+  [
+   "DUNAS",
+   473
+  ],
+  [
+   "OBELISCO",
+   431
+  ],
+  [
+   "TRES VENDAS",
+   396
+  ],
+  [
+   "AREAL FUNDOS",
+   160
+  ],
+  [
+   "GOTUZO",
+   128
+  ],
+  [
+   "LARANJAL",
+   88
+  ],
+  [
+   "VASCO PIRES",
+   43
+  ]
+ ],
+ "sensibilidade": {
+  "inicio": "centro do bairro Gotuzzo do mapa (FR.2.1)",
+  "domicilios": 12839,
+  "enderecos": 14742
+ },
+ "prefeitura": {
+  "edificacoes_no_corredor": 13125,
+  "edificacoes_com_danos": 3905,
+  "fonte": "Jornal do Comércio, 'Pelotas contabiliza quase 4 mil edificações com danos após ciclone' (agosto de 2026)",
+  "url": "https://www.jornaldocomercio.com/jornal-cidades/2026/08/1259354-pelotas-contabiliza-quase-4-mil-edificacoes-com-danos-apos-ciclone.html"
+ },
+ "relato": {
+  "fonte": "Diego, Defesa Civil de Pelotas, palestra de abertura do HackaPel 2026",
+  "corredor": "da Gotuzzo, no fim do Fragata, até o Barro Duro, com cerca de 500 m de largura",
+  "horario": "a linha de instabilidade chegou às 19h30; o ciclone era esperado à meia-noite",
+  "atendimentos": 1000,
+  "telhas_por_casa": 15,
+  "kg_por_telha": 30
+ },
+ "fontes_dados": [
+  "IBGE, Censo 2022: endereços de Pelotas (kit do HackaPel 2026)"
+ ]
+}

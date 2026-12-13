@@ -5,13 +5,12 @@ import crypto from 'node:crypto';
 import { promises as fs, createReadStream } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { abrirEstado, lerJson } from './estado.js';
-import { criarFontes, horaLocalPelotas } from './fontes.js';
+import { criarFontes } from './fontes.js';
 import { montarFatos, gerarResumo, cenarioValido, MODELO_PADRAO } from './ia.js';
 import {
   analisarImpacto, fatosDoImpacto, INSTRUCAO_IMPACTO, textoModeloImpacto, analisePublica, alertaVigente, ultimaVersao,
   inicioDoAlerta, picoDesde, indiceDoNivel,
 } from './impacto.js';
-import { rodarCasoTeste, DIAS_CHEIA_2024 } from './casoteste.js';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(AQUI, '..');
@@ -160,6 +159,11 @@ export async function criarApp({
     return cenarioValido(exemplo) ? { cenario: exemplo, exemplo: true } : { cenario: null, exemplo: false };
   }
 
+  // vendaval de 06/08/2026: corredor e contagens (gerado por dados/gerar_corredor_vendaval.py)
+  async function carregarVendaval() {
+    const v = await lerJson(path.join(dirPublic, 'dados', 'vendaval_2026-08-06.json'), null).catch(() => null);
+    return v && typeof v === 'object' && v.por_zona && typeof v.por_zona === 'object' ? v : null;
+  }
   // ----- histórico de alagamentos (arquivo do Diogo) -----
   async function carregarHistorico() {
     const h = await lerJson(path.join(dirPublic, 'dados', 'historico_alagamentos.json'), null).catch(() => null);
@@ -224,23 +228,6 @@ export async function criarApp({
     'GET /api/estado': async () => estado.ler(),
 
     'GET /api/ao-vivo': async () => fontes.aoVivo(),
-
-    // Caso de teste da cheia de maio de 2024: a mesma análise dos alertas, com o nível de um dia da cheia,
-    // comparada com a lista oficial de áreas alagadas. Só lê; não cria alerta nem chama a IA.
-    'GET /api/caso-teste': async (req) => {
-      const q = new URL(req.url ?? '/', 'http://local').searchParams;
-      const data = q.get('data') || 'hoje';
-      if (data !== 'hoje' && !DIAS_CHEIA_2024.some((d) => d.data === data)) {
-        throw new ErroHttp(400, `data deve ser "hoje" ou um destes dias: ${DIAS_CHEIA_2024.map((d) => d.data).join(', ')}.`);
-      }
-      const { cenario, exemplo } = await carregarCenario();
-      if (!cenario || exemplo) throw new ErroHttp(503, 'A tabela de cenário (public/dados/cenario.json) ainda não foi gerada.');
-      const historico = await carregarHistorico();
-      return rodarCasoTeste({
-        data, cenario, historico, aoVivo: fontes.aoVivo(), serie: fontes.serieFurg?.() ?? [],
-        agoraLocal: horaLocalPelotas(), nomesBairros: nomesDoCenario(cenario),
-      });
-    },
 
     'PUT /api/alertas': async (req) => gravarLista(req, 'alertas'),
     'PUT /api/abrigos': async (req) => gravarLista(req, 'abrigos'),
@@ -331,7 +318,8 @@ export async function criarApp({
         const aoVivo = fontes.aoVivo();
         const picos = await atualizarPicos().catch(() => estado.ler().picos_furg ?? {});
         const pico = picos?.[String(alerta.id)] ?? null;
-        const analise = analisarImpacto({ alerta, cenario, historico, aoVivo, nomesBairros: nomesDoCenario(cenario), pico });
+        const vendaval = alerta.kind === 1 ? await carregarVendaval() : null;
+        const analise = analisarImpacto({ alerta, cenario, historico, aoVivo, nomesBairros: nomesDoCenario(cenario), pico, vendaval });
         const fatos = fatosDoImpacto(analise, aoVivo);
         const r = await gerarResumo({
           fatos, chave: chaveIA, modelo: modeloIA, fetchImpl, registrar: log,

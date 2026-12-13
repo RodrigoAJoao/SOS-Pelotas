@@ -7,7 +7,7 @@ import vm from 'node:vm';
 const codigo = fs.readFileSync(new URL('../../public/js/risco.js', import.meta.url), 'utf8');
 const caixa = {};
 vm.runInNewContext(codigo, caixa);
-const { nivelPara, classe, registrosPorBairro, indice } = caixa.eloRiscoCalc;
+const { nivelPara, classe, registrosPorBairro, indice, vendavalPara, modoMapa } = caixa.eloRiscoCalc;
 
 const AGORA = Date.parse('2026-12-13T04:00:00-03:00');
 const alerta = (id, o) => ({ id, kind: 0, code: 'all', until: '2026-12-14T03:00', versions: [{ severity: 3, time: '13/12/2026, 03:34', ...o }] });
@@ -53,4 +53,19 @@ test('classe do bairro: terreno fora do dique > atrás do dique > histórico > s
   assert.equal(classe(valverde, null, niveis, regs), 'hist'); // sem nível: só o histórico
   assert.equal(indice(niveis, 0.9), -1);
   assert.equal(indice(niveis, 2.8), 4);
+});
+
+test('vendaval no mapa: o aviso mais grave que cobre o bairro; o modo segue o alerta mais recente ou a escolha', () => {
+  const v = (id, sev, o = {}) => ({ ...alerta(id, { severity: sev }), kind: 1, ...o });
+  const cheia = alerta(4, { level_m: 2.8 });
+  assert.equal(vendavalPara('LA.3.4', { alertas: [cheia], agora: AGORA }), null);
+  assert.equal(vendavalPara('LA.3.4', { alertas: [v(5, 2), v(6, 1)], agora: AGORA }).alerta.id, 5);
+  assert.equal(vendavalPara('LA.3.4', { alertas: [v(5, 2), v(6, 2)], agora: AGORA }).alerta.id, 6);
+  assert.equal(vendavalPara('LA.3.4', { alertas: [v(5, 3, { code: 'SG' })], agora: AGORA }), null);
+  assert.equal(vendavalPara('LA.3.4', { alertas: [v(5, 3, { closed: '13/12/2026, 03:00' })], agora: AGORA }), null);
+  assert.equal(modoMapa([cheia], AGORA), 'cheia');
+  assert.equal(modoMapa([v(5, 2)], AGORA), 'vendaval');
+  assert.equal(modoMapa([cheia, v(5, 2)], AGORA), 'vendaval');
+  assert.equal(modoMapa([cheia, v(3, 2)], AGORA), 'cheia');
+  assert.equal(modoMapa([cheia, v(5, 2)], AGORA, 'cheia'), 'cheia');
 });

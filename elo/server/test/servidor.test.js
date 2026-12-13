@@ -321,11 +321,3 @@ test('API: alerta de inundação sem nível usa o pico provisório da FURG desde
   assert.deepEqual((await pedir('GET', '/api/estado')).json.picos_furg, {});
 });
 
-test('API: caso de teste valida o dia e não roda sobre a tabela de exemplo', async () => {
-  assert.equal((await pedir('GET', '/api/caso-teste?data=2024-01-01')).status, 400);
-  assert.equal((await pedir('GET', '/api/caso-teste?data=ontem')).status, 400);
-  assert.equal((await pedir('POST', '/api/caso-teste')).status, 405);
-  // o teste do servidor só tem a tabela de exemplo: o caso de teste avisa em vez de comparar números de mentira
-  assert.equal((await pedir('GET', '/api/caso-teste?data=2024-05-27')).status, 503);
-  assert.equal((await pedir('GET', '/api/caso-teste')).status, 503);
-});

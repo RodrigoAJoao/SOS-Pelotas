@@ -124,6 +124,8 @@
       x.item = r; x.fase = 'pronto'; pintarGestor()
     }).catch(e => {
       if (e && e.status === 404 && x.tentativas++ < MAX_ESPERA) { setTimeout(() => gerar(id, versao, false, true), 3000); return }
+      // o servidor gera uma análise por vez: com dois alertas novos, o segundo espera a vez
+      if (e && e.status === 409 && /sendo gerada/i.test(String(e.message || '')) && x.tentativas++ < MAX_ESPERA) { setTimeout(() => gerar(id, versao, false, true), 4000); return }
       x.fase = 'erro'; x.erro = (e && e.message) || 'A análise não foi gerada.'; pintarGestor()
     })
   }
@@ -144,10 +146,10 @@
       .then(() => { x.enviando = false; pintarGestor() })
   }
 
-  function htmlGestor(id, versao) {
+  function htmlGestor(id, versao, kind) {
     const x = entrada(id)
     const ok = publicada(id, versao) || (x.aprovada && x.aprovada.versao === versao ? x.aprovada : null)
-    const topo = t => `<div class="impTopo"><h3>Regiões que podem ser afetadas</h3><span class="impTag">IA</span>${t || ''}</div>`
+    const topo = t => `<div class="impTopo"><h3>${kind === 1 ? 'Onde há mais casas na área do aviso' : 'Regiões que podem ser afetadas'}</h3><span class="impTag">IA</span>${t || ''}</div>`
     if (ok && x.fase !== 'gerando' && x.fase !== 'pronto') {
       const subiu = picoSubiu(ok, id)
       return topo('<span class="impOk">Enviada ao cidadão</span>') +
@@ -158,7 +160,7 @@
         `<p class="impPe">Aprovada por ${esc(ok.aprovado_por)} em ${esc(quando(ok.aprovado_em))}. <button type="button" class="link" data-imp="gerar" data-id="${esc(id)}">Gerar de novo</button></p>`
     }
     if (x.fase === 'aguardando') return topo() + '<p class="impNivel">Enviando o alerta ao servidor…</p>'
-    if (x.fase === 'gerando') return topo() + '<p class="impNivel">Cruzando o alerta com o nível da água, a altura do terreno e o histórico de alagamentos…</p>'
+    if (x.fase === 'gerando') return topo() + `<p class="impNivel">${kind === 1 ? 'Cruzando o aviso com os domicílios de cada bairro e o vendaval de 06/08/2026…' : 'Cruzando o alerta com o nível da água, a altura do terreno e o histórico de alagamentos…'}</p>`
     if (x.fase === 'erro') return topo('<span class="impErro">Falhou</span>') + `<p class="impTexto">${esc(x.erro)}</p><button type="button" class="second" data-imp="gerar" data-id="${esc(id)}">Tentar de novo</button>`
     const r = x.item
     if (!r) return topo() + `<button type="button" class="second" data-imp="gerar" data-id="${esc(id)}">Analisar regiões com IA</button>`
@@ -201,7 +203,7 @@
       const focado = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-imp-nome') === id
       if (focado) return // não redesenha embaixo de quem está digitando
       c.className = 'eloImpacto impBox'
-      c.innerHTML = htmlGestor(id, versao)
+      c.innerHTML = htmlGestor(id, versao, a.kind)
     })
   }
 
@@ -227,6 +229,8 @@
     const codigos = Array.isArray(p.codigos) ? p.codigos : (p.regioes || []).map(r => r.code)
     const dentro = codigos.some(c => z.code === c || z.code.startsWith(c + '.'))
     const nome = esc(z.name || z.code)
+    if (p.kind === 1) return dentro
+      ? `<p class="impSeu dentro">O aviso vale para o seu local (${nome}). Não dá para saber antes por onde o vento mais forte vai passar: siga as orientações deste alerta.</p>` : ''
     if (dentro) return `<p class="impSeu dentro">Seu local (${nome}) está entre as regiões da lista. Siga as orientações deste alerta.</p>`
     if (!codigos.length && p.criterio === 'sem_historico') return ''
     const entre = p.kind === 2 ? 'as regiões com alagamento por chuva registrado desde 2024'
@@ -239,17 +243,18 @@
     const p = b && publicada(b.id, versaoDe(b))
     if (!p) return ''
     estilo()
-    return '<section class="impBox" aria-label="Regiões que podem ser afetadas"><div class="impTopo"><h3>Regiões que podem ser mais afetadas</h3></div>' +
+    const vend = p.kind === 1
+    return `<section class="impBox" aria-label="${vend ? 'Onde há mais casas na área do aviso' : 'Regiões que podem ser afetadas'}"><div class="impTopo"><h3>${vend ? 'Onde há mais casas na área do aviso' : 'Regiões que podem ser mais afetadas'}</h3></div>` +
       seuLocal(p, z) +
       (p.nivel ? `<p class="impNivel">${esc(linhaNivel(p))}</p>` : '') +
       (p.regioes && p.regioes.length ? lista(p.regioes.slice(0, 5)) : `<p class="impTexto">${esc(semRegioes(p))}</p>`) +
       `<p class="impTexto">${esc(p.texto)}</p>` +
-      `<p class="impPe">Análise feita com IA a partir do histórico de alagamentos e da altura do terreno, conferida pelo sistema e aprovada pela Defesa Civil em ${esc(quando(p.aprovado_em))}. Não é uma previsão exata.</p></section>`
+      `<p class="impPe">Análise feita com IA a partir ${vend ? 'dos domicílios de cada bairro (IBGE) e do vendaval de 06/08/2026' : 'do histórico de alagamentos e da altura do terreno'}, conferida pelo sistema e aprovada pela Defesa Civil em ${esc(quando(p.aprovado_em))}. ${vend ? 'Não diz por onde o vento vai passar.' : 'Não é uma previsão exata.'}</p></section>`
   }
 
   window.eloImpactoLinha = function (b) {
     const p = b && publicada(b.id, versaoDe(b))
-    if (!p || !p.regioes || !p.regioes.length) return ''
+    if (!p || !p.regioes || !p.regioes.length || p.kind === 1) return ''
     estilo()
     return `<p class="impLinha"><b>Regiões mais afetadas:</b> ${p.regioes.slice(0, 3).map(r => esc(r.nome.replace(/ \(região, sem bairro exato\)$/, ''))).join(', ')}${p.total_regioes > 3 ? ' e outras' : ''}</p>`
   }

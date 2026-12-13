@@ -1,11 +1,9 @@
-// situacao.js: tela "Situação agora" do gestor (Elo).
-// Três blocos, nesta ordem: Agora, Cenário por nível, Resumo da situação (IA).
+// situacao.js: blocos da aba Info do gestor (Elo).
+// Três blocos, nesta ordem: Chamados de ajuda no ano, Agora, Resumo da situação (IA).
 // O app recria o contêiner #eloSituacao vazio a cada render; este módulo guarda o estado
-// (nível escolhido, campos digitados, resumo gerado) e repinta a partir dele.
-// Dados: dados/cenario.json (arquivo estático) e window.eloApi (js/sync.js). Sem um ou outro,
-// a tela continua de pé e diz o que falta.
-// Teste com dados de exemplo: localStorage['elo-dados']='exemplo' lê dados/exemplo/cenario.json
-// e mostra a faixa "DADOS DE EXEMPLO". Este módulo nunca grava em dados/.
+// (campos digitados, resumo gerado) e repinta a partir dele.
+// Dados: window.eloApi (js/sync.js). O resumo usa o maior nível previsto nos alertas vigentes.
+// Sem dados, a tela continua de pé e diz o que falta. Este módulo nunca grava em dados/.
 (function () {
   'use strict'
 
@@ -13,14 +11,9 @@
   const REF_PADRAO = 'régua do Canal São Gonçalo'
   const FUSO = 'America/Sao_Paulo'
   const ANTIGO_MS = 45 * 60000 // mesma régua do servidor: leitura boa há mais que isso é "antiga"
-  const N_MIN = 1, N_MAX = 4, N_PADRAO = 2
-  const TIPOS_EQ = [['ubs', 'UBS'], ['escola', 'Escolas'], ['hospital', 'Hospitais']]
 
   // ---------- estado do módulo (sobrevive aos re-renders do app) ----------
   const S = {
-    cenario: { status: 'nao-pedido', dados: null, pasta: '' },
-    nivelUser: null,       // nível que o usuário escolheu no controle (null = segue o publicado)
-    verTodos: false,
     abertos: {},           // <details> abertos, por chave
     ano: null,             // ano escolhido no resumo de chamados
     pub: { valor: '', tipo: 'observado', referencia: REF_PADRAO, por: '', enviando: false, msg: '', falhou: false, erros: {} },
@@ -94,12 +87,66 @@
     let m
     if (e && e.semServidor) m = 'Sem servidor nesta página.'
     else if (e && e.status && dito) m = 'O servidor recusou: ' + dito + '.'
-    else if (e && [404, 405, 501].includes(e.status)) m = 'Este endereço não tem o servidor do Elo (erro ' + e.status + ').'
+    else if (e && [404, 405, 501].includes(e.status)) m = 'Este endereço não tem o servidor do SOS Pelotas (erro ' + e.status + ').'
     else if (e && e.status) m = 'O servidor respondeu com erro ' + e.status + '.'
     else if (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) m = 'O servidor demorou demais para responder.'
     else m = 'Sem conexão com o servidor.'
     return m + ' ' + oQue
   }
+  // ---------- aviso do INMET -> formulário de alerta (uma pessoa confere e publica) ----------
+  // Gravidade pelo grau do INMET: Perigo Potencial (amarelo) = moderada, Perigo (laranja) = severa, Grande Perigo (vermelho) = extrema.
+  function gravidadeInmet(sev) {
+    const t = String(sev || '').toLowerCase()
+    return /grande perigo/.test(t) ? 3 : /perigo potencial/.test(t) ? 1 : /perigo/.test(t) ? 2 : 0
+  }
+  // Mesmos tipos do app: 0 inundação, 1 vendaval (inclui "Tempestade"), 2 chuva intensa, 3 outro risco.
+  function tipoInmet(ev) {
+    const t = String(ev || '').toLowerCase()
+    return /inunda|enchente|alagamento/.test(t) ? 0 : /vendaval|vento|tempestade|ciclone|tornado/.test(t) ? 1 : /chuva/.test(t) ? 2 : 3
+  }
+  function orientacaoInmet(av, tipo) {
+    const riscos = lista(av.riscos).join(' ')
+    const v = /ventos?[^()]{0,30}\((\d+)\s*[-–a]\s*(\d+)\s*km\/h\)/i.exec(riscos)
+    const gr = /granizo/i.test(riscos)
+    const partes = []
+    if (v) partes.push(`Ventos de ${v[1]} a ${v[2]} km/h${gr ? ' e granizo' : ''} previstos pelo INMET.`)
+    else if (gr) partes.push('Granizo previsto pelo INMET.')
+    if (tipo === 1) partes.push('Prepare-se já: o temporal pode chegar antes do previsto. Na hora, fique no banheiro ou num corredor, longe de janelas. Afaste-se de árvores e postes.')
+    else { const i = lista(av.instrucoes)[0]; if (i) partes.push(i) }
+    return partes.join(' ').slice(0, 320)
+  }
+  const refInmet = av => `INMET · aviso ${av.id != null ? av.id : ''}`.trim()
+  function alertaDoInmet(av) {
+    const tipo = tipoInmet(av.evento)
+    const fim = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(String(av.fim || '')) ? String(av.fim).slice(0, 16).replace(' ', 'T') : ''
+    const ini = partes(av.inicio)
+    const futuro = ini && (ini.dia + 'T' + ini.hora) > horaLocalAgora()
+    return {
+      kind: tipo, severity: gravidadeInmet(av.severidade), code: 'all', stamp: fim,
+      ref: `${refInmet(av)} · ${av.evento || 'aviso'} (${av.severidade || 'sem grau'})`.slice(0, 130),
+      action: orientacaoInmet(av, tipo),
+      hint: `Preenchido com o aviso do INMET: ${av.evento || 'aviso'}, ${av.severidade || 'sem grau'}, de ${diaHora(av.inicio)} até ${diaHora(av.fim)}.` +
+        (futuro ? ' O aviso ainda não começou; o alerta no SOS Pelotas vale desde a publicação.' : '') +
+        ' Confira a área, a gravidade e a orientação e clique em Publicar alerta.',
+    }
+  }
+  function horaLocalAgora() {
+    try { return new Date().toLocaleString('sv-SE', { timeZone: FUSO, hour12: false }).replace(' ', 'T').slice(0, 16) } catch (e) { return new Date().toISOString().slice(0, 16) }
+  }
+  // Alerta vigente já publicado a partir deste aviso (a fonte começa com "INMET · aviso <id>").
+  function publicadoDoInmet(av) {
+    const e = estado()
+    const alertas = e && Array.isArray(e.alertas) ? e.alertas : []
+    const ref = refInmet(av) + ' '
+    return alertas.find(b => b && !b.closed && Date.parse(String(b.until) + '-03:00') > Date.now() && Array.isArray(b.versions) &&
+      b.versions.some(q => String(q && q.source || '').startsWith(ref))) || null
+  }
+  function publicarInmet(k) {
+    const av = (S.inmetAvisos || [])[k], app = window.eloApp
+    if (!av || !app || typeof app.prefillAlert !== 'function') return
+    app.prefillAlert(alertaDoInmet(av))
+  }
+
   // Nível do canal: vem dos alertas vigentes publicados (o maior nível previsto entre eles).
   function nivelPublicado() {
     const e = estado()
@@ -125,55 +172,11 @@
     }
     return r
   }
-  function nivelCenario() {
-    if (S.nivelUser !== null) return S.nivelUser
+  // Nível usado no resumo: o maior nível previsto entre os alertas vigentes; sem alerta com nível, nenhum.
+  function nivelDosAlertas() {
     const p = nivelPublicado()
-    const v = p ? num(p.valor_m != null ? p.valor_m : p.valor) : null
-    // Nível publicado fora da faixa do cenário: usa a ponta mais próxima, não o padrão.
-    if (v !== null) return Math.min(N_MAX, Math.max(N_MIN, Math.round(v * 10) / 10))
-    return N_PADRAO
-  }
-
-  // ---------- cenário (arquivo estático) ----------
-  function pastaTeste() {
-    try { const v = localStorage.getItem('elo-dados'); return v && /^[a-z0-9_-]{1,40}$/i.test(v) ? v : '' } catch (e) { return '' }
-  }
-  function carregarCenario() {
-    const pasta = pastaTeste()
-    const c = S.cenario = { status: 'carregando', dados: null, pasta }
-    let u
-    try { u = new URL('dados/' + (pasta ? pasta + '/' : '') + 'cenario.json', location.href) } catch (e) { c.status = 'ausente'; return }
-    fetch(u, { cache: 'no-cache' })
-      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() })
-      .then(j => { const d = prepararCenario(j); c.dados = d; c.status = d ? 'ok' : 'invalido' })
-      .catch(() => { c.status = 'ausente' })
-      .then(() => { if (S.cenario === c) pintar() })
-  }
-  function prepararCenario(j) {
-    j = obj(j)
-    if (!j) return null
-    const niveis = arr(j.niveis_m).map(num)
-    if (!niveis.length || niveis.some(n => n === null) || !Array.isArray(j.bairros)) return null
-    const vetor = v => niveis.map((_, i) => { const n = num(arr(v)[i]); return n === null ? 0 : n })
-    const bairros = j.bairros.filter(obj).map(b => ({
-      nome: String(b.nome || b.code || 'sem nome'),
-      fora: vetor(b.fora_dique), atras: vetor(b.atras_dique),
-      alagou: b.alagou_2024, total: num(b.domicilios_total) || 0, semAltura: num(b.sem_altura) || 0
-    }))
-    const equip = arr(j.equipamentos).filter(obj).map(e => ({
-      tipo: String(e.tipo || '').toLowerCase(), nome: String(e.nome || 'sem nome'),
-      terreno: num(e.terreno_m), atras: e.atras_dique === true
-    }))
-    return {
-      niveis, bairros, equip, geradoEm: j.gerado_em,
-      total: bairros.reduce((s, b) => s + b.total, 0),
-      semAltura: bairros.reduce((s, b) => s + b.semAltura, 0)
-    }
-  }
-  function indiceNivel(niveis, nivel) {
-    let melhor = -1, dist = Infinity
-    niveis.forEach((n, i) => { const d = Math.abs(n - nivel); if (d < dist) { dist = d; melhor = i } })
-    return dist < 0.051 ? melhor : -1
+    const v = p ? num(p.valor_m) : null
+    return v === null ? null : Math.round(v * 10) / 10
   }
 
   // ---------- estilo (injetado uma vez) ----------
@@ -256,9 +259,7 @@
   }
 
   function esqueleto() {
-    const n = nivelCenario()
     return `
-<div id="esExemplo" class="es-exemplo" role="note" hidden></div>
 <section id="esAno" class="panel box es-sec" aria-labelledby="esTA">
  <div class="es-anoTopo"><h2 id="esTA">Chamados de ajuda no ano</h2><label>Ano <select id="esAnoSel"></select></label></div>
  <div id="esAnoOut" class="es-bloco"></div>
@@ -274,16 +275,6 @@
  </div>
  <p class="muted" id="esDcrsOff" hidden>Rede da Defesa Civil RS: leitura desligada</p>
 </section>
-<details id="esCenario" class="panel box es-sec es-mais" data-k="cenario">
- <summary><h2 id="esT2">Cenário por nível</h2></summary>
- <div>
-  <div class="es-sl-top"><label for="esNivel">Nível da água para simular</label><output id="esNivelOut" for="esNivel" class="es-num">${esc(metros(n))}</output></div>
-  <input id="esNivel" type="range" min="${N_MIN}" max="${N_MAX}" step="0.1" value="${n}" aria-valuetext="${esc(nf(n, 1, 1))} metros">
-  <div class="es-escala" aria-hidden="true"><span>${esc(metros(N_MIN))}</span><span>${esc(metros(N_MAX))}</span></div>
- </div>
- <div id="esCenOut" class="es-bloco"></div>
- <p class="muted" id="esCenNota"></p>
-</details>
 <details id="esResumo" class="panel box es-sec es-mais" data-k="resumo">
  <summary><div class="es-head"><h2 id="esT3">Resumo da situação</h2><span class="es-ia" title="Texto escrito por inteligência artificial">IA</span></div></summary>
  <p class="advice">A IA só escreve. Os números vêm do código e são conferidos; uma pessoa aprova.</p>
@@ -330,22 +321,12 @@
     const c = document.getElementById(ID)
     if (!c) return
     estilo()
-    if (S.cenario.status === 'nao-pedido') carregarCenario()
     if (!c.querySelector('#esAgora')) montar(c)
-    pintarExemplo(c)
     pintarAno(c)
     pintarAgora(c)
-    pintarCenario(c)
     pintarResumo(c)
   }
   const q = (c, id) => c.querySelector('#' + id)
-
-  function pintarExemplo(c) {
-    const el = q(c, 'esExemplo'), pasta = S.cenario.pasta
-    if (!el) return
-    el.hidden = !pasta
-    trocar(el, pasta ? `<span>DADOS DE EXEMPLO. O cenário abaixo vem de dados/${esc(pasta)}/ e não vale para decisão.</span><button type="button" data-es="reais">Voltar aos dados reais</button>` : '')
-  }
 
   // ----- bloco 0: chamados de ajuda no ano (dados de chamados.js) -----
   function pintarAno(c) {
@@ -475,6 +456,8 @@ ${m ? `<p class="muted">medição ${esc(m.replace(/^às /, 'das ').replace(/^em 
     let corpoI
     if (temValor(si)) {
       const avs = arr(i.avisos).filter(obj)
+      S.inmetAvisos = avs
+      const podePublicar = !!(window.eloApp && typeof window.eloApp.prefillAlert === 'function')
       corpoI = avs.length ? avs.map((av, k) => {
         const cor = /^#[0-9a-f]{3,8}$/i.test(String(av.cor || '')) ? ` style="--cor:${av.cor}"` : ''
         const riscos = lista(av.riscos), instr = lista(av.instrucoes)
@@ -486,7 +469,7 @@ ${m ? `<p class="muted">medição ${esc(m.replace(/^às /, 'das ').replace(/^em 
 ${riscos.length || instr.length ? `<details data-k="${esc(chave)}"><summary>Riscos e instruções</summary>
 ${riscos.length ? '<p class="es-rot">Riscos</p><ul class="es-lista">' + riscos.map(r => `<li>${esc(r)}</li>`).join('') + '</ul>' : ''}
 ${instr.length ? '<p class="es-rot">Instruções</p><ul class="es-lista">' + instr.map(r => `<li>${esc(r)}</li>`).join('') + '</ul>' : ''}
-</details>` : ''}</div>`
+</details>` : ''}${podePublicar ? (publicadoDoInmet(av) ? '<p class="muted">Já publicado como alerta no SOS Pelotas.</p>' : `<div class="tools"><button type="button" class="second" data-es="inmet-pub" data-i="${k}">Publicar como alerta</button></div>`) : ''}</div>`
       }).join('') : '<p>Nenhum aviso em vigor para Pelotas nesta leitura.</p>'
     } else corpoI = '<p class="es-num">sem dado</p>'
     trocar(q(c, 'esInmet'), `<h3>Avisos do INMET para Pelotas</h3>${corpoI}${linhaLeitura(i)}`)
@@ -494,61 +477,6 @@ ${instr.length ? '<p class="es-rot">Instruções</p><ul class="es-lista">' + ins
   function marcar(el, erro) {
     if (!el) return
     if (erro) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid')
-  }
-
-  // ----- bloco 2: Cenário por nível -----
-  function pintarCenario(c) {
-    const n = nivelCenario(), sl = q(c, 'esNivel'), out = q(c, 'esNivelOut')
-    if (sl) {
-      if (Math.abs(Number(sl.value) - n) > 0.001) sl.value = String(n)
-      sl.setAttribute('aria-valuetext', nf(n, 1, 1) + ' metros')
-    }
-    if (out) out.textContent = metros(n)
-    const cen = S.cenario, alvo = q(c, 'esCenOut'), nota = q(c, 'esCenNota')
-    const fixa = 'Contagem por altura do terreno (MDT 2015), não é mancha de inundação. Referência de altura não confirmada.'
-    if (cen.status !== 'ok') {
-      trocar(alvo, cen.status === 'carregando' || cen.status === 'nao-pedido' ? '<p class="muted">Carregando a tabela de cenário…</p>'
-        : cen.status === 'invalido' ? '<p class="alert">Tabela de cenário em formato inesperado. Sem dado para mostrar.</p>'
-          : '<p class="advice">Tabela de cenário ainda não gerada.</p>')
-      trocar(nota, esc(fixa))
-      return
-    }
-    const d = cen.dados, i = indiceNivel(d.niveis, n)
-    if (i < 0) {
-      trocar(alvo, `<p class="advice">A tabela de cenário não tem o nível ${esc(metros(n))}. Sem dado.</p>`)
-    } else {
-      const fora = d.bairros.reduce((s, b) => s + b.fora[i], 0), atras = d.bairros.reduce((s, b) => s + b.atras[i], 0)
-      const ate = 'com terreno até ' + metros(n)
-      const eqs = TIPOS_EQ.map(([tipo, rot]) => {
-        const todos = d.equip.filter(e => e.tipo === tipo)
-        const dentro = todos.filter(e => e.terreno !== null && e.terreno <= n + 1e-9).sort((x, y) => x.terreno - y.terreno || x.nome.localeCompare(y.nome, 'pt-BR'))
-        const nAtras = dentro.filter(e => e.atras).length, semAlt = todos.filter(e => e.terreno === null).length
-        const chave = 'eq:' + tipo
-        return `<div class="es-card"><p class="es-rot">${rot}</p>
-<p class="es-num">${esc(nf(dentro.length))}</p>
-<p class="muted">${esc(ate)}, de ${esc(nf(todos.length))} na base${nAtras ? '. ' + esc(nf(nAtras)) + ' atrás do dique' : ''}${semAlt ? '. ' + esc(nf(semAlt)) + ' sem altura do terreno' : ''}.</p>
-${dentro.length ? `<details data-k="${chave}"><summary>Ver nomes</summary><ul class="es-lista">${dentro.map(e => `<li>${esc(e.nome)} <span class="muted">(terreno ${esc(nf(e.terreno, 1, 2))} m${e.atras ? ', atrás do dique' : ''})</span></li>`).join('')}</ul></details>` : ''}</div>`
-      }).join('')
-      const ordem = d.bairros.slice().sort((x, y) => y.fora[i] - x.fora[i] || y.atras[i] - x.atras[i] || x.nome.localeCompare(y.nome, 'pt-BR'))
-      const linhas = S.verTodos ? ordem : ordem.slice(0, 10)
-      const alagou = b => typeof b.alagou === 'boolean' ? (b.alagou ? 'sim' : 'não') : (num(b.alagou) === null ? 'sem dado' : nf(b.alagou))
-      trocar(alvo, `<p class="es-sr" role="status">Com ${esc(metros(n))}: ${esc(nf(fora))} domicílios fora do dique e ${esc(nf(atras))} atrás do dique.</p>
-<div class="es-tot">
-<div class="es-card"><p class="es-rot">Fora do dique</p><p class="es-num es-big">${esc(nf(fora))}</p><p class="muted">domicílios ${esc(ate)}.</p></div>
-<div class="es-card"><p class="es-rot">Atrás do dique</p><p class="es-num es-big">${esc(nf(atras))}</p><p class="muted">domicílios ${esc(ate)}. Atrás do dique: a água entra se o dique falhar ou for ultrapassado.</p></div>
-</div>
-<div class="es-eq">${eqs}</div>
-<h3 id="esTabT">Por bairro</h3>
-<div class="tablewrap"><table class="es-tab" aria-labelledby="esTabT">
-<thead><tr><th scope="col">Bairro</th><th scope="col" class="numeric">Fora do dique</th><th scope="col" class="numeric">Atrás do dique</th><th scope="col" class="numeric">Alagou em 2024</th></tr></thead>
-<tbody>${linhas.map(b => `<tr><th scope="row">${esc(b.nome)}</th><td class="numeric" data-l="Fora do dique">${esc(nf(b.fora[i]))}</td><td class="numeric" data-l="Atrás do dique">${esc(nf(b.atras[i]))}</td><td class="numeric" data-l="Alagou em 2024">${esc(alagou(b))}</td></tr>`).join('')}</tbody>
-</table></div>
-<p class="muted">Números da tabela: domicílios ${esc(ate)}. "Alagou em 2024": domicílios do bairro na lista de áreas alagadas em 2024.</p>
-${ordem.length > 10 ? `<div class="tools"><button type="button" class="link" data-es="todos" aria-expanded="${S.verTodos}">${S.verTodos ? 'Ver só os 10 primeiros' : 'Ver todos os ' + esc(nf(ordem.length)) + ' bairros'}</button></div>` : ''}`)
-    }
-    const ger = dataCompleta(d.geradoEm)
-    trocar(nota, esc(fixa) + (ger ? ' Tabela gerada em ' + esc(ger) + '.' : ' Data da tabela: sem dado.') +
-      (d.total ? ' Base: ' + esc(nf(d.total)) + ' domicílios' + (d.semAltura ? '; ' + esc(nf(d.semAltura)) + ' sem altura do terreno ficaram fora da conta.' : '.') : ''))
   }
 
   // ----- bloco 3: Resumo da situação (IA) -----
@@ -560,7 +488,7 @@ ${ordem.length > 10 ? `<div class="tools"><button type="button" class="link" dat
   function conferenciaOk(r) { const cf = obj(r && r.conferencia); return !!(cf && cf.ok === true) }
 
   function pintarResumo(c) {
-    const R = S.resumo, r = obj(R.dados), n = nivelCenario()
+    const R = S.resumo, r = obj(R.dados), n = nivelDosAlertas()
     let h = ''
     if (r) {
       const fatos = arr(r.fatos).filter(obj)
@@ -585,12 +513,12 @@ ${ordem.length > 10 ? `<div class="tools"><button type="button" class="link" dat
 ${selo}
 <p class="muted">${origem}${tent !== null && tent > 1 ? ' · ' + esc(nf(tent)) + ' tentativas' : ''}${ger ? ' · gerado ' + esc(ger) : ''}${R.nivel !== null ? ' · para o nível ' + esc(metros(R.nivel)) : ''}.</p>
 ${r.aviso ? `<p class="muted">${esc(r.aviso)}</p>` : ''}
-${R.nivel !== null && Math.abs(R.nivel - n) > 0.001 ? `<p class="advice">O cenário agora está em ${esc(metros(n))}. Este resumo é de ${esc(metros(R.nivel))}. Gere de novo para atualizar.</p>` : ''}`
+${R.nivel !== n ? '<p class="advice">O nível dos alertas mudou desde este resumo. Gere de novo para atualizar.</p>' : ''}`
     }
     trocar(q(c, 'esResOut'), h)
-    trocar(q(c, 'esResMsg'), R.gerando ? `<p class="advice">Gerando… pode levar até 35 segundos. Nível usado: ${esc(metros(R.pedidoNivel != null ? R.pedidoNivel : n))}.</p>`
+    trocar(q(c, 'esResMsg'), R.gerando ? `<p class="advice">Gerando… pode levar até 35 segundos. ${R.pedidoNivel != null ? 'Nível usado: ' + esc(metros(R.pedidoNivel)) + '.' : 'Sem nível de alerta.'}</p>`
       : R.erro ? `<p class="alert">${esc(R.erro)}</p>`
-        : r ? '' : `<p class="muted">Nenhum resumo gerado nesta sessão. O resumo usa o nível do cenário: ${esc(metros(n))}.</p>`)
+        : r ? '' : `<p class="muted">Nenhum resumo gerado nesta sessão. ${n !== null ? 'O resumo usa o maior nível previsto nos alertas vigentes: ' + esc(metros(n)) + '.' : 'Nenhum alerta vigente traz nível do canal.'}</p>`)
 
     const bg = q(c, 'esGerar')
     if (bg) {
@@ -616,7 +544,7 @@ ${R.nivel !== null && Math.abs(R.nivel - n) > 0.001 ? `<p class="advice">O cená
     if (ap) {
       const qa = quando(ap.aprovado_em), qg = quando(ap.gerado_em)
       ha = `<div class="es-card"><h3>Último resumo aprovado</h3>${textoEListas(ap.texto, ap.sugestoes)}
-<p class="muted">Aprovado por ${ap.aprovado_por ? esc(ap.aprovado_por) : 'sem dado'}${qa ? ' ' + esc(qa) : ', hora não informada'}${qg ? ' · gerado ' + esc(qg) : ''}${num(ap.nivel_m) !== null ? ' · escrito para o cenário de ' + esc(metros(num(ap.nivel_m))) : ''}.</p></div>`
+<p class="muted">Aprovado por ${ap.aprovado_por ? esc(ap.aprovado_por) : 'sem dado'}${qa ? ' ' + esc(qa) : ', hora não informada'}${qg ? ' · gerado ' + esc(qg) : ''}${num(ap.nivel_m) !== null ? ' · escrito para o nível de ' + esc(metros(num(ap.nivel_m))) : ''}.</p></div>`
     } else ha = `<p class="muted">${estado() ? 'Nenhum resumo aprovado ainda.' : 'Último resumo aprovado: sem dado.'}</p>`
     trocar(q(c, 'esAprovado'), ha)
   }
@@ -658,7 +586,7 @@ ${R.nivel !== null && Math.abs(R.nivel - n) > 0.001 ? `<p class="advice">O cená
   function gerar() {
     const R = S.resumo
     if (R.gerando) return
-    const nivel = nivelCenario(), pedido = ++R.pedido
+    const nivel = nivelDosAlertas(), pedido = ++R.pedido
     R.gerando = true; R.erro = ''; R.pedidoNivel = nivel
     S.aprov.msg = ''; S.aprov.falhou = false; S.aprov.campo = false
     pintar()
@@ -709,27 +637,11 @@ ${R.nivel !== null && Math.abs(R.nivel - n) > 0.001 ? `<p class="advice">O cená
     if (a === 'publicar') publicar()
     else if (a === 'gerar') gerar()
     else if (a === 'aprovar') aprovar()
-    else if (a === 'todos') {
-      S.verTodos = !S.verTodos
-      pintar()
-      const novo = document.querySelector('#' + ID + ' [data-es="todos"]')
-      if (novo) novo.focus({ preventScroll: true })
-    } else if (a === 'reais') {
-      try { localStorage.removeItem('elo-dados') } catch (e) { }
-      carregarCenario()
-      pintar()
-    }
+    else if (a === 'inmet-pub') publicarInmet(Number(b.dataset.i))
   }
   function aoDigitar(ev) {
     const t = ev.target, P = S.pub
     switch (t.id) {
-      case 'esNivel': {
-        const v = num(t.value)
-        if (v !== null) S.nivelUser = Math.min(N_MAX, Math.max(N_MIN, Math.round(v * 10) / 10))
-        const c = document.getElementById(ID)
-        if (c) { pintarCenario(c); pintarResumo(c) }
-        break
-      }
       case 'esAnoSel': { S.ano = Number(t.value) || null; const c = document.getElementById(ID); if (c) pintarAno(c); break }
       case 'esPubValor': P.valor = t.value; limparPub('valor'); break
       case 'esPubTipo': P.tipo = t.value === 'previsto' ? 'previsto' : 'observado'; break
