@@ -70,7 +70,7 @@
       if (!vigente(a, agora) || a.kind !== 0 || !cobre(a, code)) continue
       const v = ultima(a), lv = num(v.level_m)
       let n = null
-      if (lv !== null) n = { valor_m: lv, origem: 'alerta', alerta_id: a.id, quando: v.time || '' }
+      if (lv !== null) n = a.fonteNivel ? { valor_m: lv, origem: 'caso', texto: a.fonteNivel, alerta_id: a.id, quando: v.time || '' } : { valor_m: lv, origem: 'alerta', alerta_id: a.id, quando: v.time || '' }
       else {
         const p = picos && picos[String(a.id)]
         if (p && num(p.valor_cm) !== null) n = { valor_m: Math.round(p.valor_cm) / 100, origem: 'furg_pico', alerta_id: a.id, quando: p.medido_em || '' }
@@ -153,6 +153,9 @@
   }
 
   function contexto() {
+    // caso de apresentação (js/caso2024.js, aba Análise do gestor): alerta e nível do dia escolhido, só nesta tela
+    const caso = G.eloCaso && typeof G.eloCaso.contexto === 'function' ? G.eloCaso.contexto() : null
+    if (caso) return caso
     let alertas = []
     try { alertas = JSON.parse(ler(CHAVE_ALERTAS)) || [] } catch (e) { }
     const gestor = G.document && document.body && document.body.dataset.role === 'gestor'
@@ -199,6 +202,7 @@
       return t ? `Sem leitura recente do nível do canal: a última que este aparelho recebeu é de ${esc(dataCurta(new Date(t - 3 * 3600000).toISOString()))}.` : 'Sem nível do canal disponível agora.'
     }
     const v = metros(n.valor_m), q = n.quando ? ' (' + esc(dataCurta(n.quando)) + ')' : ''
+    if (n.origem === 'caso') return `Nível considerado: ${v}, ${esc(n.texto)}.`
     if (n.origem === 'alerta') return `Nível considerado: ${v}, previsto no alerta da Defesa Civil${q}.`
     if (n.origem === 'furg_pico') return `Nível considerado: ${v}, o maior medido pela FURG desde o início do alerta${q}. O pico real pode ser maior.`
     if (n.origem === 'furg_24h') return `Nível considerado: ${v}, o maior medido pela FURG na estação Pelotas nas últimas 24 horas${q}.`
@@ -208,7 +212,8 @@
   function explicacao(r, hist) {
     const n = r.nivel, v = n ? metros(n.valor_m) : ''
     const regs = r.registros ? ` Há ${nf(r.registros)} registro${r.registros > 1 ? 's' : ''} de alagamento neste bairro desde 2024.` : ''
-    const em2024 = (num(r.bairro.alagou_2024) || 0) > 0 ? ` Na cheia de 2024, ${nf(r.bairro.alagou_2024)} domicílios daqui alagaram.` : ''
+    const casoAtivo = !!(G.eloCaso && G.eloCaso.ativo && G.eloCaso.ativo()) // no caso de 2024 o resultado da época não entra no texto
+    const em2024 = !casoAtivo && (num(r.bairro.alagou_2024) || 0) > 0 ? ` Na cheia de 2024, ${nf(r.bairro.alagou_2024)} domicílios daqui alagaram.` : ''
     // histórico só com o toggle ligado
     const passado = hist ? (em2024 + regs || ' Não há registro de alagamento neste bairro desde 2024.') : ''
     if (r.id === 'alto') return `Com ${v}, a água chega a terrenos com casas neste bairro, fora do dique. Siga as orientações da Defesa Civil.${passado}`
@@ -275,6 +280,8 @@ ${q.action ? `<p>${esc(q.action)}</p>` : ''}
   function legenda(temPonto, hist) {
     const ctx = contexto()
     const voce = temPonto ? '<span class="kindKey rk-voce" style="--k:#2767cb">Você está aqui</span>' : ''
+    const lc = G.eloCaso && typeof G.eloCaso.legenda === 'function' ? G.eloCaso.legenda() : ''
+    if (lc) return lc + voce
     const chave = (k, borda) => `<span class="kindKey rk-${k.id}Key${borda ? ' rkBordaKey' : ''}" style="--k:${k.cor}">${esc(k.rotulo)}${borda ? ' (contorno)' : ''}</span>`
     if (modoAgora(ctx) === 'vendaval') {
       const vs = ctx.alertas.filter(a => vigente(a, ctx.agora) && a.kind === 1)
@@ -291,6 +298,8 @@ ${q.action ? `<p>${esc(q.action)}</p>` : ''}
 
   /** Classe CSS do bairro no mapa. */
   function css(code) {
+    const cc = G.eloCaso && typeof G.eloCaso.css === 'function' ? G.eloCaso.css(code) : ''
+    if (cc) return cc
     const ctx = contexto()
     if (modoAgora(ctx) === 'vendaval') return 'rk rk-' + deEscalaV(vendavalPara(code, ctx)).id
     if (S.status !== 'ok') return ''

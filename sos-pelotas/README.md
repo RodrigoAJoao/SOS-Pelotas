@@ -207,6 +207,10 @@ As listas de escolha (bairro, fenômeno, gravidade e filtros) usam um componente
 - **Chuva intensa:** tem guia fixo em três partes, como inundação e vendaval (`public/js/vendaval.js`).
 - **Os textos de baixo risco e dos três guias precisam ser validados com a Defesa Civil.**
 
+## Caso de apresentação: cheia de maio de 2024 (gestor)
+
+Aba **Análise** → "Caso real · cheia de maio de 2024" → **Abrir o caso** (`public/js/caso2024.js`). Mostra o fluxo do app com os dados da época, sem gravar nada no servidor nem enviar nada ao cidadão: alerta do dia, nível do canal, cruzamento com o terreno (o mesmo cálculo de `public/js/risco.js` para um alerta real), conferência com a lista oficial de alagados de 2024 (contada por bairro) e o cartão que o morador vê. Dias: Hoje (FURG ao vivo), 07/05, 12/05, 16/05 e 27/05 (pico). A previsão não usa a lista de 2024; o histórico do mapa é desligado ao abrir o caso. Roteiro e respostas para a banca em [CASO-APRESENTACAO-CHEIA-2024.md](CASO-APRESENTACAO-CHEIA-2024.md); os números são conferidos em `server/test/caso2024.test.js`.
+
 ## Guia até o local (cidadão)
 
 Aba **Guia**: escolher um abrigo ou ponto de apoio (a lista mostra os 12 mais próximos, abrigos primeiro) ou tocar em "Ir até o local" no cartão de um local no mapa ou num abrigo da aba Abrigo. O app desenha o caminho pelas ruas, mostra a próxima instrução no topo ("Em 120 m · Vire à direita na Rua X"), a distância e o tempo, e acompanha a pessoa pelo GPS.

@@ -26,7 +26,7 @@ function page(html,role){
            "window.eloApp={isManager,geo,keys:{pubKey,houseKey},state:()=>({page,area,pointer,focus}),refresh:()=>{before='';refresh()},go,ic,setLoc:(c,p)=>setLoc(c,p)}\nframeZone();render();before=signature()\n",'api');
   // 4) módulos carregados antes do script principal
   // config.js primeiro: diz ao sync.js onde está o servidor (vazio = o mesmo do site; no APK, o hospedado)
-  const mods=['config.js','sync.js','locais-fora.js','mapa-gestos.js','mapa-base.js','rua-local.js','seletor.js','rotas.js',...(role==='gestor'?['historico.js','vendaval.js','risco.js','situacao.js','impacto.js','acompanhamento.js']:['historico.js','vendaval.js','risco.js','impacto.js','guia.js'])].map(m=>`<script src="js/${m}"></script>`).join('');
+  const mods=['config.js','sync.js','locais-fora.js','mapa-gestos.js','mapa-base.js','rua-local.js','seletor.js','rotas.js',...(role==='gestor'?['historico.js','vendaval.js','risco.js','situacao.js','impacto.js','acompanhamento.js','caso2024.js']:['historico.js','vendaval.js','risco.js','impacto.js','guia.js'])].map(m=>`<script src="js/${m}"></script>`).join('');
   const css='<style>#elo .viewTools[hidden]{display:none!important}#elo .serviceChoice .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}'+
     'html body #elo#elo .serviceChoice .tools>button{width:100%;min-width:0;margin:0;height:auto;padding-inline:8px;line-height:1.25;font-size:min(var(--labelSize),4.2vw)}'+
     'html body #elo#elo section[aria-label="Telefones de emergência"] .numbers{margin-top:0}'+
