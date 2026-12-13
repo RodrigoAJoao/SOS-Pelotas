@@ -1,9 +1,0 @@
-# Cabeçalhos de segurança dos arquivos do app na Cloudflare (Workers Static Assets lê este arquivo).
-# O app abre morador.html/gestor.html num iframe do próprio site: por isso SAMEORIGIN e frame-ancestors 'self'.
-# As páginas não carregam nada de fora (só links para o WhatsApp); scripts e estilos são do próprio site.
-/*
-  X-Content-Type-Options: nosniff
-  X-Frame-Options: SAMEORIGIN
-  Referrer-Policy: no-referrer
-  Permissions-Policy: geolocation=(self), camera=(), microphone=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; object-src 'none'; form-action 'self'

@@ -12,7 +12,7 @@ dados/brutos/
 # Saídas grandes geradas pelos scripts
 *.pmtiles
 # exceção: mapa de fundo do app (só dados públicos do OpenStreetMap, 2,2 MB)
-!elo/public/mapa/pelotas.pmtiles
+!sos-pelotas/public/mapa/pelotas.pmtiles
 *.gpkg
 dados/saida/
 
