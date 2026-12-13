@@ -149,7 +149,7 @@ test('API: grava listas e nível sem senha; valida entradas', async () => {
   const a = await pedir('PUT', '/api/alertas', { corpo: [{ id: 'a1', titulo: 'Teste' }] });
   assert.equal(a.status, 200);
   assert.equal(a.json.total, 1);
-  const b = await pedir('PUT', '/api/abrigos', { corpo: [{ id: 'h1', beds: 120, used: 85 }, { id: 'h2', beds: 40, used: 10 }] });
+  const b = await pedir('PUT', '/api/abrigos', { corpo: [{ id: 'h1', type: 'bed', open: true, until: '2099-01-01T12:00' }, { id: 'h2', type: 'church', support: true, open: true, until: '2099-01-01T12:00' }] });
   assert.equal(b.status, 200);
 
   assert.equal((await pedir('PUT', '/api/alertas', { corpo: { nao: 'lista' } })).status, 400);
@@ -195,10 +195,13 @@ test('API: resumo com IA (falsa), com cenário de exemplo, e aprovação', async
   assert.equal(r.json.modelo, 'modelo-de-teste');
   assert.equal(r.json.conferencia.ok, true);
   const fato = (chave) => r.json.fatos.find((f) => f.chave === chave);
-  assert.equal(fato('nivel_publicado').valor, 2.5);
+  assert.equal(fato('nivel_publicado'), undefined); // o nível vem dentro dos alertas, não à parte
+  assert.equal(fato('cenario_nivel').valor, 2.5);
   assert.equal(fato('furg_nivel').valor, 11.9);
   assert.equal(fato('inmet_avisos_qtd').valor, 4);
-  assert.equal(fato('abrigos_camas_livres').valor, 65);
+  assert.equal(fato('locais_publicados_qtd').valor, 2);
+  assert.equal(fato('locais_church_qtd').valor, 1);
+  assert.equal(fato('alertas_vigentes_qtd').valor, 0); // o alerta de teste não tem validade: não está vigente
   assert.equal(fato('cenario_domicilios_fora_dique').valor, 790);
   assert.equal(fato('cenario_domicilios_fora_dique').exemplo, true);
   assert.ok(r.json.fatos.every((f) => 'chave' in f && 'rotulo' in f && 'valor' in f && 'unidade' in f));

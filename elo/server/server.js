@@ -228,8 +228,11 @@ export async function criarApp({
       janelaResumos.n++;
       gerando = true;
       try {
-        const { cenario, exemplo } = nivel_m === null ? { cenario: null, exemplo: false } : await carregarCenario();
-        const fatos = montarFatos({ estado: estado.ler(), aoVivo: fontes.aoVivo(), nivel_m, cenario, cenarioExemplo: exemplo });
+        const carregado = await carregarCenario();
+        const { cenario, exemplo } = nivel_m === null ? { cenario: null, exemplo: false } : carregado;
+        // nomes dos bairros (para os alertas por bairro), tirados do cenário quando ele existe
+        const nomesBairros = new Map((carregado.cenario?.bairros ?? []).filter((b) => b?.code && b?.nome).map((b) => [b.code, String(b.nome).slice(0, 80)]));
+        const fatos = montarFatos({ estado: estado.ler(), aoVivo: fontes.aoVivo(), nivel_m, cenario, cenarioExemplo: exemplo, nomesBairros });
         const r = await gerarResumo({ fatos, chave: chaveIA, modelo: modeloIA, fetchImpl, registrar: log });
         const resumo = {
           id: crypto.randomUUID(),

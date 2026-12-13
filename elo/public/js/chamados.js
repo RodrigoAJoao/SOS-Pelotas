@@ -66,6 +66,16 @@
       p + ' .chmLista{display:grid;gap:8px}',
       p + ' .chmItem{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}',
       p + ' .chmItem small{color:var(--muted)}',
+      p + ' .chmMais{display:none}',
+      // Computador: os chamados em grade (mais registros por tela, com origem e data). Celular: continua em lista.
+      '@media (min-width:720px){' +
+        p + ' .chmLista{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}' +
+        p + ' .chmItem{grid-template-columns:auto 1fr;align-items:start;align-content:start}' +
+        p + ' .chmItem .chmTag{justify-self:start}' +
+        p + ' .chmItem .chmSt{grid-row:1;grid-column:2;text-align:right}' +
+        p + ' .chmItem .chmTxt{grid-column:1/-1;grid-row:2}' +
+        p + ' .chmMais{display:block;margin-top:4px}' +
+      '}',
       p + ' .chmTag{padding:2px 8px;border-radius:999px;color:#fff;font-size:.82em;font-weight:600}',
       p + ' .chmTopo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}'
     ].join('\n')
@@ -123,7 +133,7 @@
       mapa(g, grupos) +
       `<div class="chmLeg" aria-hidden="true">${ORDEM.map(p => `<span><i style="background:${COR[p]}"></i>${NOME[p]}</span>`).join('')}<span class="muted">O bairro fica na cor da maior prioridade; o número é a quantidade de chamados.</span></div></section>` +
       `<section class="panel box stack"><div class="chmTopo"><h2>${sel ? esc(nomeSel) : 'Todos os bairros'}</h2>${sel ? '<button type="button" class="second" data-chm="">Ver todos</button>' : '<small class="muted">Toque num bairro do mapa para filtrar</small>'}</div>` +
-      `<div class="chmLista">${mostrar.map(c => `<div class="chmItem">${tag(c.prioridade)}<span><strong>${esc(c.tipo)}</strong><br><small>${esc(c.bairro_nome)} · ${c.pessoas} ${c.pessoas === 1 ? 'pessoa' : 'pessoas'} · ${esc(c.protocolo)}</small></span><small>${STATUS[c.status] || esc(c.status)}<br>${hora(c.aberto_em)}</small></div>`).join('') || '<p class="muted">Nenhum chamado aberto.</p>'}</div></section>` +
+      `<div class="chmLista">${mostrar.map(c => `<div class="chmItem">${tag(c.prioridade)}<span class="chmTxt"><strong>${esc(c.tipo)}</strong><br><small>${esc(c.bairro_nome)} · ${c.pessoas} ${c.pessoas === 1 ? 'pessoa' : 'pessoas'} · ${esc(c.protocolo)}</small>${c.origem ? `<small class="chmMais">Origem: ${esc(c.origem)}</small>` : ''}</span><small class="chmSt">${STATUS[c.status] || esc(c.status)}<br>${hora(c.aberto_em)}</small></div>`).join('') || '<p class="muted">Nenhum chamado aberto.</p>'}</div></section>` +
       '</div>'
   }
 

@@ -11,7 +11,7 @@ const FATOS = [
   { chave: 'inmet_avisos_qtd', rotulo: 'Avisos do INMET vigentes ou futuros para Pelotas', valor: 2, unidade: '' },
   { chave: 'inmet_aviso_1', rotulo: 'Aviso do INMET: Tempestade, severidade Perigo', valor: 'de 13/12/2026 00:01 até 13/12/2026 23:59', unidade: '' },
   { chave: 'inmet_aviso_2', rotulo: 'Aviso do INMET: Tempestade, severidade Perigo', valor: 'de 14/12/2026 00:00 até 14/12/2026 12:00', unidade: '' },
-  { chave: 'abrigos_qtd', rotulo: 'Abrigos cadastrados pelo gestor', valor: 4, unidade: '' },
+  { chave: 'locais_publicados_qtd', rotulo: 'Locais de abrigo e apoio publicados para a população', valor: 4, unidade: '' },
   { chave: 'cenario_domicilios_fora_dique', rotulo: 'Domicílios com terreno até 3,1 m, fora do dique', valor: 1234, unidade: 'domicílios' },
   { chave: 'dcrs_DCRS-00039_chuva_h024', rotulo: 'Chuva acumulada em 24 h, Pelotas - Colônia Z3 (Defesa Civil RS)', valor: 87.2, unidade: 'mm' },
 ];
@@ -113,8 +113,25 @@ test('fatos: as duas estações de nível ficam separadas, cada uma com seu rót
     },
     inmet: { status: 'antigo', avisos: [{ evento: 'Tempestade' }] },
   };
-  const estado = { nivel: null, abrigos: [{ beds: 120, used: 85 }, { beds: 40, used: 50 }, { nome: 'sem números' }] };
-  const fatos = montarFatos({ estado, aoVivo });
+  const futuro = '2099-01-01T12:00', passado = '2000-01-01T12:00';
+  const estado = {
+    nivel: null,
+    abrigos: [
+      { type: 'bed', open: true, until: futuro, beds: 120, used: 85 },
+      { type: 'church', support: true, open: true, until: futuro },
+      { support: true, open: true, until: futuro },             // sem tipo: ponto de apoio
+      { type: 'fuel', open: false, until: futuro },              // fechado: não conta
+      { type: 'market', open: true, until: passado },            // vencido: não conta
+      { type: 'dc', open: true, until: futuro, blocked: true },  // bloqueado: não conta
+    ],
+    alertas: [
+      { id: 1, kind: 0, code: 'SG', until: futuro, versions: [{ severity: 3, action: 'Saia da área baixa.', level_m: 2.75 }] },
+      { id: 2, kind: 1, code: 'SG.3.2', until: futuro, versions: [{ severity: 2 }] },
+      { id: 3, kind: 2, code: 'all', until: passado, versions: [{ severity: 1 }] },             // vencido
+      { id: 4, kind: 0, code: 'all', until: futuro, closed: true, versions: [{ severity: 1 }] }, // encerrado
+    ],
+  };
+  const fatos = montarFatos({ estado, aoVivo, nomesBairros: new Map([['SG.3.2', 'Navegantes']]) });
   const f = (chave) => fatos.find((x) => x.chave === chave);
   assert.equal(f('furg_nivel').valor, 11.9);
   assert.equal(f('furg_nivel').unidade, 'cm');
@@ -123,10 +140,24 @@ test('fatos: as duas estações de nível ficam separadas, cada uma com seu rót
   assert.equal(f('dcrs_DCRS-00039_rio_nivel').unidade, 'm');
   assert.equal(f('inmet_avisos_qtd'), undefined);
   assert.equal(f('inmet_situacao').valor, 'sem leitura recente');
-  assert.equal(f('abrigos_qtd').valor, 3);
-  assert.equal(f('abrigos_camas_totais').valor, 160);
-  assert.equal(f('abrigos_camas_ocupadas').valor, 135);
-  assert.equal(f('abrigos_camas_livres').valor, 35); // 35 + 0 (abrigo lotado não vira número negativo)
+  // locais: só os publicados (abertos, na validade, sem bloqueio), por tipo; sem camas
+  assert.equal(f('locais_publicados_qtd').valor, 3);
+  assert.equal(f('locais_bed_qtd').valor, 1);
+  assert.equal(f('locais_church_qtd').valor, 1);
+  assert.equal(f('locais_point_qtd').valor, 1);
+  assert.equal(f('locais_fuel_qtd'), undefined);
+  assert.equal(fatos.some((x) => /camas|abrigos_camas/.test(x.chave + x.rotulo)), false);
+  // alertas: só os vigentes, com perigo, gravidade e área
+  assert.equal(f('alertas_vigentes_qtd').valor, 2);
+  assert.match(f('alerta_1').rotulo, /Inundação.*extrema.*região São Gonçalo/);
+  assert.match(f('alerta_2').rotulo, /Vendaval.*severa.*bairro Navegantes/);
+  assert.match(montarFatos({ estado, aoVivo }).find((x) => x.chave === 'alerta_2').rotulo, /um bairro da região São Gonçalo/);
+  assert.equal(f('alerta_1').valor, 'válido até 01/01/2099 12:00');
+  assert.equal(f('alerta_3'), undefined);
+  assert.equal(f('alerta_1_canal_m').valor, 2.75);
+  assert.equal(f('alerta_1_canal_m').unidade, 'm');
+  assert.equal(f('alerta_2_canal_m'), undefined);
+  assert.equal(montarFatos({ estado: { nivel: { valor_m: 3, tipo: 'previsto', informado_em: '2026-12-13T00:00:00Z' } }, aoVivo }).some((x) => x.chave.startsWith('nivel_publicado')), false);
   // nenhum fato mistura cm com m
   assert.equal(fatos.filter((x) => /nivel$/.test(x.chave)).length, 2);
 });
