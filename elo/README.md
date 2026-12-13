@@ -61,6 +61,18 @@ Os eventos ficam em `public/dados/historico_alagamentos.json`, editado à mão. 
 
 Só entram alagamentos que aconteceram, com data e lugar escritos numa fonte pública; alertas e previsões ficam de fora. Depois de editar, rode `npm test`: o teste recusa bairro inexistente, data errada e evento sem fonte. A base é incompleta (notícias e registros públicos), e o app diz isso na tela.
 
+## Análise de impacto do alerta (IA)
+
+Quando a Defesa Civil publica um alerta, o painel do gestor pede ao servidor (`POST /api/impacto`) a lista de regiões que podem ser mais afetadas. O código de `server/impacto.js` cruza:
+
+- **o nível da água:** o previsto no alerta (campo "Nível previsto do canal") ou, sem ele, o medido agora na estação Pelotas da FURG;
+- **a altura do terreno:** `public/dados/cenario.json`, domicílios por bairro e por nível, dentro e fora do dique;
+- **o histórico de alagamentos:** `public/dados/historico_alagamentos.json`, cheias e chuvas por bairro desde 2024.
+
+Inundação lista os bairros com domicílios de terreno até o nível, primeiro os que mais alagaram em 2024. Chuva intensa lista bairros e regiões com alagamento por chuva registrado. Vendaval não tem histórico por bairro, e a análise diz isso. A IA só escreve a explicação a partir desses fatos; o código confere os números (se falhar duas vezes, entra um texto montado pelo sistema) e o gestor aprova (`POST /api/impacto/aprovar`). A análise aprovada fica em `estado.impactos` e aparece para o cidadão dentro do alerta, inclusive sem internet, com a indicação de se o local dele está ou não na lista.
+
+O botão "Receber alerta simulado (CAP)" na aba Situação do gestor gera um alerta no formato CAP, o padrão dos alertas públicos, marcado como exercício (`status=Exercise`), com nível previsto de 2,8 m.
+
 ## Regras do produto
 
 - O código faz as contas, a IA só escreve, o código confere cada número e uma pessoa aprova.

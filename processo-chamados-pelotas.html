@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chamados pós-desastre Pelotas</title>
+<meta name="claude:search" content="Mapa interativo do processo atual de chamados para equipamentos e peças de reparo após eventos climáticos em Pelotas, RS, feito por WhatsApp. Percorra as etapas, veja os atores, a conversa simulada no celular, os canais públicos encontrados, a cadeia de recursos município–estado–União e os gargalos para o novo sistema. Fluxograma, swimlane e mapa de processo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1a24);--ink:light-dark(#0f1c24,#e8eef2);--mut:light-dark(#4d5f6b,#9fb1bd);
+--deep:#0b2433;--deep2:#12364b;--or:#f47a1f;--or2:light-dark(#c2560a,#ff9a4d);--line:light-dark(#d9e1e6,#22394a);
+--card:light-dark(#f3f6f8,#102634);--wa:#0b8a5c;--red:light-dark(#c62828,#ff7a70);
+--c-cid:#3b82c4;--c-wpp:#14a06b;--c-pref:#f47a1f;--c-est:#8a5cd6;--c-uni:#c23a66;--c-vol:#7a8f1c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4.6vw,50px);font-weight:800}
+h2{font-size:clamp(26px,3.2vw,38px);font-weight:800;margin-bottom:10px}
+h3{font-size:20px;font-weight:700}
+p{margin:0 0 12px}
+a{color:var(--or2)}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.lead{color:var(--mut);max-width:68ch}
+.scroll{overflow-x:auto}
+button{font:600 16px "Red Hat Text",sans-serif;min-height:44px;border-radius:10px;border:1px solid transparent;cursor:pointer;padding:0 16px}
+button:focus-visible,.node:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+
+/* hero */
+#top{background:var(--deep);color:#eef4f7;position:relative;overflow:hidden}
+#top .lead{color:#b5c8d4}
+#top svg.water{position:absolute;inset:auto 0 0 0;width:100%;height:90px;pointer-events:none}
+.kick{color:var(--or);font-weight:600;margin-bottom:10px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 18px}
+.bar .pri{background:var(--or);color:#1b0d02}
+.bar .sec{background:transparent;color:#eef4f7;border-color:#3d6178}
+.bar .count{margin-left:auto;color:#b5c8d4;font-weight:600}
+.track{display:flex;gap:0;overflow-x:auto;padding:6px 2px 16px;scroll-snap-type:x proximity;position:relative;z-index:1}
+.node{flex:1 0 128px;scroll-snap-align:start;background:none;border:0;color:#cfdde6;text-align:left;padding:0 8px 0 0;min-height:auto;cursor:pointer;font:inherit}
+.node .dot{display:flex;align-items:center;gap:0}
+.node .dot b{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--deep2);border:2px solid #3d6178;font:800 17px "Red Hat Display";color:#eef4f7;flex:none;transition:background .2s}
+.node .dot i{height:3px;flex:1;background:#3d6178}
+.node:last-child .dot i{background:transparent}
+.node .t{display:block;margin-top:8px;font-weight:600;font-size:15px;line-height:1.25;padding-right:6px}
+.node .a{display:block;font-size:13px;color:#8fa8b7;margin-top:2px}
+.node.done .dot b{background:#1f4d66;border-color:var(--or)}
+.node.done .dot i{background:var(--or)}
+.node.on .dot b{background:var(--or);border-color:var(--or);color:#1b0d02}
+.node.on .t{color:#fff}
+
+.stage{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;position:relative;z-index:1;padding-bottom:40px}
+.det{background:#f6f9fb;color:#0f1c24;border-radius:16px;padding:clamp(18px,2.5vw,30px)}
+:root[data-theme=dark] .det{background:#102c3d;color:#e8eef2}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .det{background:#102c3d;color:#e8eef2}}
+.det h3{font-size:clamp(22px,2.4vw,30px);font-weight:800;margin:4px 0 10px}
+.det .num{color:var(--or2);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--c) 16%,transparent);color:inherit;border:1px solid color-mix(in srgb,var(--c) 50%,transparent)}
+.chip:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:8px}
+.cols h4{margin:0 0 6px;font:700 15px "Red Hat Display"}
+.cols ul{margin:0;padding-left:18px}
+.cols li{margin-bottom:6px;font-size:15px}
+.pain li::marker{color:var(--red)}
+.src{margin-top:14px;font-size:13px;color:var(--mut)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;margin-right:6px}
+.tag.d{background:#d8f0e3;color:#0b5c3c}.tag.i{background:#fde7d3;color:#8a3d06}
+
+/* phone */
+.phone{background:#0a0f12;border-radius:34px;padding:12px;box-shadow:0 20px 40px rgba(0,0,0,.35);max-width:360px;width:100%;justify-self:center;align-self:start}
+.scr{background:#e9e1d6;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;height:520px}
+.wh{background:#075e54;color:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center}
+.wh .av{width:36px;height:36px;border-radius:50%;background:var(--or);display:grid;place-items:center;font:800 14px "Red Hat Display";color:#1b0d02}
+.wh small{display:block;color:#b9e6dc;font-size:13px}
+.msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;scroll-behavior:smooth}
+.m{max-width:84%;padding:7px 10px 5px;border-radius:10px;font-size:14px;line-height:1.35;color:#111;box-shadow:0 1px 1px rgba(0,0,0,.12)}
+.m.u{align-self:flex-end;background:#d9fdd3;border-top-right-radius:2px}
+.m.o{align-self:flex-start;background:#fff;border-top-left-radius:2px}
+.m.sys{align-self:center;background:#fff5c4;font-size:13px;color:#5a4a00;text-align:center}
+.m em{display:block;font-style:normal;font-size:12px;color:#667;text-align:right;margin-top:2px}
+.m.new{animation:pop .3s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.wf{background:#f0f0f0;padding:8px;display:flex;gap:8px}
+.wf span{flex:1;background:#fff;border-radius:20px;padding:8px 12px;color:#889;font-size:14px}
+.note{font-size:13px;color:#8fa8b7;text-align:center;margin-top:8px}
+
+/* lanes */
+.lanes{display:grid;grid-template-columns:150px repeat(8,minmax(64px,1fr));min-width:760px;border-top:1px solid var(--line)}
+.lanes > div{border-bottom:1px solid var(--line);padding:10px 6px;display:flex;align-items:center;justify-content:center;min-height:54px}
+.lanes .lh{justify-content:flex-start;font-weight:600;gap:8px}
+.lanes .lh:before{content:"";width:12px;height:12px;border-radius:3px;background:var(--c);flex:none}
+.lanes .ch{font:700 14px "Red Hat Display";color:var(--mut);cursor:pointer;flex-direction:column;text-align:center;line-height:1.15}
+.lanes .ch.on{color:var(--or2)}
+.lanes .colon{background:color-mix(in srgb,var(--or) 9%,transparent)}
+.pip{width:22px;height:22px;border-radius:50%;background:var(--c);border:0;padding:0;min-height:0;cursor:pointer}
+.pip.lead{width:30px;height:30px;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 30%,transparent)}
+
+/* channels */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 14px "Red Hat Display";color:var(--mut)}
+td b{white-space:nowrap}
+
+/* funding chain */
+#rec{background:var(--card)}
+.chain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:20px}
+.lvl{background:var(--bg);border-radius:14px;padding:20px;border-top:6px solid var(--c)}
+.lvl h3{margin-bottom:8px}
+.lvl ol{margin:0;padding-left:20px}
+.lvl li{margin-bottom:6px;font-size:15px}
+.arrow{font:800 15px "Red Hat Display";color:var(--c);margin-bottom:6px}
+
+/* gaps */
+.gaps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:18px}
+.gap{border:1px solid var(--line);border-radius:14px;padding:18px}
+.gap .p{color:var(--red);font-weight:600;margin-bottom:6px}
+.gap .s{font-weight:600}
+.gap .s:before{content:"→ ";color:var(--or2)}
+.big{font:800 clamp(44px,6vw,72px)/1 "Red Hat Display";color:var(--or2)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:18px;margin-top:18px}
+.facts p{color:var(--mut);font-size:15px;margin-top:6px}
+
+#fontes ol{padding-left:20px;font-size:15px}
+#fontes li{margin-bottom:6px;overflow-wrap:anywhere}
+footer{background:var(--deep);color:#9fb6c4;font-size:14px}
+
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.chain{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.cols{grid-template-columns:minmax(0,1fr)}.bar .count{margin-left:0;width:100%}.scr{height:440px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header id="top" class="band">
+ <div class="in">
+  <p class="kick">Pelotas, RS · mapeamento do processo atual (as-is)</p>
+  <h1>Do alagamento ao reparo: como um chamado anda hoje pelo WhatsApp</h1>
+  <p class="lead" style="margin-top:14px">Oito etapas, seis tipos de ator e vários números de WhatsApp diferentes. Clique numa etapa ou use “Reproduzir” para seguir um chamado de equipamento ou peça de reparo do início ao fim.</p>
+  <div class="bar">
+   <button class="pri" id="play">▶ Reproduzir</button>
+   <button class="sec" id="prev" aria-label="Etapa anterior">← Anterior</button>
+   <button class="sec" id="next" aria-label="Próxima etapa">Próxima →</button>
+   <span class="count" id="count"></span>
+  </div>
+  <nav class="track" id="track" aria-label="Etapas do processo"></nav>
+  <div class="stage">
+   <article class="det" id="det" aria-live="polite"></article>
+   <div>
+    <div class="phone" aria-label="Conversa simulada no WhatsApp">
+     <div class="scr">
+      <div class="wh"><div class="av">DC</div><div><strong id="chatName">Canal municipal</strong><small>WhatsApp · atendimento humano</small></div></div>
+      <div class="msgs" id="msgs"></div>
+      <div class="wf"><span>Mensagem</span></div>
+     </div>
+    </div>
+    <p class="note">Conversa ilustrativa, montada a partir do fluxo descrito. Não reproduz atendimentos reais.</p>
+   </div>
+  </div>
+ </div>
+ <svg class="water" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 50 C150 30 300 70 450 50 S750 30 900 52 S1100 70 1200 48 V90 H0Z" fill="#12364b"/>
+  <path d="M0 66 C200 50 350 84 520 66 S820 50 1000 70 S1150 78 1200 66 V90 H0Z" fill="#164560"/>
+ </svg>
+</header>
+
+<section class="band" id="raia">
+ <div class="in">
+  <h2>Quem participa de cada etapa</h2>
+  <p class="lead">Cada coluna é uma etapa; o círculo maior marca quem conduz. A prefeitura (Defesa Civil e secretarias) é o ponto por onde tudo passa, e o WhatsApp é só o meio, sem registro estruturado.</p>
+  <div class="scroll"><div class="lanes" id="lanes"></div></div>
+ </div>
+</section>
+
+<section class="band" id="canais" style="padding-top:0">
+ <div class="in">
+  <h2>Canais públicos encontrados</h2>
+  <p class="lead">Não existe um canal único para chamados de equipamento e peças. A população recorre a números diferentes conforme o órgão. Vários vêm de páginas antigas: confirme no site da prefeitura ou pelo 156 antes de usar.</p>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Canal</th><th>Órgão</th><th>Uso descrito</th><th>Situação</th></tr></thead>
+   <tbody id="chan"></tbody>
+  </table>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="rec">
+ <div class="in">
+  <h2>Quando o estoque local não basta, o pedido sobe de nível</h2>
+  <p class="lead">Equipamentos e peças que o município não tem passam a depender de reconhecimento de emergência e plano de trabalho. Essa cadeia é formal e documentada, ao contrário da ponta, que roda por WhatsApp.</p>
+  <div class="chain" id="chain"></div>
+ </div>
+</section>
+
+<section class="band" id="gargalos">
+ <div class="in">
+  <h2>O que o novo sistema precisa resolver</h2>
+  <div class="facts">
+   <div><div class="big">7+</div><p>números de WhatsApp e telefone municipais citados em comunicados para ocorrências, zeladoria, obras e ouvidoria.</p></div>
+   <div><div class="big">20 dias</div><p>prazo máximo de resposta divulgado pela Ouvidoria para solicitações recebidas.</p></div>
+   <div><div class="big">6 meses</div><p>duração do reconhecimento federal de emergência, dentro do qual o plano de trabalho precisa ser apresentado no S2iD.</p></div>
+  </div>
+  <div class="gaps" id="gaps"></div>
+ </div>
+</section>
+
+<section class="band" id="fontes" style="padding-top:0">
+ <div class="in">
+  <h2>Fontes e método</h2>
+  <p class="lead">Pesquisa em fontes públicas (dezembro de 2026). Etapas marcadas <span class="tag d">documentado</span> têm base direta em fonte; <span class="tag i">inferido</span> indica passos deduzidos do funcionamento descrito, que devem ser validados com a Defesa Civil de Pelotas e as secretarias envolvidas.</p>
+  <ol id="src"></ol>
+ </div>
+</section>
+
+<footer class="band"><div class="in">Material de apoio ao redesenho do sistema de chamados. Números de telefone transcritos de páginas oficiais e sujeitos a mudança.</div></footer>
+
+<script>
+{
+const A={cid:["Cidadão / produtor","--c-cid"],wpp:["Canal WhatsApp","--c-wpp"],pref:["Prefeitura e Defesa Civil","--c-pref"],est:["Estado (Defesa Civil RS)","--c-est"],uni:["União (MIDR / S2iD)","--c-uni"],vol:["Voluntários e doadores","--c-vol"]};
+const S=[
+{t:"Evento e alerta",lead:"pref",who:["uni","est","pref","cid"],ev:"d",
+ what:"Chuva forte, cheia da Lagoa dos Patos ou temporal. A Defesa Civil emite alertas (SMS 40199, WhatsApp da Defesa Civil Nacional, cell broadcast) e a prefeitura passa a monitorar e abre canais de ocorrência.",
+ data:["Alerta por CEP (SMS 40199)","Mensagem da Defesa Civil Nacional no WhatsApp","Comunicado da prefeitura com números de contato"],
+ pain:["Alerta e pedido de ajuda usam canais diferentes","O cidadão nem sempre sabe para qual número mandar o pedido"],
+ src:[1,2,4],chat:"Defesa Civil Nacional",msgs:[["sys","Alerta: risco alto de alagamento na sua região. Procure local seguro."]]},
+{t:"Pedido pelo WhatsApp",lead:"cid",who:["cid","wpp"],ev:"d",
+ what:"O atingido (morador, produtor, agente comunitário) envia texto, foto, áudio e localização para um dos números municipais: Defesa Civil, WhatsPel, SSUI, Smop ou Ouvidoria.",
+ data:["Texto livre, fotos, áudios","Localização ou endereço digitado","Nome e telefone do remetente"],
+ pain:["Sem formulário: falta tipo de equipamento, modelo, urgência","Mesmo pedido chega duplicado em números diferentes","Pico de mensagens durante o evento"],
+ src:[3,4,5],chat:"Defesa Civil Pelotas",msgs:[["u","Boa tarde, aqui é no Laranjal. A bomba do poço queimou com a água e a casa ficou sem abastecimento."],["u","📷 foto do equipamento"],["u","📍 localização"]]},
+{t:"Triagem manual",lead:"pref",who:["wpp","pref"],ev:"d",
+ what:"Atendentes leem as conversas, pedem dados que faltam e registram a demanda em sistema interno para encaminhar à secretaria competente.",
+ data:["Registro interno (a Ouvidoria cita o sistema COOC)","Encaminhamento à secretaria"],
+ pain:["Protocolo não padronizado entre canais","Dados redigitados do WhatsApp para o sistema","Sem visão consolidada de todos os pedidos"],
+ src:[6,5],chat:"Defesa Civil Pelotas",msgs:[["o","Recebido. Pode informar o endereço completo, se há pessoas idosas ou acamadas na casa e a marca/potência da bomba?"],["u","Rua ..., 3 pessoas, uma idosa. Bomba 1 cv."],["o","Registrado e encaminhado para a equipe técnica."]]},
+{t:"Vistoria e laudo",lead:"pref",who:["pref","cid"],ev:"i",
+ what:"Equipe técnica da Defesa Civil ou da secretaria visita o local, confirma o dano e define o que é necessário (reparo, peça, substituição, equipamento emprestado).",
+ data:["Fotos da vistoria","Laudo ou parecer técnico","Lista de itens necessários"],
+ pain:["Agenda de vistorias organizada fora do sistema","Laudo não volta ao cidadão pelo mesmo canal"],
+ src:[7,8],chat:"Defesa Civil Pelotas",msgs:[["o","A vistoria está prevista para amanhã pela manhã. Alguém precisa estar no local."],["u","Ok, estarei."]]},
+{t:"Priorização",lead:"pref",who:["pref"],ev:"i",
+ what:"A coordenação ordena os chamados: risco à vida e saúde, serviços essenciais (água, energia, bombeamento), habitação e, depois, os demais.",
+ data:["Critério de risco","Fila por bairro ou localidade"],
+ pain:["Critério aplicado caso a caso, sem regra publicada","Cidadão não vê sua posição na fila"],
+ src:[8],chat:"Defesa Civil Pelotas",msgs:[["u","Alguma previsão? Estamos buscando água com balde."],["o","Seu pedido está na lista de prioridade por haver idosa na residência. Aguarde contato."]]},
+{t:"Busca do equipamento ou peça",lead:"pref",who:["pref","est","uni","vol"],ev:"d",
+ what:"Primeiro o estoque e os contratos do município. Se não houver, pedido de apoio material ao Estado, recursos federais via S2iD (com plano de trabalho) ou doações e voluntários, como o projeto Reconstruindo Lares (UFPel), que conserta eletrodomésticos.",
+ data:["Pedido ao Estado / FUNDEC","Plano de trabalho no S2iD","Cadastro em iniciativas voluntárias"],
+ pain:["Cada fonte tem seu próprio canal e prazo","Doações e voluntários fora do registro oficial","Sem estoque ou catálogo de peças compartilhado"],
+ src:[8,9,10,11],chat:"Defesa Civil Pelotas",msgs:[["o","A peça não está no estoque municipal. Solicitamos apoio e retornaremos assim que houver disponibilidade."]]},
+{t:"Execução do reparo",lead:"pref",who:["pref","vol","cid"],ev:"i",
+ what:"Equipe municipal, empresa contratada ou voluntários instalam a peça, consertam ou entregam o equipamento.",
+ data:["Ordem de serviço","Registro fotográfico"],
+ pain:["Execução registrada em lugar diferente do pedido","Difícil provar o uso do recurso depois"],
+ src:[11],chat:"Defesa Civil Pelotas",msgs:[["o","Equipe a caminho para a instalação."],["u","📷 bomba funcionando. Obrigado!"]]},
+{t:"Retorno e prestação de contas",lead:"pref",who:["pref","cid","est","uni"],ev:"d",
+ what:"O atendimento é encerrado na conversa. Quando houve recurso estadual ou federal, a prefeitura presta contas no S2iD ou ao FUNDEC.",
+ data:["Mensagem de encerramento","Prestação de contas (S2iD / FUNDEC)"],
+ pain:["Sem pesquisa de satisfação nem reabertura","Dados do chamado não alimentam a prestação de contas","Sem histórico para o próximo evento"],
+ src:[6,8,9],chat:"Defesa Civil Pelotas",msgs:[["o","Atendimento encerrado. Qualquer novo problema, envie mensagem neste número."]]}
+];
+const CH=[
+["(53) 99700-7575","Defesa Civil de Pelotas","Ocorrências e cadastro após temporal","Citado em notícia de 2025; confirmar"],
+["(53) 99130-5062","WhatsPel (prefeitura)","Pedir ajuda e voluntariado em abrigos durante a enchente","Comunicado de emergência; confirmar"],
+["(53) 99122-8701","WhatsPel (prefeitura)","Atendimento geral e zeladoria","Confirmar"],
+["(53) 99175-5853","SSUI – Serviços Urbanos e Infraestrutura","Zeladoria, entulho, valetas","Confirmar"],
+["(53) 99991-1134","Smop – Obras e Pavimentação","Obras; seg–sex, 8h–14h","Confirmar"],
+["(53) 99112-6094 / 156","Ouvidoria municipal","Reclamações e solicitações; resposta em até 20 dias","Página antiga; confirmar"],
+["(61) 2034-4611","Defesa Civil Nacional","Alertas e orientações (não recebe chamados)","Ativo"],
+["SMS 40199","Defesa Civil","Cadastro de CEP para alertas","Ativo"],
+["(53) 99169-0123","Reconstruindo Lares (UFPel)","Conserto voluntário de eletrodomésticos","Iniciativa de 2024; não oficial"]
+];
+const CHAIN=[
+{c:"--c-pref",h:"Município",a:"Pelotas",l:["Recebe e tria os chamados (WhatsApp)","Vistoria, laudo e priorização","Atende com estoque e contratos próprios","Decreta Situação de Emergência ou Calamidade"]},
+{c:"--c-est",h:"Estado",a:"Defesa Civil RS",l:["Apoio com recursos humanos e materiais","Repasse fundo a fundo pelo FUNDEC (Decreto 57.604/2024)","Exige plano de trabalho e plano de contingência atualizado","Programa Prepara RS com encontros regionais, incluindo Pelotas"]},
+{c:"--c-uni",h:"União",a:"MIDR / Defesa Civil Nacional",l:["Pedido de reconhecimento federal pelo S2iD","Portaria de reconhecimento, válida por 6 meses","Plano de trabalho no S2iD (assistência, restabelecimento, reconstrução)","Análise de metas e valores; prestação de contas"]}
+];
+const GAPS=[
+["Muitos números, nenhum protocolo único","Uma porta de entrada no WhatsApp (bot) com número de protocolo e roteamento automático por tipo de pedido."],
+["Texto livre sem os dados mínimos","Formulário guiado no chat: tipo de equipamento, modelo, localização, fotos, pessoas vulneráveis."],
+["Redigitação e duplicidade","Integração direta com o sistema interno e detecção de pedidos repetidos por endereço e telefone."],
+["Prioridade invisível","Regra de priorização publicada e status consultável pelo cidadão no próprio chat."],
+["Fontes de peças desconectadas","Catálogo de estoque municipal, doações e voluntários num só painel, ligado ao chamado."],
+["Prestação de contas manual","Chamado, laudo, execução e fotos formando o dossiê para S2iD e FUNDEC."]
+];
+const SRC=[
+["Ministério das Comunicações – alertas da Defesa Civil no celular (2026)","https://www.gov.br/mcom/pt-br/noticias/noticias_alt/2026/julho/como-receber-alertas-da-defesa-civil-sobre-situacoes-de-emergencia-no-celular"],
+["Prefeitura de Pelotas – Município monitora situação climática","https://www.pelotas.com.br/noticia/municipio-monitora-situacao-climatica"],
+["Prefeitura de Pelotas – Saiba como solicitar serviços de manutenção urbana","https://pelotas.rs.gov.br/noticia/saiba-como-solicitar-servicos-de-manutencao-urbana-em-pelotas"],
+["Prefeitura de Pelotas – Prefeitura reforça orientações em situação de risco","http://pelotas.rs.gov.br/noticia/prefeitura-reforca-orientacoes-em-situacao-de-risco"],
+["Prefeitura de Pelotas – Smop disponibiliza contato por WhatsApp","https://www.pelotas.com.br/noticia/secretaria-de-obras-e-pavimentacao-disponibiliza-contato-por-whatsapp"],
+["Prefeitura de Pelotas – Relatório anual da Ouvidoria 2023","https://sistema.pelotas.com.br/transparencia/arquivos/relatorio ouvidoria 2023.pdf"],
+["Prefeitura de Pelotas – Semana intensa para a recuperação de Pelotas","https://www.pelotas.rs.gov.br/noticia/semana-intensa-para-a-recuperacao-de-pelotas"],
+["MIDR – Como solicitar recursos para socorro, assistência e reconstrução","https://www.gov.br/mdr/bom-dia-prefeito/como-solicitar-recursos-para-socorro-assistencia-e-reconstrucao-1"],
+["FAMURS / TCE-RS – Cartilha de recursos financeiros para resposta a desastres","https://famurs.com.br/uploads/paginadinamica/40502/CARTILHA___RECURSOS_FINANCEIROS_PARA_AES_DE_RESPOSTA_A_DESASTRES_1.pdf"],
+["Governo do RS – Encontro regionalizado do Prepara RS em Pelotas (2026)","https://www.estado.rs.gov.br/governo-do-estado-realiza-encontro-regionalizado-do-prepara-rs-em-pelotas"],
+["UFPel – Projeto Reconstruindo Lares conserta eletrodomésticos","https://wp.ufpel.edu.br/empauta/projeto-reconstruindo-lares-voluntarios-das-engenharias-da-ufpel-consertam-eletrodomesticos-danificados-pelas-enchentes/"],
+["Gov.br – Solicitar recursos para restabelecer serviços essenciais","https://www.gov.br/pt-br/servicos/solicitar-recursos-para-restabelecer-servicos-essenciais"]
+];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const chip=k=>`<span class="chip" style="--c:var(${A[k][1]})">${A[k][0]}</span>`;
+let cur=0,timer=null;
+
+$("track").innerHTML=S.map((s,i)=>`<button class="node" data-i="${i}"><span class="dot"><b>${i+1}</b><i></i></span><span class="t">${s.t}</span><span class="a">${A[s.lead][0]}</span></button>`).join("");
+
+const keys=Object.keys(A);
+$("lanes").innerHTML=`<div></div>`+S.map((s,i)=>`<div class="ch" data-i="${i}">${i+1}<span style="font:500 12px 'Red Hat Text';margin-top:2px">${s.t}</span></div>`).join("")+
+ keys.map(k=>`<div class="lh" style="--c:var(${A[k][1]})">${A[k][0]}</div>`+S.map((s,i)=>`<div data-col="${i}">${s.who.includes(k)?`<button class="pip${s.lead===k?" lead":""}" style="--c:var(${A[k][1]})" data-i="${i}" aria-label="Etapa ${i+1}: ${A[k][0]}"></button>`:""}</div>`).join("")).join("");
+
+$("chan").innerHTML=CH.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("");
+$("chain").innerHTML=CHAIN.map((c,i)=>`<div class="lvl" style="--c:var(${c.c})"><div class="arrow">${i?"Se faltar recurso, sobe para":"Ponto de entrada"}</div><h3>${c.h}</h3><p style="color:var(--mut);margin-bottom:10px">${c.a}</p><ol>${c.l.map(x=>`<li>${x}</li>`).join("")}</ol></div>`).join("");
+$("gaps").innerHTML=GAPS.map(g=>`<div class="gap"><div class="p">${g[0]}</div><div class="s">${g[1]}</div></div>`).join("");
+$("src").innerHTML=SRC.map(s=>`<li><a href="${esc(s[1])}" target="_blank" rel="noopener">${esc(s[0])}</a></li>`).join("");
+
+function chatUpTo(n){
+ const m=$("msgs");let h="";
+ for(let i=0;i<=n;i++){
+  if(i>0&&S[i].chat!==S[i-1].chat)h+=`<div class="m sys">Conversa com ${S[i].chat}</div>`;
+  h+=S[i].msgs.map(([w,t])=>`<div class="m ${w==="u"?"u":w==="o"?"o":"sys"}${i===n?" new":""}">${esc(t)}${w==="sys"?"":`<em>etapa ${i+1}</em>`}</div>`).join("");
+ }
+ m.innerHTML=h;m.scrollTop=m.scrollHeight;
+ $("chatName").textContent=S[n].chat;
+}
+function show(i,scroll){
+ cur=Math.max(0,Math.min(S.length-1,i));
+ const s=S[cur];
+ document.querySelectorAll(".node").forEach((n,k)=>{n.classList.toggle("on",k===cur);n.classList.toggle("done",k<cur);n.setAttribute("aria-current",k===cur?"step":"false")});
+ document.querySelectorAll(".lanes .ch").forEach((n,k)=>n.classList.toggle("on",k===cur));
+ document.querySelectorAll(".lanes [data-col]").forEach(n=>n.classList.toggle("colon",+n.dataset.col===cur));
+ $("det").innerHTML=`<span class="num">Etapa ${cur+1} de ${S.length}</span> <span class="tag ${s.ev}" style="margin-left:6px">${s.ev==="d"?"documentado":"inferido"}</span>
+ <h3>${s.t}</h3><div class="chips">${s.who.map(chip).join("")}</div><p>${s.what}</p>
+ <div class="cols"><div><h4>O que circula</h4><ul>${s.data.map(x=>`<li>${x}</li>`).join("")}</ul></div>
+ <div class="pain"><h4>Gargalos</h4><ul>${s.pain.map(x=>`<li>${x}</li>`).join("")}</ul></div></div>
+ <div class="src">Fontes: ${s.src.map(n=>`<a href="#fontes">[${n}]</a>`).join(" ")}</div>`;
+ $("count").textContent=`Etapa ${cur+1} de ${S.length}`;
+ chatUpTo(cur);
+ const nd=document.querySelectorAll(".node")[cur];
+ if(scroll&&nd)nd.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"});
+ try{localStorage.setItem("pel-step",cur)}catch(e){}
+}
+function stop(){clearInterval(timer);timer=null;$("play").textContent="▶ Reproduzir"}
+$("play").addEventListener("click",()=>{
+ if(timer){stop();return}
+ if(cur>=S.length-1)show(0,true);
+ $("play").textContent="❚❚ Pausar";
+ timer=setInterval(()=>{if(cur>=S.length-1){stop();return}show(cur+1,true)},3200);
+});
+$("prev").addEventListener("click",()=>{stop();show(cur-1,true)});
+$("next").addEventListener("click",()=>{stop();show(cur+1,true)});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b&&!b.id){stop();show(+b.dataset.i,true);if(b.closest("#lanes"))$("top").scrollIntoView({behavior:"smooth"})}});
+document.addEventListener("keydown",e=>{if(e.target.closest("input,textarea"))return;if(e.key==="ArrowRight"){stop();show(cur+1,true)}if(e.key==="ArrowLeft"){stop();show(cur-1,true)}});
+let start=2;try{const v=localStorage.getItem("pel-step");if(v!==null)start=+v}catch(e){}
+show(start,false);
+}
+</script>
+</body>
+</html>

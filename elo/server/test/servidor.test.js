@@ -135,7 +135,7 @@ test('API: saúde, estado inicial e ao-vivo no formato do contrato', async () =>
   assert.deepEqual(s.json.fontes, { furg: 'ok', dcrs: 'desligado', inmet: 'ok' });
 
   const e = await pedir('GET', '/api/estado');
-  assert.deepEqual(e.json, { atualizado_em: null, alertas: [], abrigos: [], nivel: null, resumo_aprovado: null });
+  assert.deepEqual(e.json, { atualizado_em: null, alertas: [], abrigos: [], nivel: null, resumo_aprovado: null, impactos: {} });
 
   const v = await pedir('GET', '/api/ao-vivo');
   assert.deepEqual(Object.keys(v.json), ['furg', 'dcrs', 'inmet']);
@@ -246,4 +246,49 @@ test('segredos: a chave não aparece em resposta nem em log', async () => {
 
 test('API: a rota antiga de conferência de senha não existe mais', async () => {
   assert.equal((await pedir('POST', '/api/pin/conferir', { corpo: {} })).status, 404);
+});
+
+test('API: análise de impacto de um alerta (IA falsa), conferência e aprovação', async () => {
+  // histórico mínimo na pasta pública do teste (o cenário vem do exemplo)
+  mkdirSync(path.join(dir, 'public', 'dados'), { recursive: true });
+  writeFileSync(path.join(dir, 'public', 'dados', 'historico_alagamentos.json'), JSON.stringify({
+    desde: '2024-01-01', eventos: [{ id: 'c', tipo: 'cheia', inicio: '2024-05-07', zonas: ['EX01'], regioes: [] }],
+  }));
+  const ate = new Date(Date.now() + 6 * 3600_000 - 3 * 3600_000).toISOString().slice(0, 16);
+  const alerta = { id: 7, kind: 0, code: 'all', until: ate, versions: [{ code: 'all', source: 'teste', until: ate, action: 'Saia da área baixa.', severity: 2, level_m: 2.5, time: '13/12 03:00' }] };
+  assert.equal((await pedir('PUT', '/api/alertas', { corpo: [alerta] })).status, 200);
+
+  assert.equal((await pedir('POST', '/api/impacto', { corpo: {} })).status, 400);
+  assert.equal((await pedir('POST', '/api/impacto', { corpo: { alerta_id: 99 } })).status, 404);
+
+  respostaIA = () => JSON.stringify({ texto: 'Bairro Exemplo A aparece primeiro: 520 domicílios com terreno até 2,5 m.', sugestoes: ['Avisar os bairros listados.'] });
+  const r = await pedir('POST', '/api/impacto', { corpo: { alerta_id: 7 } });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.origem, 'ia');
+  assert.equal(r.json.conferencia.ok, true);
+  assert.equal(r.json.versao, '13/12 03:00');
+  assert.equal(r.json.previa.regioes[0].code, 'EX01'); // já alagou: vem primeiro
+  assert.ok(r.json.fatos.some((f) => f.chave === 'regiao_1'));
+
+  // número inventado duas vezes: cai no texto do sistema, que passa na conferência
+  respostaIA = () => JSON.stringify({ texto: 'São 99999 domicílios.', sugestoes: [] });
+  const r2 = await pedir('POST', '/api/impacto', { corpo: { alerta_id: 7 } });
+  assert.equal(r2.json.origem, 'modelo');
+  assert.equal(r2.json.conferencia.ok, true);
+
+  assert.equal((await pedir('POST', '/api/impacto/aprovar', { corpo: { id: r.json.id } })).status, 400);
+  const ap = await pedir('POST', '/api/impacto/aprovar', { corpo: { id: r.json.id, aprovado_por: 'Teste' } });
+  assert.equal(ap.status, 200);
+  const e = (await pedir('GET', '/api/estado')).json;
+  assert.equal(e.impactos['7'].versao, '13/12 03:00');
+  assert.equal(e.impactos['7'].aprovado_por, 'Teste');
+  assert.ok(e.impactos['7'].codigos.includes('EX01'));
+
+  // alerta atualizado depois da análise: a análise antiga não pode ser aprovada
+  const r3 = await pedir('POST', '/api/impacto', { corpo: { alerta_id: 7 } });
+  alerta.versions.push({ ...alerta.versions[0], level_m: 3, time: '13/12 04:00' });
+  await pedir('PUT', '/api/alertas', { corpo: [alerta] });
+  assert.equal((await pedir('POST', '/api/impacto/aprovar', { corpo: { id: r3.json.id, aprovado_por: 'Teste' } })).status, 409);
+  await pedir('PUT', '/api/alertas', { corpo: [] });
+  assert.deepEqual((await pedir('GET', '/api/estado')).json.impactos, {}); // alerta apagado leva a análise junto
 });

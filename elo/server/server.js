@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { abrirEstado, lerJson } from './estado.js';
 import { criarFontes } from './fontes.js';
 import { montarFatos, gerarResumo, cenarioValido, MODELO_PADRAO } from './ia.js';
+import { analisarImpacto, fatosDoImpacto, INSTRUCAO_IMPACTO, textoModeloImpacto, analisePublica, alertaVigente, ultimaVersao } from './impacto.js';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(AQUI, '..');
@@ -155,6 +156,17 @@ export async function criarApp({
     return cenarioValido(exemplo) ? { cenario: exemplo, exemplo: true } : { cenario: null, exemplo: false };
   }
 
+  // ----- histórico de alagamentos (arquivo do Diogo) -----
+  async function carregarHistorico() {
+    const h = await lerJson(path.join(dirPublic, 'dados', 'historico_alagamentos.json'), null).catch(() => null);
+    return h && Array.isArray(h.eventos) ? h : null;
+  }
+  const nomesDoCenario = (c) => new Map((c?.bairros ?? []).filter((b) => b?.code && b?.nome).map((b) => [b.code, String(b.nome).slice(0, 80)]));
+
+  // ----- análises de impacto à espera de aprovação -----
+  const impactos = new Map(); // id -> análise
+  let analisando = false;
+
   // ----- resumos à espera de aprovação -----
   const resumos = new Map(); // id -> resumo
   let gerando = false;
@@ -240,6 +252,85 @@ export async function criarApp({
       }
     },
 
+    // Análise de impacto: regiões que podem ser afetadas por um alerta publicado.
+    'POST /api/impacto': async (req) => {
+      const c = await lerCorpo(req);
+      if ((typeof c.alerta_id !== 'number' && typeof c.alerta_id !== 'string') || c.alerta_id === '') throw new ErroHttp(400, 'Informe o alerta_id.');
+      const alerta = estado.ler().alertas.find((a) => a && String(a.id) === String(c.alerta_id));
+      if (!alerta) throw new ErroHttp(404, 'Alerta não encontrado no servidor. Espere a publicação chegar ao servidor e tente de novo.');
+      if (!alertaVigente(alerta)) throw new ErroHttp(409, 'Este alerta não está vigente.');
+      if (analisando) throw new ErroHttp(409, 'Já existe uma análise sendo gerada. Espere terminar.');
+      const agora = Date.now();
+      if (janelaResumos.ate <= agora) janelaResumos = { n: 0, ate: agora + 3_600_000 };
+      if (janelaResumos.n >= RESUMOS_POR_HORA) throw new ErroHttp(429, 'Limite de análises por hora atingido.');
+      janelaResumos.n++;
+      analisando = true;
+      try {
+        const { cenario } = await carregarCenario();
+        const historico = await carregarHistorico();
+        const aoVivo = fontes.aoVivo();
+        const analise = analisarImpacto({ alerta, cenario, historico, aoVivo, nomesBairros: nomesDoCenario(cenario) });
+        const fatos = fatosDoImpacto(analise, aoVivo);
+        const r = await gerarResumo({
+          fatos, chave: chaveIA, modelo: modeloIA, fetchImpl, registrar: log,
+          instrucao: INSTRUCAO_IMPACTO, textoFixo: () => textoModeloImpacto(analise),
+        });
+        const item = {
+          id: crypto.randomUUID(),
+          alerta_id: alerta.id,
+          versao: analise.versao,
+          analise,
+          previa: analisePublica(analise),
+          fatos,
+          texto: r.texto,
+          sugestoes: r.sugestoes,
+          conferencia: r.conferencia,
+          origem: r.origem,
+          tentativas: r.tentativas,
+          modelo: r.modelo,
+          gerado_em: new Date().toISOString(),
+          aviso: r.aviso,
+          historico_disponivel: Boolean(historico),
+        };
+        impactos.set(item.id, item);
+        while (impactos.size > RESUMOS_GUARDADOS) impactos.delete(impactos.keys().next().value);
+        return item;
+      } finally {
+        analisando = false;
+      }
+    },
+
+    'POST /api/impacto/aprovar': async (req) => {
+      const c = await lerCorpo(req);
+      const aprovado_por = textoCurto(c.aprovado_por, 80);
+      if (typeof c.id !== 'string' || !c.id) throw new ErroHttp(400, 'Informe o id da análise.');
+      if (!aprovado_por) throw new ErroHttp(400, 'Informe quem aprova (campo "aprovado_por").');
+      const r = impactos.get(c.id);
+      if (!r) throw new ErroHttp(404, 'Análise não encontrada ou vencida. Gere outra.');
+      if (!r.conferencia.ok) throw new ErroHttp(409, 'Esta análise não passou na conferência e não pode ser aprovada.');
+      const alerta = estado.ler().alertas.find((a) => a && String(a.id) === String(r.alerta_id));
+      if (!alerta || !alertaVigente(alerta)) throw new ErroHttp(409, 'O alerta foi encerrado ou venceu.');
+      if (String(ultimaVersao(alerta).time ?? '') !== r.versao) throw new ErroHttp(409, 'O alerta foi atualizado depois da análise. Gere outra.');
+      const publicada = {
+        alerta_id: r.alerta_id,
+        versao: r.versao,
+        ...analisePublica(r.analise),
+        texto: r.texto,
+        origem: r.origem,
+        gerado_em: r.gerado_em,
+        aprovado_por,
+        aprovado_em: new Date().toISOString(),
+      };
+      const novo = await estado.alterar((e) => {
+        const vivos = new Set(e.alertas.map((a) => String(a?.id)));
+        const lista = Object.fromEntries(Object.entries(e.impactos ?? {}).filter(([k]) => vivos.has(k)));
+        lista[String(r.alerta_id)] = publicada;
+        e.impactos = lista;
+      });
+      impactos.delete(c.id);
+      return { ok: true, impacto: novo.impactos[String(r.alerta_id)], atualizado_em: novo.atualizado_em };
+    },
+
     'POST /api/resumo/aprovar': async (req) => {
       const c = await lerCorpo(req);
       const aprovado_por = textoCurto(c.aprovado_por, 80);
@@ -268,7 +359,14 @@ export async function criarApp({
     if (!Array.isArray(lista)) throw new ErroHttp(400, `O corpo deve ser a lista inteira de ${campo}.`);
     if (lista.length > MAX_ITENS) throw new ErroHttp(400, `Lista de ${campo} com mais de ${MAX_ITENS} itens.`);
     if (!lista.every((x) => x && typeof x === 'object' && !Array.isArray(x))) throw new ErroHttp(400, `Cada item de ${campo} deve ser um objeto.`);
-    const novo = await estado.alterar((e) => { e[campo] = lista; });
+    const novo = await estado.alterar((e) => {
+      e[campo] = lista;
+      // análise de impacto de alerta apagado não fica para trás
+      if (campo === 'alertas' && e.impactos) {
+        const vivos = new Set(lista.map((x) => String(x.id)));
+        e.impactos = Object.fromEntries(Object.entries(e.impactos).filter(([k]) => vivos.has(k)));
+      }
+    });
     return { ok: true, total: lista.length, atualizado_em: novo.atualizado_em };
   }
 

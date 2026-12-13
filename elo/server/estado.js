@@ -37,7 +37,7 @@ export async function gravarJsonAtomico(arquivo, dados) {
   }
 }
 
-const vazio = () => ({ atualizado_em: null, alertas: [], abrigos: [], nivel: null, resumo_aprovado: null });
+const vazio = () => ({ atualizado_em: null, alertas: [], abrigos: [], nivel: null, resumo_aprovado: null, impactos: {} });
 
 function sanear(bruto) {
   const e = vazio();
@@ -47,6 +47,7 @@ function sanear(bruto) {
   if (Array.isArray(bruto.abrigos)) e.abrigos = bruto.abrigos;
   if (bruto.nivel && typeof bruto.nivel === 'object') e.nivel = bruto.nivel;
   if (bruto.resumo_aprovado && typeof bruto.resumo_aprovado === 'object') e.resumo_aprovado = bruto.resumo_aprovado;
+  if (bruto.impactos && typeof bruto.impactos === 'object' && !Array.isArray(bruto.impactos)) e.impactos = bruto.impactos;
   return e;
 }
 
