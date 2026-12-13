@@ -1,0 +1,105 @@
+# Demo ao vivo: celular Android espelhado nos slides
+
+O [scrcpy](https://github.com/Genymobile/scrcpy) mostra a tela do celular numa janela do notebook, pelo cabo USB. O cabo não depende de rede, então o espelho continua funcionando com o celular em modo avião, que é a prova do pitch. É software livre (Apache 2.0) e não instala nada no celular.
+
+A janela fica por cima da apresentação em tela cheia, no lado direito do slide 5, e abre e fecha com atalhos de teclado.
+
+## O que tem nesta pasta
+
+| Arquivo | Para quê |
+|---|---|
+| `instalar.bat` | Uma vez, com internet: instala o scrcpy (com o adb junto) e cria os atalhos de teclado |
+| `abrir-espelho.bat` | Abre o espelho (o mesmo que **Ctrl+Alt+E**) |
+| `fechar-espelho.bat` | Fecha o espelho (o mesmo que **Ctrl+Alt+F**) |
+| `servidor-pelo-cabo-ligar.bat` / `-desligar.bat` | Plano B se o Wi-Fi do evento falhar (ver abaixo) |
+| `*.ps1` | Os scripts que os `.bat` chamam |
+
+## 1. Preparar o celular (uma vez)
+
+1. **Opções do desenvolvedor:** Configurações > Sobre o telefone e toque 7 vezes em **Número da versão**. No Samsung: Configurações > Sobre o telefone > Informações do software > **Número de compilação**.
+2. Em Configurações > Opções do desenvolvedor, ative:
+   - **Depuração USB**;
+   - **Permanecer ativo** (a tela não apaga enquanto carrega, então o celular não bloqueia antes da demo).
+3. **Xiaomi:** ative também **Depuração USB (configurações de segurança)** e reinicie o celular.
+4. **O app:** instale o APK ou abra https://sos.pelotas.workers.dev no Chrome e instale pelo botão do app. Abra uma vez com internet e escolha o local da persona (Laranjal).
+5. Trave a rotação em retrato.
+
+## 2. Preparar o notebook (uma vez, com internet)
+
+1. Dê dois cliques em `instalar.bat`. Ele:
+   - instala o scrcpy 5.1 pelo WinGet, ou baixa o zip oficial e confere o SHA-256 publicado se o WinGet não existir;
+   - cria os atalhos **Ctrl+Alt+E** (abrir) e **Ctrl+Alt+F** (fechar) no Menu Iniciar, em "SOS Pelotas - demo";
+   - confere se o celular está conectado.
+2. Ligue o celular no cabo. Ele pergunta **"Permitir depuração USB?"**: marque "Sempre permitir neste computador" e toque em **Permitir**.
+
+Se mover esta pasta de lugar, rode `instalar.bat` de novo, porque os atalhos apontam para ela.
+
+## 3. Ensaiar no projetor do evento
+
+1. **Win+P > Duplicar.** O espelho abre no monitor principal; em "Estender", ele não aparece no telão.
+2. Abra o PowerPoint no slide 5 em tela cheia (F5) e aperte **Ctrl+Alt+E**. O celular aparece em 2 ou 3 segundos.
+3. Se a posição não ficar boa, ajuste e teste de novo:
+
+   ```
+   fechar-espelho.bat
+   abrir-espelho.bat -ComBorda                     (com moldura, para ver a janela inteira)
+   abrir-espelho.bat -AlturaPct 70 -MargemPct 10   (menor e mais longe da borda direita)
+   abrir-espelho.bat -X 1400 -Y 100 -Altura 860    (posição fixa, em pixels)
+   ```
+
+   Achando o tamanho certo, troque os valores padrão no topo de `espelhar.ps1` (`$AlturaPct = 80`, `$MargemPct = 6`) para o atalho usar os mesmos.
+4. Com o espelho aberto, ligue o modo avião no celular e confira que a imagem continua.
+
+## 4. Na hora do pitch
+
+1. **Antes de subir:** cabo ligado, celular desbloqueado com o app aberto na tela de Alertas, Não Perturbe ligado, PowerPoint em tela cheia.
+2. Slides 1 a 4 normalmente.
+3. **Slide 5:** **Ctrl+Alt+E**. O celular aparece à direita; quem apresenta mexe no próprio celular e o telão mostra os toques.
+4. **Fim da demo:** **Ctrl+Alt+F**. Clique uma vez no slide antes de avançar: se o foco ficou no espelho, o passador de slides manda as teclas para o celular.
+
+O espelho fica por cima de qualquer janela. Dá para ir ao painel do gestor no navegador (Alt+Tab) e mostrar painel e celular lado a lado.
+
+### Roteiro com o app
+
+1. **Com internet** (celular no Wi-Fi ou 4G): no notebook, o gestor publica o alerta em https://sos-gestor.pelotas.workers.dev e aprova a análise de impacto.
+2. **No celular espelhado:** o alerta chega. Mostrem a área no mapa, as orientações, os contatos e o ponto de apoio.
+3. **Ao vivo:** puxem a barra e liguem o **modo avião** (o ícone aparece no telão). Naveguem de novo: está tudo lá.
+
+Publiquem o alerta antes do modo avião: depois dele, o celular não recebe nada novo, e é isso que a demo prova.
+
+## Plano B: sem Wi-Fi no evento
+
+Tudo pelo cabo, sem internet nenhuma:
+
+1. No notebook, num terminal: `cd sos-pelotas` e `npm run start:sem-ia`.
+2. Dois cliques em `servidor-pelo-cabo-ligar.bat`.
+3. No Chrome do celular, abra **http://localhost:8787**. O painel do gestor fica em http://127.0.0.1:8787/?p=gestor, no notebook.
+4. **Antes do modo avião:** `servidor-pelo-cabo-desligar.bat`. Sem isso, o celular continua falando com o notebook pelo cabo, mesmo em modo avião, e a prova não vale.
+
+Limites do plano B:
+- O APK aponta para o servidor hospedado; aqui a demo usa o site no Chrome.
+- Abram http://localhost:8787 uma vez no ensaio, para o celular guardar a cópia offline. Os dados dele são separados dos do APK e do site hospedado.
+- Sem internet, a análise de impacto sai do texto-modelo, não da IA.
+
+## Checklist antes de subir ao palco
+
+- [ ] Cabo ligado, celular desbloqueado, "Permanecer ativo" ligado
+- [ ] App aberto na tela de Alertas, com o local escolhido
+- [ ] Não Perturbe ligado e rotação travada
+- [ ] Projetor em **Duplicar**
+- [ ] Ctrl+Alt+E e Ctrl+Alt+F testados com o PowerPoint em tela cheia
+- [ ] Modo avião testado com o espelho aberto
+- [ ] Vídeo de reserva pronto
+
+## Problemas comuns
+
+| O que acontece | O que fazer |
+|---|---|
+| "Nenhum celular encontrado" | Use um cabo de dados (alguns só carregam), troque a porta USB e desbloqueie o celular. No Windows, alguns celulares precisam do driver USB do fabricante (Samsung: "Samsung Android USB Driver") |
+| "O celular ainda não autorizou este computador" | Desbloqueie e toque em Permitir. Se a pergunta não aparecer: Opções do desenvolvedor > Revogar autorizações de depuração USB, e ligue o cabo de novo |
+| Erro com `INJECT_EVENTS` (Xiaomi) | Passo 3 da preparação do celular |
+| O espelho ficou atrás do PowerPoint | Ctrl+Alt+F e Ctrl+Alt+E de novo, com a apresentação já em tela cheia |
+| Posição errada no telão | Confira Win+P > Duplicar. Com o Windows em escala de 125% ou 150%, as coordenadas podem mudar: use `-ComBorda` e ajuste `-X`, `-Y` e `-Altura` |
+| O atalho não responde | Rode `instalar.bat` de novo (a pasta pode ter mudado) ou use `abrir-espelho.bat` |
+| O passador de slides mexe no celular | O foco ficou no espelho: clique uma vez no slide |
+| O espelho fecha logo depois de abrir | A mensagem mostra o fim do log. Log completo: `%TEMP%\sos-pelotas-espelho.log` |
