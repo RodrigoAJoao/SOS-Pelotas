@@ -37,3 +37,22 @@ html #elo button:focus-visible, html #launch button:focus-visible {
   .sos-logo { width: 68px; height: auto; }
   html #elo .brand { gap: 4px; }
 }
+
+/* Margens externas do cabeçalho e do conteúdo */
+html body #elo header .frame.bar {
+  padding-inline: max(18px, env(safe-area-inset-left)) max(18px, env(safe-area-inset-right));
+
+}
+html body #elo main.frame {
+  width: calc(93% - 8px);
+  max-width: 1272px;
+  border-top: 4px solid transparent;
+}
+html body #elo header, html body #launch header { padding-block-start: 4px; }
+html body #launch :is(header > div, main, footer) { padding-inline: 4px; }
+@media (max-width: 760px) {
+  html body #elo header .frame.bar {
+    padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
+  }
+  html body #elo main.frame { width: calc(94% - 8px); }
+}
