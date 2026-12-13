@@ -229,7 +229,7 @@
 
   function pintar(focarPeriodo) {
     const st = S.st
-    if (!st || st.isManager || st.page !== 1) return
+    if (!st || st.page !== (st.isManager ? 3 : 1)) return   // aba Mapa do cidadão (1) e aba Histórico do gestor (3)
     const painel = document.getElementById('eloHist')
     if (!painel) return
     painel.innerHTML = painelHtml(st)
@@ -303,7 +303,7 @@
 
   ext.afterRender.push(function (st) {
     S.st = st || null
-    if (!st || st.isManager || st.page !== 1) return
+    if (!st || st.page !== (st.isManager ? 3 : 1)) return   // aba Mapa do cidadão (1) e aba Histórico do gestor (3)
     // O app re-renderiza a cada poucos segundos: depois de uma falha, só tenta sozinho de novo após ESPERA_MS.
     if (S.status === 'nada' || (S.status === 'falhou' && Date.now() - S.tentouEm >= ESPERA_MS)) carregar()
     pintar()

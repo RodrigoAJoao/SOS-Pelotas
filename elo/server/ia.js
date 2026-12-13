@@ -31,35 +31,51 @@ const fmtValor = (f) => {
 
 // ---------- fatos ----------
 
-const CAMPOS_ABRIGO = {
-  totais: ['beds', 'camas', 'camas_totais', 'capacidade', 'vagas', 'vagas_total', 'vagas_totais', 'total_vagas'],
-  ocupadas: ['used', 'ocupadas', 'camas_ocupadas', 'ocupacao', 'ocupação', 'vagas_ocupadas'],
+// Mesmas regras do app (gestor e cidadão): um local só aparece para a população se estiver aberto,
+// dentro da validade (hora de Pelotas) e sem bloqueio. Sem vagas nem itens: o app não registra mais isso.
+const TIPOS_LOCAL = {
+  bed: 'Abrigos com pernoite', point: 'Pontos de apoio', fuel: 'Postos de combustível',
+  church: 'Igrejas', market: 'Mercados', dc: 'Pontos da Defesa Civil',
 };
+const tipoDoLocal = (r) => (TIPOS_LOCAL[r?.type] ? r.type : r?.support ? 'point' : 'bed');
+const validoAte = (v, agora) => typeof v === 'string' && Date.parse(v + '-03:00') > agora;
+const publicado = (r, agora) => Boolean(r && r.open && !r.blocked && validoAte(r.until, agora));
 
-function numeroDoCampo(obj, nomes) {
-  if (!obj || typeof obj !== 'object') return null;
-  for (const nome of nomes) {
-    const v = obj[nome];
-    if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return v;
-    if (typeof v === 'string' && /^\d+(?:[.,]\d+)?$/.test(v.trim())) return Number(v.trim().replace(',', '.'));
+function fatosDosLocais(locais, agora) {
+  const pub = locais.filter((r) => publicado(r, agora));
+  const fatos = [{ chave: 'locais_publicados_qtd', rotulo: 'Locais de abrigo e apoio publicados para a população (abertos e dentro da validade)', valor: pub.length, unidade: '' }];
+  for (const [tipo, nome] of Object.entries(TIPOS_LOCAL)) {
+    const n = pub.filter((r) => tipoDoLocal(r) === tipo).length;
+    if (n) fatos.push({ chave: `locais_${tipo}_qtd`, rotulo: `Quantidade publicada de ${nome.toLowerCase()}`, valor: n, unidade: '' });
   }
-  return null;
+  return fatos;
 }
 
-function fatosDosAbrigos(abrigos) {
-  const fatos = [{ chave: 'abrigos_qtd', rotulo: 'Abrigos cadastrados pelo gestor', valor: abrigos.length, unidade: '' }];
-  let totais = 0, nTotais = 0, ocupadas = 0, nOcupadas = 0, livres = 0, nLivres = 0;
-  for (const a of abrigos) {
-    const t = numeroDoCampo(a, CAMPOS_ABRIGO.totais);
-    const o = numeroDoCampo(a, CAMPOS_ABRIGO.ocupadas);
-    if (t !== null) { totais += t; nTotais++; }
-    if (o !== null) { ocupadas += o; nOcupadas++; }
-    if (t !== null && o !== null) { livres += Math.max(0, t - o); nLivres++; }
-  }
-  const de = (n) => `soma de ${n} ${n === 1 ? 'abrigo' : 'abrigos'}`;
-  if (nTotais) fatos.push({ chave: 'abrigos_camas_totais', rotulo: `Camas totais informadas (${de(nTotais)})`, valor: arred(totais), unidade: 'camas' });
-  if (nOcupadas) fatos.push({ chave: 'abrigos_camas_ocupadas', rotulo: `Camas ocupadas informadas (${de(nOcupadas)})`, valor: arred(ocupadas), unidade: 'camas' });
-  if (nLivres) fatos.push({ chave: 'abrigos_camas_livres', rotulo: `Camas livres, totais menos ocupadas (${de(nLivres)})`, valor: arred(livres), unidade: 'camas' });
+// Alertas publicados pelo gestor (aba Situação): vigentes = não encerrados e dentro da validade.
+const PERIGOS = ['Inundação', 'Vendaval', 'Chuva intensa', 'Outro risco'];
+const GRAVIDADES = ['não informada', 'moderada', 'severa', 'extrema'];
+const REGIOES = { AR: 'Areal', BA: 'Barragem', CE: 'Centro', FR: 'Fragata', LA: 'Laranjal', SG: 'São Gonçalo', TV: 'Três Vendas' };
+const areaDoAlerta = (code, nomes) => code === 'all' ? 'todo o município'
+  : REGIOES[code] ? `região ${REGIOES[code]}`
+  : nomes?.get(code) ? `bairro ${nomes.get(code)}`
+  : REGIOES[String(code).split('.')[0]] ? `um bairro da região ${REGIOES[String(code).split('.')[0]]}` : 'área não informada';
+
+function fatosDosAlertas(alertas, agora, nomes) {
+  const vivos = alertas.filter((b) => b && !b.closed && validoAte(b.until, agora) && Array.isArray(b.versions) && b.versions.length);
+  const fatos = [{ chave: 'alertas_vigentes_qtd', rotulo: 'Alertas vigentes publicados pela Defesa Civil no app', valor: vivos.length, unidade: '' }];
+  vivos.slice(0, 8).forEach((b, k) => {
+    const v = b.versions[b.versions.length - 1];
+    const ate = fmtDataHora(String(b.until).replace('T', ' '));
+    fatos.push({
+      chave: `alerta_${k + 1}`,
+      rotulo: `Alerta de ${PERIGOS[b.kind] || 'risco'}, gravidade ${GRAVIDADES[v?.severity] || 'não informada'}, para ${areaDoAlerta(b.code, nomes)}`,
+      valor: ate ? `válido até ${ate}` : 'validade não informada',
+      unidade: '',
+    });
+    if (typeof v?.level_m === 'number' && Number.isFinite(v.level_m)) {
+      fatos.push({ chave: `alerta_${k + 1}_canal_m`, rotulo: `Nível previsto do canal informado no alerta ${k + 1}`, valor: arred(v.level_m), unidade: 'm' });
+    }
+  });
   return fatos;
 }
 
@@ -124,16 +140,9 @@ export function fatosDoCenario(cenario, nivel_m, { exemplo = false } = {}) {
  * Só entram leituras com status "ok". Cada leitura leva o rótulo da sua estação;
  * as estações de nível não são somadas nem comparadas.
  */
-export function montarFatos({ estado, aoVivo, nivel_m = null, cenario = null, cenarioExemplo = false }) {
+export function montarFatos({ estado, aoVivo, nivel_m = null, cenario = null, cenarioExemplo = false, nomesBairros = null }) {
   const fatos = [];
-  const n = estado?.nivel;
-  if (n && typeof n.valor_m === 'number') {
-    const tipo = n.tipo === 'previsto' ? 'previsto' : 'observado';
-    const ref = n.referencia ? `, referência: ${String(n.referencia).slice(0, 80)}` : '';
-    fatos.push({ chave: 'nivel_publicado', rotulo: `Nível ${tipo} publicado pelo gestor, Canal São Gonçalo${ref}`, valor: n.valor_m, unidade: 'm' });
-    const quando = fmtDataHora(horaLocalPelotas(Date.parse(n.informado_em)));
-    if (quando) fatos.push({ chave: 'nivel_publicado_em', rotulo: 'Nível do gestor informado em', valor: quando, unidade: '' });
-  }
+  // O nível do canal não é publicado à parte: vem dentro dos alertas (fatosDosAlertas).
 
   const f = aoVivo?.furg;
   if (f?.status === 'ok' && typeof f.valor_cm === 'number') {
@@ -173,7 +182,9 @@ export function montarFatos({ estado, aoVivo, nivel_m = null, cenario = null, ce
     fatos.push({ chave: 'inmet_situacao', rotulo: 'Avisos do INMET', valor: 'sem leitura recente', unidade: '' });
   }
 
-  fatos.push(...fatosDosAbrigos(Array.isArray(estado?.abrigos) ? estado.abrigos : []));
+  const agora = Date.now();
+  fatos.push(...fatosDosAlertas(Array.isArray(estado?.alertas) ? estado.alertas : [], agora, nomesBairros));
+  fatos.push(...fatosDosLocais(Array.isArray(estado?.abrigos) ? estado.abrigos : [], agora));
 
   if (typeof nivel_m === 'number' && cenario) {
     fatos.push(...fatosDoCenario(cenario, nivel_m, { exemplo: cenarioExemplo }));

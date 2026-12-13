@@ -100,15 +100,20 @@
     else m = 'Sem conexão com o servidor.'
     return m + ' ' + oQue
   }
+  // Nível do canal: vem dos alertas vigentes publicados (o maior nível previsto entre eles).
   function nivelPublicado() {
     const e = estado()
-    const n = e ? obj(e.nivel) : null
-    const l = S.nivelLocal
-    if (l) {
-      if (n && (n.informado_em || '') !== l._antes) S.nivelLocal = null // o servidor já devolveu um nível novo
-      else return l
+    const lista = e && Array.isArray(e.alertas) ? e.alertas : []
+    let melhor = null
+    for (const b of lista) {
+      if (!b || b.closed || !(Date.parse(String(b.until) + '-03:00') > Date.now())) continue
+      const v = Array.isArray(b.versions) && b.versions.length ? num(b.versions[b.versions.length - 1].level_m) : null
+      if (v !== null && (!melhor || v > melhor.valor_m)) {
+        const q = b.versions[b.versions.length - 1]
+        melhor = { valor_m: v, tipo: 'previsto', referencia: 'alerta publicado', por: q.source || '', informado_em: null }
+      }
     }
-    return n
+    return melhor
   }
   function resumoAprovado() {
     const e = estado()
