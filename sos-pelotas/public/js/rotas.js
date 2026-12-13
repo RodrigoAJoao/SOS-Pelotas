@@ -230,6 +230,7 @@
     css.textContent = '.mapaNav{position:relative;width:100%;height:100%;min-height:260px;border-radius:12px;overflow:hidden;background:#e1eef4}' +
       '.mapaNav .maplibregl-canvas{outline:none}' +
       '.mapaNav>.mapaNavZoom{z-index:3}' +
+      '.mapaNavZoom button svg{display:block;margin:auto}' +
       '.mapaEu{width:20px;height:20px;border-radius:50%;background:#1a5fb4;border:3px solid #fff;box-shadow:0 0 0 2px #1a5fb455,0 1px 4px #0006}' +
       '@media (prefers-reduced-motion:no-preference){.mapaEu{animation:mapaPulso 2s ease-out infinite}}' +
       '@keyframes mapaPulso{0%{box-shadow:0 0 0 0 #1a5fb488,0 1px 4px #0006}70%{box-shadow:0 0 0 14px #1a5fb400,0 1px 4px #0006}100%{box-shadow:0 0 0 0 #1a5fb400,0 1px 4px #0006}}' +
@@ -241,7 +242,8 @@
   }
   const PINO = '<svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true"><path d="M15 39C15 39 28 24 28 14A13 13 0 0 0 2 14C2 24 15 39 15 39Z" fill="#102b45" stroke="#fff" stroke-width="2"/><path d="M10 9v12M10 9h10l-2.5 3 2.5 3H10" fill="#e3b341" stroke="#e3b341" stroke-width="1.6" stroke-linejoin="round"/></svg>'
 
-  // centralizar: o que o ◎ faz (cada mapa decide); rotuloCentro: o nome dele para leitor de tela
+  // centralizar: o que o ◎ faz (cada mapa decide); rotuloCentro: o nome dele para leitor de tela.
+  // api.botaoCentro(conteudo, rotulo) troca o ícone e o nome do botão (o guia alterna "em você" e "você e o destino").
   async function mapa(container, { interativo = true, centralizar = null, rotuloCentro = 'Centralizar' } = {}) {
     estiloMapa()
     container.classList.add('mapaNav')
@@ -303,9 +305,18 @@
         let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity
         for (const [x, y] of lista) { const [lo, la] = paraLonLat(x, y); a = Math.min(a, lo); b = Math.min(b, la); c = Math.max(c, lo); d = Math.max(d, la) }
         const w = container.clientWidth || 300, pad = Math.max(24, Math.min(60, w / 8))
-        map.fitBounds([[a, b], [c, d]], { padding: pad, maxZoom: 17, duration: animar ? 500 : 0 })
+        // a coluna de botões + − ◎ fica no canto direito: o enquadramento deixa esse espaço livre
+        const dir = interativo ? pad + (botoes.offsetWidth || 46) : pad
+        map.fitBounds([[a, b], [c, d]], { padding: { top: pad, bottom: pad, left: pad, right: dir }, maxZoom: 17, duration: animar ? 500 : 0 })
       },
       centralizar(x, y, zoom) { map.easeTo({ center: paraLonLat(x, y), zoom: zoom || Math.max(map.getZoom(), 16), duration: 600 }) },
+      botaoCentro(conteudo, rotulo) {
+        const btCentro = interativo && botoes.querySelector ? botoes.querySelector('[data-mz="centro"]') : null
+        if (!btCentro) return
+        // compara com o último conteúdo pedido (o innerHTML lido de volta vem reescrito pelo navegador)
+        if (btCentro._conteudo !== conteudo) { btCentro._conteudo = conteudo; btCentro.innerHTML = conteudo }
+        if (rotulo && btCentro.getAttribute('aria-label') !== rotulo) { btCentro.setAttribute('aria-label', rotulo); btCentro.title = rotulo }
+      },
       redimensionar() { map.resize() },
       remover() { map.remove() }
     }

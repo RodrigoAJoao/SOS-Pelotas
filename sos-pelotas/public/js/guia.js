@@ -64,7 +64,7 @@
   // ---------------- estado do guia ----------------
   const estado = {
     destino: ler(CH_DESTINO, null), // { ref, nome, sub, tipo, x, y, viagem, inicio, modo }
-    rota: null, prog: null, pos: null, origemManual: false, erro: '', aviso: '', seguir: true, zoomManual: null,
+    rota: null, prog: null, pos: null, origemManual: false, erro: '', aviso: '', seguir: true, zoomManual: null, vista: 'tudo',
     chegou: false, fim: null, compartilhar: false, ultimoEnvio: 0, desvios: 0, ultimoCalculo: 0, gpsId: null, gpsTimer: null, passoAnunciado: ''
   }
   const modo = () => (estado.destino && estado.destino.modo) || 'pe'
@@ -77,7 +77,7 @@
     estado.fim = null
     estado.destino = { ref: d.ref, nome: d.nome, sub: d.sub || '', tipo: d.tipo || '', x: d.x, y: d.y, viagem: hex(10), inicio: Date.now(), modo: modoNovo }
     gravar(CH_DESTINO, estado.destino)
-    Object.assign(estado, { rota: null, prog: null, chegou: false, erro: '', aviso: '', seguir: true, zoomManual: null, desvios: 0, passoAnunciado: '' })
+    Object.assign(estado, { rota: null, prog: null, chegou: false, erro: '', aviso: '', seguir: true, zoomManual: null, vista: 'tudo', desvios: 0, passoAnunciado: '' })
     registrar('rota_inicio', d.nome, { modo: estado.destino.modo })
     iniciarGps()
     if (app()) app().go(PAGINA)
@@ -271,6 +271,14 @@
       `${P} .gLocal strong,${P} .gLocal small{display:block}`,
       `${P} .gIr{display:grid;grid-template-columns:1fr 1fr;gap:8px}`,
       `${P} .gIr button{min-height:46px;margin:0}`,
+      `${P} .gLocalTopo{display:flex;gap:12px;align-items:flex-start}`,
+      `${P} .gIcone{flex:none;display:block;width:28px;height:28px;margin-top:2px}`,
+      `${P} .gOutrosTopo{margin-top:18px}`,
+      `${P} .gOutros{list-style:none;margin:0;padding:0;display:grid}`,
+      `${P} .gOutros li{display:flex;gap:12px;align-items:flex-start;padding:12px 2px;border-bottom:1px solid #d2dce5}`,
+      `${P} .gOutros li:last-child{border-bottom:0}`,
+      `${P} .gOutros strong,${P} .gOutros small{display:block}`,
+      `${P} .gMais{width:100%;min-height:46px;margin:4px 0 0}`,
       `${P} .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}`,
       `@media (min-width:1000px){${P} .gNav{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);align-items:start}${P} .gNav>.gTopo{grid-column:1}${P} .gNav>.gMapaCaixa{grid-column:1;height:560px}${P} .gNav>.gPainel{grid-column:2;grid-row:1 / span 3}${P} .gNav.gSemDestino{grid-template-columns:minmax(0,1fr)}${P} .gLista{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}}`
     ].join('')
@@ -304,6 +312,7 @@
         return
       }
       if (t.id === 'gEncerrar') { encerrar(); return }
+      if (t.id === 'gMais') { mostrarOutros += OUTROS_PASSO; pintarPerto(); return }
     })
     const campo = raiz.querySelector('#gBuscaCampo')
     campo.addEventListener('input', () => pintarBusca())
@@ -329,24 +338,46 @@
   // do mais perto para o mais longe (sem referência: abrigos primeiro, na ordem da lista)
   function ordenar(lista) {
     const ref = referencia()
-    if (!ref) return lista.slice().sort((a, b) => b.abrigo - a.abrigo)
+    if (!ref) return lista.slice().sort((a, b) => b.abrigo - a.abrigo || String(a.nome).localeCompare(String(b.nome), 'pt-BR'))
     return lista.map(d => ({ ...d, dist: R().metros(ref.x, ref.y, d.x, d.y) })).sort((a, b) => a.dist - b.dist)
+  }
+  // o mesmo desenho dos pinos do mapa (aba Mapa): abrigos e pontos de apoio num círculo com casa, na cor do tipo;
+  // escolas, saúde, postos, igrejas e mercados num quadrado com a letra (P, I, M), a cruz da saúde ou nada (escola)
+  function iconeLocal(d) {
+    const cor = /^#[0-9a-f]{3,8}$/i.test(d.cor || '') ? d.cor : '#40566b'
+    if (d.sinal === 'casa') return `<svg class="gIcone" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9" fill="${cor}" stroke="#fff" stroke-width="2.3"/><path d="M-5 0L0 -5 5 0H4V4H1V1H-1V4H-4V0Z" fill="#fff"/></svg>`
+    const marca = d.sinal === '+' ? '<path stroke="#fff" stroke-width="1.5" d="M-3 0H3M0 -3V3"/>'
+      : d.sinal ? `<text x="0" y="0.4" fill="#fff" font-size="7.5" font-weight="700" font-family="Arial,sans-serif" text-anchor="middle" dominant-baseline="middle">${esc(String(d.sinal).slice(0, 2))}</text>` : ''
+    return `<svg class="gIcone" viewBox="-7 -7 14 14" aria-hidden="true"><rect x="-5" y="-5" width="10" height="10" rx="2" fill="${cor}" stroke="#fff" stroke-width="1.5"/>${marca}</svg>`
   }
   function cartao(d) {
     const quanto = d.dist != null ? ' · ' + R().textoDist(d.dist) : ''
-    return `<article class="panel box gLocal"><div><strong>${esc(d.nome)}</strong><small class="placeSub">${esc(d.sub)}</small><small>${esc(d.tipo)}${quanto}</small></div>
+    return `<article class="panel box gLocal"><div class="gLocalTopo">${iconeLocal(d)}<div><strong>${esc(d.nome)}</strong><small class="placeSub">${esc(d.sub)}</small><small>${esc(d.tipo)}${quanto}</small></div></div>
       <div class="gIr" role="group" aria-label="Ir até ${esc(d.nome)}"><button type="button" class="primary" data-ir="${esc(d.ref)}" data-ir-modo="pe">A pé</button><button type="button" class="second" data-ir="${esc(d.ref)}" data-ir-modo="carro">De carro</button></div></article>`
+  }
+  // lista dos outros locais, abaixo do mais perto: só nome, endereço, tipo e distância (para ir, a busca acima do mapa)
+  const OUTROS_PASSO = 10
+  let mostrarOutros = OUTROS_PASSO
+  function itemLista(d) {
+    const quanto = d.dist != null ? ' · ' + R().textoDist(d.dist) : ''
+    return `<li>${iconeLocal(d)}<div><strong>${esc(d.nome)}</strong><small class="placeSub">${esc(d.sub)}</small><small>${esc(d.tipo)}${quanto}</small></div></li>`
   }
   let ultimoPerto = ''
   function pintarPerto() {
     const el = raiz.querySelector('#gPerto')
     const ref = referencia()
-    // só o local de apoio mais perto; os outros a pessoa acha pela busca acima do mapa
-    const perto = ref ? ordenar(locais())[0] : null
+    const todos = ordenar(locais())
+    // o local de apoio mais perto, com "A pé" e "De carro"; os outros vêm na lista abaixo
+    const perto = ref ? todos[0] : null
+    const outros = ref ? todos.slice(1) : todos
+    const vistos = outros.slice(0, mostrarOutros), faltam = outros.length - vistos.length
     const h = `<h2>Local de apoio mais perto</h2>
       ${perto ? `<div class="gLista">${cartao(perto)}</div>
       <p class="muted tight">Distância em linha reta. O caminho é calculado no aparelho e funciona sem internet. Para ir a outro local, use a busca acima do mapa.</p>`
-      : `<p class="muted tight">${locais().length ? 'Defina sua localização no topo do app para ver o local de apoio mais perto de você, ou use a busca acima do mapa.' : 'Nenhum local disponível.'}</p>`}`
+      : `<p class="muted tight">${locais().length ? 'Defina sua localização no topo do app para ver o local de apoio mais perto de você, ou use a busca acima do mapa.' : 'Nenhum local disponível.'}</p>`}
+      ${outros.length ? `<div class="line gOutrosTopo"><h2>${perto ? 'Outros locais de apoio' : 'Locais de apoio'}</h2><small>${outros.length} ${outros.length === 1 ? 'local' : 'locais'}${ref ? ' · Mais perto primeiro' : ''}</small></div>
+      <ul class="gOutros" aria-label="${perto ? 'Outros locais de apoio' : 'Locais de apoio'}">${vistos.map(itemLista).join('')}</ul>
+      ${faltam > 0 ? `<button type="button" class="second gMais" id="gMais">Mostrar mais ${Math.min(OUTROS_PASSO, faltam)} ${Math.min(OUTROS_PASSO, faltam) === 1 ? 'local' : 'locais'}</button>` : ''}` : ''}`
     if (h !== ultimoPerto) { el.innerHTML = h; ultimoPerto = h }
   }
   function pintarBusca() {
@@ -370,18 +401,61 @@
     mapaApi = await R().mapa(raiz.querySelector('#gMapa'), { centralizar: centralizarGuia, rotuloCentro: 'Centralizar em mim ou ver a rota' })
     mapaCriando = false
     if (!mapaApi) return
-    mapaApi.map.on('dragstart', () => { estado.seguir = false; atualizarTela() })
+    mapaApi.map.on('dragstart', () => { estado.seguir = false; estado.vista = 'livre'; iconeCentro(); atualizarTela() })
     // zoom pela pessoa (botões + −, pinça ou roda): seguir a posição mantém esse zoom
     mapaApi.map.on('zoomend', e => { if (e.originalEvent || e.botao) estado.zoomManual = mapaApi.map.getZoom() })
     await mapaApi.pronto
     desenharMapa(true)
   }
-  // ◎: com GPS, centraliza na pessoa e volta a seguir; sem GPS (ou já no local), mostra a rota inteira
+  // Botão de centralizar do guia, com destino escolhido, alterna entre duas vistas:
+  // - 'eu': aproxima e centraliza na pessoa (com GPS, volta a seguir a posição);
+  // - 'tudo': afasta até caber a pessoa, o destino e o caminho que falta.
+  // O ícone mostra o que o próximo toque faz. Mover o mapa com o dedo deixa a vista 'livre' (o próximo toque centraliza).
+  // Sem destino, centraliza na pessoa (ou no bairro escolhido, ou em Pelotas).
+  const svgBotao = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+  const ICONE_EM_VOCE = svgBotao('<path d="M12 2v4m0 12v4M2 12h4m12 0h4M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/>') // o mesmo de "Usar meu GPS"
+  const ICONE_VOCE_E_DESTINO = svgBotao('<path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="8.5" cy="15.5" r="2.2" fill="currentColor" stroke="none"/><path d="M14.5 13.5V6.5h4.5l-1.3 1.8 1.3 1.8h-4.5"/>')
+  // onde a pessoa está para o guia: GPS ou, sem ele, o ponto escolhido no app
+  function origemGuia() {
+    if (estado.pos) return estado.pos
+    const pt = app() && app().state().pointer
+    if (!pt || !Number.isFinite(pt.x)) return null
+    return !estado.destino || estado.origemManual ? pt : null
+  }
+  const vistaAgora = () => (estado.destino && estado.seguir && estado.pos && !estado.chegou) ? 'eu' : estado.vista
+  function iconeCentro() {
+    if (!mapaApi || !mapaApi.botaoCentro) return
+    const o = origemGuia()
+    if (!estado.destino) { mapaApi.botaoCentro(o ? ICONE_EM_VOCE : '◎', o ? 'Centralizar em você' : 'Ver o mapa'); return }
+    if (!o) { mapaApi.botaoCentro(ICONE_VOCE_E_DESTINO, 'Ver o destino'); return }
+    if (vistaAgora() === 'eu') mapaApi.botaoCentro(ICONE_VOCE_E_DESTINO, 'Afastar e ver você e o destino')
+    else mapaApi.botaoCentro(ICONE_EM_VOCE, 'Aproximar e centralizar em você')
+  }
+  // pessoa, destino e o trecho do caminho que falta (o trecho já andado fica fora do enquadramento)
+  function pontosVistaTudo(o) {
+    const d = estado.destino, pts = [[d.x, d.y]]
+    if (o) pts.push([o.x, o.y])
+    const r = estado.rota
+    if (r && r.pontos && r.pontos.length) {
+      let i0 = 0
+      if (o) { let melhor = Infinity; r.pontos.forEach(([x, y], i) => { const m = R().metros(o.x, o.y, x, y); if (m < melhor) { melhor = m; i0 = i } }) }
+      pts.push(...r.pontos.slice(i0))
+    }
+    return pts
+  }
   function centralizarGuia() {
     if (!mapaApi) return
-    if (estado.pos && !estado.chegou) { estado.seguir = true; estado.zoomManual = null; mapaApi.centralizar(estado.pos.x, estado.pos.y, 17) }
-    else if (estado.destino) { estado.seguir = false; if (estado.rota) mapaApi.enquadrar(estado.rota.pontos); else mapaApi.centralizar(estado.destino.x, estado.destino.y, 15) }
-    else { const o = referencia(); mapaApi.centralizar(o ? o.x : 600, o ? o.y : 420, o ? 15 : 12) }
+    const o = origemGuia()
+    if (!estado.destino) { const r = o || referencia(); mapaApi.centralizar(r ? r.x : 600, r ? r.y : 420, r ? 15 : 12) }
+    else if (o && vistaAgora() !== 'eu') {
+      estado.vista = 'eu'; estado.seguir = Boolean(estado.pos); estado.zoomManual = null
+      mapaApi.centralizar(o.x, o.y, 17)
+    } else {
+      estado.vista = 'tudo'; estado.seguir = false
+      const pts = pontosVistaTudo(o)
+      if (pts.length > 1) mapaApi.enquadrar(pts); else mapaApi.centralizar(estado.destino.x, estado.destino.y, 15)
+    }
+    iconeCentro()
     atualizarTela()
   }
   function desenharMapa(enquadrar) {
@@ -393,6 +467,7 @@
       mapaApi.destino(null); mapaApi.rota(null)
       mapaApi.eu(eu ? eu.x : null, eu && eu.y)
       if (enquadrar) mapaApi.centralizar(o ? o.x : 600, o ? o.y : 420, o ? 15 : 12)
+      iconeCentro()
       return
     }
     mapaApi.destino(estado.destino.x, estado.destino.y)
@@ -400,6 +475,7 @@
     mapaApi.eu(o && Number.isFinite(o.x) ? o.x : null, o && o.y)
     mapaApi.rota(estado.rota ? estado.rota.pontos : null)
     if (enquadrar) { if (estado.rota) mapaApi.enquadrar(estado.rota.pontos, false); else mapaApi.centralizar(estado.destino.x, estado.destino.y, 15) }
+    iconeCentro()
   }
 
   function pintar() {
@@ -451,6 +527,7 @@
       const o = estado.pos || (estado.origemManual && app().state().pointer)
       if (o && Number.isFinite(o.x)) mapaApi.eu(o.x, o.y)
       if (estado.seguir && estado.pos && !estado.chegou) mapaApi.centralizar(estado.pos.x, estado.pos.y, estado.zoomManual || undefined)
+      iconeCentro()
     }
   }
 
