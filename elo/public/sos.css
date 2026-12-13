@@ -56,3 +56,8 @@ html body #launch :is(header > div, main, footer) { padding-inline: 4px; }
   }
   html body #elo main.frame { width: calc(94% - 8px); }
 }
+
+html body #elo header .switcher button,
+html body #launch header button {
+  border-radius: 17px !important;
+}
