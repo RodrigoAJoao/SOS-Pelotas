@@ -11,8 +11,11 @@ cd elo
 npm start
 ```
 
-- Abre em `http://127.0.0.1:8787`. Link direto do morador: `http://127.0.0.1:8787/?p=cidadao-app`.
-- O painel do gestor não tem senha: use o servidor só no próprio computador (127.0.0.1) ou numa rede de confiança.
+- Abre em `http://127.0.0.1:8787`, direto no app do cidadão (formato celular ou computador conforme a largura da tela). O painel do gestor fica em `http://127.0.0.1:8787/?p=gestor`. Para forçar o formato: `?p=cidadao-app`, `?p=gestor-pc` etc.
+- Sem `GESTOR_PIN`, o painel do gestor grava sem senha, mas só a partir do próprio computador (pedidos com cabeçalho de proxy ou de outro endereço são recusados).
+- Na internet (ou em qualquer `HOST` que não seja 127.0.0.1), o servidor só abre com `GESTOR_PIN` de pelo menos 8 caracteres (use 12 ou mais, misturando letras e números). O painel pede o PIN na primeira publicação.
+- Atrás da hospedagem (proxy), defina `TRUST_PROXY_HOPS` com o número de proxies na frente (1 no Render) para o limite de tentativas de PIN usar o endereço real de quem tenta. Sem isso, `X-Forwarded-For` é ignorado.
+- `public/js/config.js` (`window.ELO_API`) diz ao app onde está o servidor. Vazio: o mesmo endereço do site. No APK, o endereço `https://` do servidor hospedado.
 - A chave da IA vem de `../secret.env` (`OPENROUTER_API_KEY`, `AI_MODEL`). Sem chave, `npm run start:sem-ia`: o resumo sai de um texto-modelo.
 - `HOST` e `PORT` mudam o endereço. `DCRS_ATIVO=1` liga a leitura da rede da Defesa Civil RS (só com autorização deles).
 - Testes do servidor: `npm test`.

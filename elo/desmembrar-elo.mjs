@@ -22,8 +22,11 @@ function page(html,role){
   s=once(s,"frameZone();render();before=signature()\n",
            "window.eloApp={isManager,geo,keys:{pubKey,houseKey},state:()=>({page,area,pointer,focus}),refresh:()=>{before='';refresh()},go,ic,setLoc:(c,p)=>setLoc(c,p)}\nframeZone();render();before=signature()\n",'api');
   // 4) módulos carregados antes do script principal
-  const mods=['sync.js',...(role==='gestor'?['historico.js','chamados.js','situacao.js']:['historico.js'])].map(m=>`<script src="js/${m}"></script>`).join('');
-  const css='<style>#elo .serviceChoice .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}'+
+  // config.js primeiro: diz ao sync.js o endereço do servidor (vazio = o mesmo do site; no APK, o hospedado)
+  const mods=['config.js','sync.js','mapa-local.js',...(role==='gestor'?['historico.js','chamados.js','situacao.js']:['historico.js'])].map(m=>`<script src="js/${m}"></script>`).join('');
+  // sem a escolha de perfil, os botões "versão PC/app" e "voltar à escolha de perfil" do topo saem
+  s=once(s,'<div class="viewTools" role="group" aria-label="Tela e perfil">','<div class="viewTools" role="group" aria-label="Tela e perfil" hidden>','sem botoes de tela e perfil');
+  const css='<style>#elo .viewTools[hidden]{display:none!important}#elo .serviceChoice .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}'+
     'html body #elo#elo .serviceChoice .tools>button{width:100%;min-width:0;margin:0;height:auto;padding-inline:8px;line-height:1.25;font-size:min(var(--labelSize),4.2vw)}'+
     'html body #elo#elo section[aria-label="Telefones de emergência"] .numbers{margin-top:0}'+
     'html body #elo#elo section[aria-label="Telefones de emergência"] .numbers>a:first-child{padding-top:0}'+
@@ -148,6 +151,38 @@ function page(html,role){
   s=once(s,"<p>${e(whereName(b.code))} · Até ${fmt(validTime(b.until))}</p>","<p>${e(whereName(b.code))} · Até ${fmt(validTime(b.until))}${q.level_m!=null?' · Nível previsto do canal: '+String(q.level_m).replace('.',',')+' m':''}</p>","nivel no cartao");
   s=once(s,"<p>${e(whereName(b.code))} · Pelotas</p>","<p>${e(whereName(b.code))} · Pelotas</p>${q.level_m!=null?`<p><strong>Nível previsto do canal: ${String(q.level_m).replace('.',',')} m</strong></p>`:''}","nivel no detalhe");
   s=once(s,"case 'place':page=isManager?0:1;","case 'place':page=isManager?(page===3?3:0):1;","place gestor");
+  // "Minha localização": o mapa guarda a vista (pickView) para arrastar e dar zoom (js/mapa-local.js)
+  // e o ponto marcado mostra a rua mais próxima e o bairro, em vez das coordenadas.
+  s=once(s,"let draftPoint=null","let draftPoint=null,pickView=null",'vista do mapa de local');
+  s=once(s,"const width=Math.max(24,w*1.26,h*1.9),height=width*.64\n const svg=$('pickMap')\n svg.setAttribute('viewBox',[x+w/2-width/2,y+h/2-height/2,width,height].join(' '))",
+           "if(!pickView){const lw=Math.max(24,w*1.26,h*1.9);pickView={x:x+w/2-lw/2,y:y+h/2-lw*.32,w:lw,h:lw*.64}}\n const width=pickView.w\n const svg=$('pickMap')\n svg.setAttribute('viewBox',[pickView.x,pickView.y,pickView.w,pickView.h].join(' '))",'vista guardada');
+  s=once(s,"pin?'Ponto marcado em '+locName(z)+' · '+pin.lat+', '+pin.lon","pin?(window.eloMapaLocal?eloMapaLocal.rotular($('pickHint'),pin,locName(z)):'Ponto marcado em '+locName(z))",'rua e bairro do ponto');
+  s=once(s,"$('myArea').onchange=()=>{cancelGPS();draftPoint=null;drawPicker()}","$('myArea').onchange=()=>{cancelGPS();draftPoint=null;pickView=null;drawPicker()}",'troca de localidade recentra');
+  s=once(s,"draftPoint=pointer||null","draftPoint=pointer||null;pickView=null",'abre centrado');
+  // GPS achou outro lugar: recentra no bairro dele (o ponto pode estar fora da vista atual)
+  s=once(s,"  $('useGPS').disabled=false;state.textContent='GPS encontrado","  pickView=null;$('useGPS').disabled=false;state.textContent='GPS encontrado",'gps recentra');
+  s=once(s," d.oncancel=ev=>{ev.preventDefault();closePicker()}\n drawPicker();d.showModal();d.scrollTop=0",
+           " d.oncancel=ev=>{ev.preventDefault();closePicker()}\n window.eloMapaLocal&&eloMapaLocal.ligar($('pickMap'),{vista:()=>pickView,mudar:(v,fim)=>{pickView=v;if(fim)drawPicker();else $('pickMap').setAttribute('viewBox',[v.x,v.y,v.w,v.h].join(' '))},encontrar:()=>gps()})\n drawPicker();d.showModal();d.scrollTop=0",'gestos no mapa');
+  // mapa num contêiner: os botões +, − e GPS ficam por cima, no canto (como nos outros mapas)
+  s=once(s,"cursor:crosshair;width:100%;aspect-ratio:1.56;max-height:29dvh}","cursor:grab;width:100%;aspect-ratio:1.56;max-height:40dvh}#elo .pickWrap{position:relative}"+
+    // aviso do GPS por cima do mapa, embaixo: aparece junto do botão do mapa e não empurra o Salvar
+    "#elo .pickWrap #gpsState{position:absolute;left:8px;right:62px;bottom:8px;margin:0;padding:6px 9px;border-radius:6px;background:#fffffff2;box-shadow:0 1px 4px #2b153626;font-size:13px;line-height:1.35}#elo .pickWrap .zoom{top:8px;right:8px}html body #elo#elo .pickWrap .zoom button{width:44px;height:44px;font-size:22px;display:flex;align-items:center;justify-content:center;padding:0;margin:0;min-height:0}",'mapa de local maior');
+  // o aviso do ponto reserva 3 linhas: o botão Salvar não sobe e desce quando o texto muda
+  s=once(s,"#elo #pickHint{font-size:13px;color:var(--muted)}","#elo #pickHint{display:block;font-size:13px;line-height:1.45;color:var(--muted);min-height:4.35em}",'aviso com altura fixa');
+  s=once(s,"<svg id=\"pickMap\" role=\"img\" aria-label=\"Mapa de Pelotas para marcar um ponto\"></svg>","<div class=\"pickWrap\"><svg id=\"pickMap\" role=\"img\" aria-label=\"Mapa de Pelotas para marcar um ponto\"></svg><div id=\"gpsState\" aria-live=\"polite\"></div></div>",'mapa no conteiner');
+  // "Usar meu GPS" desce para baixo do "Salvar localização"
+  s=once(s," <button id=\"useGPS\" class=\"second\" data-do=\"gps\" type=\"button\">${ic('gps',18)}Usar meu GPS</button>\n <div id=\"gpsState\" aria-live=\"polite\"></div>\n","",'tira gps do topo');
+  s=once(s,"class=\"primary\">Salvar localização</button></div>\n </div>`","class=\"primary\">Salvar localização</button></div>\n <button id=\"useGPS\" class=\"second\" data-do=\"gps\" type=\"button\">${ic('gps',18)}Usar meu GPS</button>\n </div>`",'gps embaixo do salvar');
+  // área sem nome escolhida (costa): aparece na lista de localidades da aba Mapa em vez de cair em "todas"
+  s=once(s,"const choices=value=>`<option value=\"\">Pelotas · todas as regiões</option>`+",
+           "const choices=value=>`<option value=\"\">Pelotas · todas as regiões</option>`+(zone(value)?.name==='Vazio Urbano'?`<option value=\"${value}\" selected>${e(locName(zone(value)))}</option>`:'')+",'area sem nome nas listas');
+  // pontos na costa: áreas sem nome ("Vazio Urbano") valem, e ponto fora de contorno usa o bairro mais perto (~300 m)
+  s=once(s,"  const hit=locate(lat,lon,zone($('myArea').value)?.name)\n  if(!hit?.zone||hit.zone.name==='Vazio Urbano'){",
+           "  const hit=window.eloMapaLocal?eloMapaLocal.localizar(locate,geo.zones,lat,lon,zone($('myArea').value)?.name):locate(lat,lon,zone($('myArea').value)?.name)\n  if(!hit?.zone){",'aceita costa');
+  s=once(s,"  $('myArea').value=hit.zone.code\n  draftPoint={code:hit.zone.code",
+           "  if(![...$('myArea').options].some(o=>o.value===hit.zone.code))$('myArea').add(new Option(locName(hit.zone),hit.zone.code))\n  $('myArea').value=hit.zone.code\n  draftPoint={code:hit.zone.code",'area sem nome na lista');
+  s=once(s,"const {latitude:lat,longitude:lon,accuracy}=pos.coords,pt=locate(lat,lon)",
+           "const {latitude:lat,longitude:lon,accuracy}=pos.coords,pt=window.eloMapaLocal?eloMapaLocal.localizar(locate,geo.zones,lat,lon):locate(lat,lon)",'gps aceita costa');
   return s;
 }
 gestor=page(gestor,'gestor'); morador=page(morador,'morador');
@@ -157,7 +192,19 @@ idx=once(idx,"child.srcdoc=role==='gestor'?admin:publicHtml","child.src=role==='
 idx=once(idx,"Acompanhe sinais, registre alertas e atualize os locais de apoio.","Acompanhe a situação, publique alertas e atualize os locais de apoio.",'texto do gestor');
 // link direto (?p=cidadao-app abre o perfil sem passar pela escolha) e cópia offline (sw.js)
 idx=once(idx,"if(defaultStart)openProfile(defaultStart)\n</script></body></html>",
-  "const inicio=new URLSearchParams(location.search).get('p')||defaultStart\nif(inicio)openProfile(inicio)\nif('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})\n</script></body></html>",'inicio');
+  // Sem tela de escolha: abre direto no cidadão. O gestor entra por ?p=gestor (ou gestor-pc / gestor-app).
+  // Formato: o pedido no endereço; senão, "app" em tela estreita (celular) e "pc" no computador.
+  "const pedido=new URLSearchParams(location.search).get('p')||defaultStart||''\n"+
+  "const papel=pedido.startsWith('gestor')?'gestor':'cidadao'\n"+
+  "const formato=/-app$/.test(pedido)?'app':/-pc$/.test(pedido)?'pc':(matchMedia('(max-width: 700px)').matches?'app':'pc')\n"+
+  "openProfile(papel+'-'+formato)\n"+
+  "if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})\n</script></body></html>",'inicio');
+idx=once(idx,'<div id="launch">','<div id="launch" hidden>','sem tela de escolha');
+// App instalado (Android 15+ desenha por baixo das barras do sistema): o contêiner do app ganha margem do
+// tamanho da barra de status e da de navegação. Dentro do iframe essas medidas chegam zeradas, por isso é aqui.
+// --safe-area-inset-* vem do Capacitor; env() vale no navegador do celular (iPhone, Chrome).
+const MARGEM=l=>`var(--safe-area-inset-${l},env(safe-area-inset-${l},0px))`;
+idx=once(idx,'</style></head><body>',`#launch[hidden]{display:none!important}#view{box-sizing:border-box;padding:${MARGEM('top')} ${MARGEM('right')} ${MARGEM('bottom')} ${MARGEM('left')}}</style></head><body>`,'esconde escolha e margem das barras');
 // Camada "Histórico de alagamento" (geo.flood) vazia de propósito: os dados serão definidos depois.
 // Para preencher, troque [] pela lista de caminhos SVG na projeção do mapa (x=(lon+52.477)*4340, y=(-31.635-lat)*5100).
 {

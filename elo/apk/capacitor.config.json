@@ -1,0 +1,11 @@
+{
+  "appId": "br.com.elopelotas.app",
+  "appName": "Elo Pelotas",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
