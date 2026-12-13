@@ -69,11 +69,26 @@
     if (p.criterio === 'sem_historico') return 'O histórico disponível não registra este tipo de evento por bairro. As orientações do alerta valem para toda a área.'
     return 'A análise não aponta regiões para este alerta.'
   }
+  const cm = n => (typeof n.valor_cm === 'number' ? ` (${nf(n.valor_cm)} cm)` : '')
   function linhaNivel(p) {
     const n = p && p.nivel
-    if (!n) return ''
-    return n.origem === 'alerta' ? `Nível usado: ${nf(n.valor_m)} m, previsto no alerta.` : `Nível usado: ${nf(n.valor_m)} m, medido agora na estação Pelotas da FURG.`
+    if (!n) return p && p.kind === 0 && p.criterio === 'historico' ? 'Sem nível: o alerta não traz nível previsto e a FURG não tem leitura válida desde o início do alerta.' : ''
+    if (n.origem === 'alerta') return `Nível usado: ${nf(n.valor_m)} m, previsto no alerta.`
+    if (n.origem === 'furg_pico') return `Nível usado: ${nf(n.valor_m)} m${cm(n)}, pico provisório: o maior nível medido pela FURG na estação Pelotas desde o início do alerta${n.medido_em ? ', em ' + n.medido_em : ''}. O pico real pode ser maior.`
+    return `Nível usado: ${nf(n.valor_m)} m${cm(n)}, medido agora na estação Pelotas da FURG${n.medido_em ? ', em ' + n.medido_em : ''}.`
   }
+  // a análise aprovada usou um nível menor que o pico provisório de agora, e a lista pode mudar
+  function picoSubiu(ok, id) {
+    const e = estado(), pico = e && e.picos_furg && e.picos_furg[String(id)]
+    if (!ok || ok.kind !== 0 || !pico || typeof pico.valor_cm !== 'number') return null
+    if (ok.nivel && ok.nivel.origem === 'alerta') return null // o nível previsto da Defesa Civil sempre ganha
+    const novo = Math.round(pico.valor_cm) / 100
+    if (ok.nivel && novo <= ok.nivel.valor_m + 1e-9) return null
+    const faixaAntes = ok.nivel && ok.nivel.nivel_cenario_m != null ? ok.nivel.nivel_cenario_m : null
+    const faixaAgora = pico.nivel_cenario_m != null ? pico.nivel_cenario_m : null
+    return faixaAntes === faixaAgora ? null : { valor_m: pico.valor_cm / 100, medido_em: pico.medido_em }
+  }
+  const dataHora = local => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(local || '')); return m ? `${m[3]}/${m[2]} ${m[4]}:${m[5]}` : '' }
 
   // =============== GESTOR ===============
   const S = { porAlerta: new Map(), nome: ler(CHAVE_NOME) || '' }
@@ -134,8 +149,10 @@
     const ok = publicada(id, versao) || (x.aprovada && x.aprovada.versao === versao ? x.aprovada : null)
     const topo = t => `<div class="impTopo"><h3>Regiões que podem ser afetadas</h3><span class="impTag">IA</span>${t || ''}</div>`
     if (ok && x.fase !== 'gerando' && x.fase !== 'pronto') {
+      const subiu = picoSubiu(ok, id)
       return topo('<span class="impOk">Enviada ao cidadão</span>') +
-        (ok.nivel ? `<p class="impNivel">${esc(linhaNivel(ok))}</p>` : '') +
+        (subiu ? `<p class="impErro" role="status">O pico provisório subiu para ${esc(nf(subiu.valor_m))} m (medido ${esc(dataHora(subiu.medido_em))}) depois desta análise, e a lista de bairros pode mudar. Gere a análise de novo: o cidadão continua vendo esta versão até você aprovar a nova.</p>` : '') +
+        (linhaNivel(ok) ? `<p class="impNivel">${esc(linhaNivel(ok))}</p>` : '') +
         (ok.regioes && ok.regioes.length ? lista(ok.regioes) : `<p class="impTexto">${esc(semRegioes(ok))}</p>`) +
         `<p class="impTexto">${esc(ok.texto)}</p>` +
         `<p class="impPe">Aprovada por ${esc(ok.aprovado_por)} em ${esc(quando(ok.aprovado_em))}. <button type="button" class="link" data-imp="gerar" data-id="${esc(id)}">Gerar de novo</button></p>`
@@ -212,7 +229,10 @@
     const nome = esc(z.name || z.code)
     if (dentro) return `<p class="impSeu dentro">Seu local (${nome}) está entre as regiões da lista. Siga as orientações deste alerta.</p>`
     if (!codigos.length && p.criterio === 'sem_historico') return ''
-    return `<p class="impSeu">Seu local (${nome}) não aparece entre as regiões com terreno abaixo do nível ou com alagamento registrado. Continue acompanhando as orientações da Defesa Civil.</p>`
+    const entre = p.kind === 2 ? 'as regiões com alagamento por chuva registrado desde 2024'
+      : p.kind === 0 && p.criterio === 'historico' ? 'os bairros que alagaram em cheia desde 2024'
+      : 'os bairros com casas em terreno até o nível deste alerta nem entre os que alagaram na cheia de 2024'
+    return `<p class="impSeu">Seu local (${nome}) não aparece entre ${entre}. Continue acompanhando as orientações da Defesa Civil.</p>`
   }
 
   window.eloImpacto = function (b, z) {
@@ -221,6 +241,7 @@
     estilo()
     return '<section class="impBox" aria-label="Regiões que podem ser afetadas"><div class="impTopo"><h3>Regiões que podem ser mais afetadas</h3></div>' +
       seuLocal(p, z) +
+      (p.nivel ? `<p class="impNivel">${esc(linhaNivel(p))}</p>` : '') +
       (p.regioes && p.regioes.length ? lista(p.regioes.slice(0, 5)) : `<p class="impTexto">${esc(semRegioes(p))}</p>`) +
       `<p class="impTexto">${esc(p.texto)}</p>` +
       `<p class="impPe">Análise feita com IA a partir do histórico de alagamentos e da altura do terreno, conferida pelo sistema e aprovada pela Defesa Civil em ${esc(quando(p.aprovado_em))}. Não é uma previsão exata.</p></section>`

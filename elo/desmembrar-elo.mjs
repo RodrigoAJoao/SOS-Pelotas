@@ -22,7 +22,7 @@ function page(html,role){
   s=once(s,"frameZone();render();before=signature()\n",
            "window.eloApp={isManager,geo,keys:{pubKey,houseKey},state:()=>({page,area,pointer,focus}),refresh:()=>{before='';refresh()},go,ic,setLoc:(c,p)=>setLoc(c,p)}\nframeZone();render();before=signature()\n",'api');
   // 4) módulos carregados antes do script principal
-  const mods=['sync.js',...(role==='gestor'?['historico.js','chamados.js','situacao.js','impacto.js']:['historico.js','impacto.js'])].map(m=>`<script src="js/${m}"></script>`).join('');
+  const mods=['sync.js',...(role==='gestor'?['historico.js','chamados.js','situacao.js','impacto.js','casoteste.js']:['historico.js','risco.js','impacto.js'])].map(m=>`<script src="js/${m}"></script>`).join('');
   const css='<style>#elo .serviceChoice .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}'+
     'html body #elo#elo .serviceChoice .tools>button{width:100%;min-width:0;margin:0;height:auto;padding-inline:8px;line-height:1.25;font-size:min(var(--labelSize),4.2vw)}'+
     'html body #elo#elo section[aria-label="Telefones de emergência"] .numbers{margin-top:0}'+
@@ -98,7 +98,7 @@ function page(html,role){
   s=once(s,"pointer?.manual?'Ponto no mapa'","pointer?.street?'Minha rua':pointer?.manual?'Ponto no mapa'",'rotulo rua');
   // mapa: histórico de alagamentos desde 2024 (js/historico.js, do Diogo), ligado por padrão, com seletor de período.
   // Os polígonos fixos de geo.flood saem: o módulo pinta os bairros dentro de #eloHistLayer.
-  s=once(s,"zoom=1,center=[600,420],hist=false","zoom=1,center=[600,420],hist=true",'camada ligada');
+  s=once(s,"zoom=1,center=[600,420],hist=false",role==="gestor"?"zoom=1,center=[600,420],hist=true":"zoom=1,center=[600,420],hist=false",'camada ligada');
   s=once(s,"${!mini&&hist?geo.flood.map(p=>`<path class=\"flood\" d=\"${p}\"/>`).join(''):''}","${!mini&&hist?'<g id=\"eloHistLayer\"></g>':''}",'camada do mapa');
   s=once(s,"Alagamentos históricos</label>","Histórico de alagamentos</label>",'rotulo camada');
   s=once(s,"<span class=\"historicKey\">Alagamento histórico</span>","<span class=\"historicKey\">Histórico de alagamento</span>",'legenda');
@@ -159,6 +159,21 @@ function page(html,role){
   if(role==="gestor") s=once(s,"function chooseCAP(v){","// Alerta simulado no formato CAP (o padrão dos alertas públicos da Defesa Civil), marcado como exercício.\nasync function simulateCAP(){\n const exp=new Date(Date.now()+24*3600000).toISOString().replace(/\\.\\d+Z$/,'-00:00').replace('Z','-00:00')\n const id='SIMULACAO-PEL-'+new Date().toISOString().slice(0,16).replace(/\\D/g,'')\n const xml=`<?xml version=\"1.0\" encoding=\"UTF-8\"?><alert xmlns=\"urn:oasis:names:tc:emergency:cap:1.2\"><identifier>${id}</identifier><sender>defesacivil.pelotas</sender><sent>${new Date().toISOString().replace(/\\.\\d+Z$/,'-00:00')}</sent><status>Exercise</status><msgType>Alert</msgType><scope>Public</scope><info><language>pt-BR</language><category>Met</category><event>Inundação</event><urgency>Expected</urgency><severity>Severe</severity><certainty>Likely</certainty><expires>${exp}</expires><senderName>Defesa Civil de Pelotas</senderName><headline>Alerta de inundação: elevação do Canal São Gonçalo e da Laguna dos Patos</headline><description>Previsão de elevação do nível do Canal São Gonçalo nas próximas 24 horas, com possibilidade de alagamento em áreas baixas.</description><instruction>Moradores de áreas baixas: separem documentos, remédios e itens essenciais, protejam animais e preparem a saída. Não atravessem áreas alagadas. Sigam as orientações da Defesa Civil.</instruction><parameter><valueName>nivel_previsto_canal_m</valueName><value>2.8</value></parameter><area><areaDesc>Pelotas - RS</areaDesc><geocode><valueName>IBGE</valueName><value>4314407</value></geocode></area></info></alert>`\n await readCAP(new File([xml],'alerta-simulado.xml',{type:'application/xml'}))\n if(!imported.length)return\n $('capPick').value='0';chooseCAP(0);$('scope').value='all';refreshSummary();formDirty=true\n const det=$('capFile')?.closest('details');if(det)det.open=true\n $('capHint').textContent='Alerta simulado recebido em CAP (exercício, não é um alerta real) · área do arquivo: Pelotas - RS. Revise e clique em Publicar alerta.'\n}\nfunction chooseCAP(v){","simulateCAP");
   if(role==="morador") s=once(s,"<div>${button(done?'Rever alerta':'Abrir alerta','alert:'+b.id,'second')}</div></article>","${window.eloImpactoLinha?window.eloImpactoLinha(b):''}<div>${button(done?'Rever alerta':'Abrir alerta','alert:'+b.id,'second')}</div></article>","linha impacto");
   if(role==="morador") s=once(s," ${button('Apoio','alertTab:4','second','home')}"," ${window.eloImpacto?window.eloImpacto(b,atHome()):''}\n ${button('Apoio','alertTab:4','second','home')}","impacto no alerta");
+  // mapa do cidadão: escala de risco de alagamento (js/risco.js) no lugar da cor por gravidade do alerta,
+  // cartão "Seu local", foco no ponto da pessoa e ponto azul no estilo dos mapas de celular
+  if(role==="morador"){
+    s=once(s,"function riskAt(z){\n const b=active.filter(x=>covers(x,z))",
+             "function riskAt(z){\n if(window.eloRisco)return hist?'':window.eloRisco.css(z.code)\n const b=active.filter(x=>covers(x,z))",'risco no mapa');
+    s=once(s,"<div class=\"legend\"><span>Área selecionada</span><span>Moderada</span><span class=\"severeKey\">Severa</span><span class=\"extremeKey\">Extrema</span>",
+             "<div class=\"legend\">${window.eloRisco?(hist?'':window.eloRisco.legenda(!!(pointer&&Number.isFinite(pointer.x)))):'<span>Área selecionada</span><span>Moderada</span><span class=\"severeKey\">Severa</span><span class=\"extremeKey\">Extrema</span>'}",'legenda do risco');
+    s=once(s,"'alert:'+b.id,'second','warn')).join('')}</div>\n ${carto(z)}",
+             "'alert:'+b.id,'second','warn')).join('')}</div>\n ${window.eloRisco?window.eloRisco.cartao(atHome(),pointer,hist):''}\n ${carto(z)}",'cartao do risco');
+    s=once(s," const [x,y,w,h]=z.box;center=[x+w/2,y+h/2];zoom=Math.max(1,Math.min(10,Math.min(770/(w+25),550/(h+25))))\n}",
+             " const [x,y,w,h]=z.box;center=[x+w/2,y+h/2];zoom=Math.max(1,Math.min(10,Math.min(770/(w+25),550/(h+25))))\n"+
+             " if(pointer&&Number.isFinite(pointer.x)&&Number.isFinite(pointer.y)&&pointer.x>=x-5&&pointer.x<=x+w+5&&pointer.y>=y-5&&pointer.y<=y+h+5){center=[pointer.x,pointer.y];zoom=Math.min(10,Math.max(zoom,5))}\n}",'foco no ponto');
+    s=once(s,"(pointer?`<g pointer-events=\"none\" transform=\"translate(${pointer.x} ${pointer.y})\"><circle r=\"${Math.min(1200,pointer.accuracy*.046)}\" fill=\"#3866b523\" stroke=\"#3960a5\" vector-effect=\"non-scaling-stroke\"/><circle r=\"${6/s}\" fill=\"#2767cb\" stroke=\"white\" stroke-width=\"${2/s}\"/></g>`:'')",
+             "(pointer&&Number.isFinite(pointer.x)&&Number.isFinite(pointer.y)?`<g pointer-events=\"none\" transform=\"translate(${pointer.x} ${pointer.y})\" class=\"voceAqui\"><circle r=\"${Math.min(1200,Math.max((+pointer.accuracy||0)*.046,20/s))}\" fill=\"#2767cb\" fill-opacity=\".16\" stroke=\"#2767cb\" stroke-opacity=\".35\" vector-effect=\"non-scaling-stroke\"/><circle r=\"${10/s}\" fill=\"#000\" fill-opacity=\".18\"/><circle r=\"${8/s}\" fill=\"white\"/><circle r=\"${5.6/s}\" fill=\"#2767cb\"/></g>`:'')",'ponto azul');
+  }
   return s;
 }
 gestor=page(gestor,'gestor'); morador=page(morador,'morador');

@@ -9,6 +9,8 @@ import { lerJson, gravarJsonAtomico } from './estado.js';
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 
 export const URL_FURG = 'https://api-medidas-porto-7bni.onrender.com/dados/sensor_7';
+export const URL_FURG_SERIE = `${URL_FURG}/grafico`; // últimos 5 dias, uma leitura a cada 30 min
+export const REPETICOES_PARADA = 4; // o mesmo valor 4 vezes seguidas (2 h) = sensor parado
 export const URL_INMET = 'https://apiprevmet3.inmet.gov.br/avisos/ativos';
 export const URL_DCRS = 'https://redehidrometeorologica.defesacivil.rs.gov.br/graphql';
 export const GEOCODE_PELOTAS = '4314407';
@@ -34,6 +36,21 @@ export function horaLocalPelotas(ms = Date.now()) {
   return FORMATO_LOCAL.format(new Date(ms)).replace(' ', 'T');
 }
 
+/**
+ * Maior nível válido da série da FURG nas últimas 24 horas (a série já vem sem as repetições de sensor
+ * parado). Devolve { valor_cm, medido_em } ou null.
+ */
+export function maiorNivel24h(serie, agoraLocal) {
+  const t = relogioParaNumero(agoraLocal);
+  if (!Number.isFinite(t)) return null;
+  let melhor = null;
+  for (const p of serie ?? []) {
+    if (typeof p?.valor_cm !== 'number' || !(relogioParaNumero(p.data_hora_local) >= t - 24 * 3600e3)) continue;
+    if (!melhor || p.valor_cm > melhor.valor_cm) melhor = p;
+  }
+  return melhor ? { valor_cm: melhor.valor_cm, medido_em: melhor.data_hora_local } : null;
+}
+
 /** Converte hora de parede ("AAAA-MM-DD HH:MM[:SS]") em número só para subtrair uma da outra. */
 export function relogioParaNumero(texto) {
   const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/.exec(String(texto ?? ''));
@@ -55,6 +72,54 @@ export function interpretarFurg(bruto) {
   const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})/.exec(String(dado?.data_hora ?? ''));
   if (valor === null || !m) throw new Error('resposta da FURG fora do formato esperado');
   return { valor_cm: valor, data_hora_local: `${m[1]}T${m[2]}` };
+}
+
+/**
+ * Série dos últimos 5 dias ([{data, valor}], "data" também em hora local com "Z" descartado).
+ * Devolve [{data_hora_local, valor_cm}] em ordem de horário, sem horários repetidos.
+ */
+export function interpretarSerieFurg(bruto) {
+  if (!Array.isArray(bruto)) throw new Error('série da FURG fora do formato esperado');
+  const porHora = new Map();
+  for (const p of bruto) {
+    const valor = numero(p?.valor);
+    const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})/.exec(String(p?.data ?? p?.data_hora ?? ''));
+    if (valor !== null && m) porHora.set(`${m[1]}T${m[2]}`, valor);
+  }
+  return [...porHora].sort((a, b) => a[0].localeCompare(b[0])).map(([data_hora_local, valor_cm]) => ({ data_hora_local, valor_cm }));
+}
+
+/**
+ * Sensor parado: a API continua carimbando horários novos, mas repete o mesmo valor. Numa sequência de
+ * `minimo` ou mais valores iguais seguidos, só a primeira leitura é medição de verdade; as repetições saem.
+ * Devolve { validos, parada }: `parada` descreve a sequência do fim da série, se houver.
+ */
+export function limparSerieFurg(serie, minimo = REPETICOES_PARADA) {
+  const validos = [];
+  let parada = null;
+  for (let i = 0; i < serie.length;) {
+    let j = i + 1;
+    while (j < serie.length && serie[j].valor_cm === serie[i].valor_cm) j++;
+    const repeticoes = j - i;
+    if (repeticoes >= minimo) {
+      validos.push(serie[i]);
+      if (j === serie.length) parada = { desde: serie[i].data_hora_local, valor_cm: serie[i].valor_cm, repeticoes };
+    } else {
+      validos.push(...serie.slice(i, j));
+    }
+    i = j;
+  }
+  return { validos, parada };
+}
+
+/** Leitura mais recente + série: junta as duas e marca se o sensor está parado. */
+export function combinarFurg(ultima, serieBruta) {
+  if (!serieBruta) return { ...ultima, serie: [], parada: null };
+  const serie = interpretarSerieFurg(serieBruta);
+  const fim = serie[serie.length - 1];
+  if (!fim || fim.data_hora_local < ultima.data_hora_local) serie.push({ data_hora_local: ultima.data_hora_local, valor_cm: ultima.valor_cm });
+  const { validos, parada } = limparSerieFurg(serie);
+  return { ...ultima, serie: validos, parada };
 }
 
 // ---------- INMET ----------
@@ -239,8 +304,22 @@ export function criarFontes({
   let parado = true;
   let gravando = Promise.resolve();
 
+  const ouvintes = new Set();
+  let avisouSerie = false;
+
   const leitores = {
-    furg: async () => interpretarFurg(await buscarJson(fetchImpl, URL_FURG)),
+    furg: async () => {
+      const [ultima, serie] = await Promise.all([
+        buscarJson(fetchImpl, URL_FURG).then(interpretarFurg),
+        // sem a série a leitura continua valendo; só não dá para ver se o sensor parou
+        buscarJson(fetchImpl, URL_FURG_SERIE).then((s) => { interpretarSerieFurg(s); avisouSerie = false; return s; }).catch((e) => {
+          if (!avisouSerie) registrar(`[fontes] furg: série de 5 dias indisponível (${motivo(e)})`);
+          avisouSerie = true;
+          return null;
+        }),
+      ]);
+      return combinarFurg(ultima, serie);
+    },
     inmet: async () => interpretarInmet(await buscarJson(fetchImpl, URL_INMET)),
     dcrs: async () => {
       const query = await fs.readFile(path.join(AQUI, 'dcrs-query.graphql'), 'utf8');
@@ -272,6 +351,9 @@ export function criarFontes({
       ultimoErro[nome] = null;
       if (antes) registrar(`[fontes] ${nome}: voltou a responder`);
       await gravarCache();
+      for (const f of ouvintes) {
+        try { await f(nome); } catch (e) { registrar(`[fontes] ${nome}: aviso de leitura nova falhou (${motivo(e)})`); }
+      }
       return true;
     } catch (e) {
       const texto = motivo(e);
@@ -307,6 +389,8 @@ export function criarFontes({
       const n = relogioParaNumero(carimbo);
       if (!Number.isNaN(n) && local - n > MEDICAO_ANTIGA_MS) return 'antigo';
     }
+    // carimbo novo, mas o mesmo valor repetido há 2 h ou mais: o sensor parou
+    if (nome === 'furg' && c.parada) return 'parada';
     return 'ok';
   }
 
@@ -334,6 +418,10 @@ export function criarFontes({
       relogios.clear();
     },
     lerAgora,
+    /** Chamado depois de cada leitura boa, com o nome da fonte. */
+    onAtualizar(f) { ouvintes.add(f); return () => ouvintes.delete(f); },
+    /** Leituras válidas da estação Pelotas nos últimos 5 dias (repetições de sensor parado já tiradas). */
+    serieFurg: () => structuredClone(cache.furg?.serie ?? []),
     status: () => ({ furg: statusDe('furg'), dcrs: statusDe('dcrs'), inmet: statusDe('inmet') }),
     aoVivo() {
       const f = cache.furg;
@@ -345,6 +433,9 @@ export function criarFontes({
           data_hora_local: f?.data_hora_local ?? null,
           lido_em: f?.lido_em ?? null,
           status: statusDe('furg'),
+          parada_desde: f?.parada?.desde ?? null,
+          repeticoes: f?.parada?.repeticoes ?? null,
+          maximo_24h: maiorNivel24h(f?.serie, horaLocalPelotas(agora())),
         },
         dcrs: {
           estacoes: structuredClone(d?.estacoes ?? []),

@@ -5,9 +5,13 @@ import crypto from 'node:crypto';
 import { promises as fs, createReadStream } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { abrirEstado, lerJson } from './estado.js';
-import { criarFontes } from './fontes.js';
+import { criarFontes, horaLocalPelotas } from './fontes.js';
 import { montarFatos, gerarResumo, cenarioValido, MODELO_PADRAO } from './ia.js';
-import { analisarImpacto, fatosDoImpacto, INSTRUCAO_IMPACTO, textoModeloImpacto, analisePublica, alertaVigente, ultimaVersao } from './impacto.js';
+import {
+  analisarImpacto, fatosDoImpacto, INSTRUCAO_IMPACTO, textoModeloImpacto, analisePublica, alertaVigente, ultimaVersao,
+  inicioDoAlerta, picoDesde, indiceDoNivel,
+} from './impacto.js';
+import { rodarCasoTeste, DIAS_CHEIA_2024 } from './casoteste.js';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(AQUI, '..');
@@ -163,6 +167,42 @@ export async function criarApp({
   }
   const nomesDoCenario = (c) => new Map((c?.bairros ?? []).filter((b) => b?.code && b?.nome).map((b) => [b.code, String(b.nome).slice(0, 80)]));
 
+  // ----- pico provisório dos alertas de inundação -----
+  // O maior nível medido pela FURG desde o início de cada alerta vigente. Só cresce enquanto o alerta vale e
+  // fica guardado no estado, porque a FURG só mantém 5 dias. O nível previsto no alerta sempre ganha dele.
+  function calcularPicos(e, serie, niveis) {
+    const picos = {};
+    for (const a of e.alertas ?? []) {
+      if (!a || a.kind !== 0) continue;
+      const id = String(a.id);
+      const anterior = e.picos_furg?.[id] ?? null;
+      const inicio = inicioDoAlerta(a);
+      // alerta encerrado ou vencido: o pico fica como estava
+      const pico = alertaVigente(a) && inicio ? picoDesde(serie, inicio, anterior) : anterior;
+      if (!pico) continue;
+      const idx = niveis ? indiceDoNivel(niveis, pico.valor_cm / 100) : null;
+      picos[id] = { ...pico, nivel_cenario_m: idx !== null && idx >= 0 ? Math.round(niveis[idx] * 10) / 10 : null };
+    }
+    return picos;
+  }
+  let filaPicos = Promise.resolve();
+  function atualizarPicos() {
+    const tarefa = filaPicos.then(async () => {
+      const serie = fontes.serieFurg?.() ?? [];
+      const { cenario } = await carregarCenario();
+      const niveis = Array.isArray(cenario?.niveis_m) ? cenario.niveis_m : null;
+      const atual = estado.ler();
+      const novos = calcularPicos(atual, serie, niveis);
+      // só grava se mudou: gravar carimba o estado e faz todos os aparelhos sincronizarem
+      if (JSON.stringify(novos) === JSON.stringify(atual.picos_furg ?? {})) return atual.picos_furg ?? {};
+      const novo = await estado.alterar((e) => { e.picos_furg = calcularPicos(e, serie, niveis); });
+      return novo.picos_furg;
+    });
+    filaPicos = tarefa.catch((e) => log(`[picos] não atualizados: ${String(e?.message ?? e).slice(0, 200)}`));
+    return tarefa;
+  }
+  fontes.onAtualizar?.((nome) => (nome === 'furg' ? atualizarPicos() : undefined));
+
   // ----- análises de impacto à espera de aprovação -----
   const impactos = new Map(); // id -> análise
   let analisando = false;
@@ -184,6 +224,23 @@ export async function criarApp({
     'GET /api/estado': async () => estado.ler(),
 
     'GET /api/ao-vivo': async () => fontes.aoVivo(),
+
+    // Caso de teste da cheia de maio de 2024: a mesma análise dos alertas, com o nível de um dia da cheia,
+    // comparada com a lista oficial de áreas alagadas. Só lê; não cria alerta nem chama a IA.
+    'GET /api/caso-teste': async (req) => {
+      const q = new URL(req.url ?? '/', 'http://local').searchParams;
+      const data = q.get('data') || 'hoje';
+      if (data !== 'hoje' && !DIAS_CHEIA_2024.some((d) => d.data === data)) {
+        throw new ErroHttp(400, `data deve ser "hoje" ou um destes dias: ${DIAS_CHEIA_2024.map((d) => d.data).join(', ')}.`);
+      }
+      const { cenario, exemplo } = await carregarCenario();
+      if (!cenario || exemplo) throw new ErroHttp(503, 'A tabela de cenário (public/dados/cenario.json) ainda não foi gerada.');
+      const historico = await carregarHistorico();
+      return rodarCasoTeste({
+        data, cenario, historico, aoVivo: fontes.aoVivo(), serie: fontes.serieFurg?.() ?? [],
+        agoraLocal: horaLocalPelotas(), nomesBairros: nomesDoCenario(cenario),
+      });
+    },
 
     'PUT /api/alertas': async (req) => gravarLista(req, 'alertas'),
     'PUT /api/abrigos': async (req) => gravarLista(req, 'abrigos'),
@@ -272,7 +329,9 @@ export async function criarApp({
         const { cenario } = await carregarCenario();
         const historico = await carregarHistorico();
         const aoVivo = fontes.aoVivo();
-        const analise = analisarImpacto({ alerta, cenario, historico, aoVivo, nomesBairros: nomesDoCenario(cenario) });
+        const picos = await atualizarPicos().catch(() => estado.ler().picos_furg ?? {});
+        const pico = picos?.[String(alerta.id)] ?? null;
+        const analise = analisarImpacto({ alerta, cenario, historico, aoVivo, nomesBairros: nomesDoCenario(cenario), pico });
         const fatos = fatosDoImpacto(analise, aoVivo);
         const r = await gerarResumo({
           fatos, chave: chaveIA, modelo: modeloIA, fetchImpl, registrar: log,
@@ -365,11 +424,17 @@ export async function criarApp({
     const novo = await estado.alterar((e) => {
       e[campo] = lista;
       // análise de impacto de alerta apagado não fica para trás
-      if (campo === 'alertas' && e.impactos) {
+      if (campo === 'alertas') {
         const vivos = new Set(lista.map((x) => String(x.id)));
-        e.impactos = Object.fromEntries(Object.entries(e.impactos).filter(([k]) => vivos.has(k)));
+        e.impactos = Object.fromEntries(Object.entries(e.impactos ?? {}).filter(([k]) => vivos.has(k)));
+        e.picos_furg = Object.fromEntries(Object.entries(e.picos_furg ?? {}).filter(([k]) => vivos.has(k)));
       }
     });
+    // alerta novo de inundação já sai com o pico provisório (a leitura de até 1 h antes conta)
+    if (campo === 'alertas') {
+      const picos = await atualizarPicos().catch(() => null);
+      if (picos) return { ok: true, total: lista.length, atualizado_em: estado.ler().atualizado_em };
+    }
     return { ok: true, total: lista.length, atualizado_em: novo.atualizado_em };
   }
 

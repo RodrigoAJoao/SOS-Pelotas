@@ -1,5 +1,5 @@
 // impacto.js: regiões que podem ser afetadas por um alerta.
-// O código cruza o alerta com o nível da água (o previsto no alerta ou, sem ele, o medido agora na FURG),
+// O código cruza o alerta com o nível da água (o previsto no alerta ou, sem ele, o pico provisório medido pela FURG),
 // a altura do terreno de cada bairro (cenário) e o histórico de alagamentos. A IA só escreve a explicação
 // a partir desses fatos; o código confere os números e uma pessoa aprova antes de chegar ao cidadão.
 import { fmtNumero, fmtDataHora } from './ia.js';
@@ -40,14 +40,61 @@ function nomeDaArea(codigo, nomesBairros, regioes) {
   return `bairro ${nomesBairros.get(codigo) ?? codigo}`;
 }
 
-/** Nível usado no cruzamento: o previsto no alerta; sem ele, o medido agora na estação Pelotas da FURG. */
-function nivelDoCruzamento(versao, aoVivo) {
+/**
+ * Início do alerta em hora local de Pelotas ("AAAA-MM-DDTHH:MM"), a partir da primeira versão.
+ * O painel grava "13/12/2026, 03:17"; aceita também "2026-12-13T03:17".
+ */
+export function inicioDoAlerta(alerta) {
+  const t = String(alerta?.versions?.[0]?.time ?? '');
+  let m = /^(\d{2})\/(\d{2})\/(\d{4}),?\s+(\d{2}):(\d{2})/.exec(t);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}`;
+  m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(t);
+  return m ? `${m[1]}T${m[2]}` : null;
+}
+
+const minutos = (local) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(local ?? ''));
+  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) / 60000 : NaN;
+};
+const TOLERANCIA_INICIO_MIN = 60; // a última leitura antes do alerta conta, se for de até 1 h antes
+
+/**
+ * Pico provisório: o maior nível medido na estação Pelotas desde o início do alerta. É um piso: o pico real
+ * é igual ou maior. `serie` são leituras válidas (sem repetições de sensor parado); `anterior` é o pico já
+ * guardado, que vale mesmo depois de sair da janela de 5 dias da FURG. Devolve null se não há leitura.
+ */
+export function picoDesde(serie, inicio, anterior = null) {
+  const t0 = minutos(inicio);
+  if (Number.isNaN(t0)) return anterior ?? null;
+  let melhor = anterior && anterior.desde === inicio && num(anterior.valor_cm) !== null ? anterior : null;
+  const pontos = (serie ?? []).filter((p) => num(p?.valor_cm) !== null && !Number.isNaN(minutos(p.data_hora_local)));
+  const antes = pontos.filter((p) => minutos(p.data_hora_local) < t0).pop();
+  const candidatos = pontos.filter((p) => minutos(p.data_hora_local) >= t0);
+  if (antes && t0 - minutos(antes.data_hora_local) <= TOLERANCIA_INICIO_MIN) candidatos.push(antes);
+  for (const p of candidatos) {
+    if (!melhor || p.valor_cm > melhor.valor_cm) melhor = { valor_cm: p.valor_cm, medido_em: p.data_hora_local, desde: inicio };
+  }
+  return melhor ? { valor_cm: melhor.valor_cm, medido_em: melhor.medido_em, desde: inicio } : null;
+}
+
+/**
+ * Nível usado no cruzamento, nesta ordem: o previsto no alerta (a Defesa Civil sempre ganha); o pico
+ * provisório medido pela FURG desde o início do alerta; a leitura de agora, só se o sensor não estiver
+ * parado e não houver série. Leitura parada nunca entra.
+ */
+function nivelDoCruzamento(versao, aoVivo, pico) {
   const previsto = num(versao?.level_m);
   if (previsto !== null) return { valor_m: arred(previsto), origem: 'alerta', rotulo: 'Nível previsto do canal informado no alerta' };
+  if (pico && num(pico.valor_cm) !== null) {
+    return {
+      valor_m: arred(pico.valor_cm / 100), valor_cm: arred(pico.valor_cm, 1), origem: 'furg_pico', medido_em: fmtDataHora(pico.medido_em), desde: fmtDataHora(pico.desde),
+      rotulo: 'Pico provisório: maior nível medido na estação Pelotas da FURG/CIEX desde o início do alerta (referência Imbituba); o pico real pode ser maior',
+    };
+  }
   const f = aoVivo?.furg;
   if (f?.status === 'ok' && num(f.valor_cm) !== null) {
     return {
-      valor_m: arred(f.valor_cm / 100), origem: 'furg', medido_em: fmtDataHora(f.data_hora_local),
+      valor_m: arred(f.valor_cm / 100), valor_cm: arred(f.valor_cm, 1), origem: 'furg', medido_em: fmtDataHora(f.data_hora_local),
       rotulo: 'Nível medido agora na estação Pelotas da FURG/CIEX (referência Imbituba)',
     };
   }
@@ -55,7 +102,7 @@ function nivelDoCruzamento(versao, aoVivo) {
 }
 
 /** Índice do nível no cenário: -1 abaixo da faixa calculada; o último se passar dela. */
-function indiceDoNivel(niveis, valor) {
+export function indiceDoNivel(niveis, valor) {
   if (!Array.isArray(niveis) || !niveis.length || valor === null) return null;
   if (valor < niveis[0] - 0.05) return -1;
   let i = 0;
@@ -86,7 +133,7 @@ function contarEventos(historico, tipo) {
  * Chuva intensa: bairros e regiões com alagamento por chuva registrado desde 2024.
  * Vendaval e outros: o histórico não tem registro por bairro; a lista fica vazia e o motivo vai junto.
  */
-export function analisarImpacto({ alerta, cenario = null, historico = null, aoVivo = null, nomesBairros = new Map() }) {
+export function analisarImpacto({ alerta, cenario = null, historico = null, aoVivo = null, nomesBairros = new Map(), pico = null }) {
   const v = ultimaVersao(alerta);
   const kind = Number.isInteger(alerta?.kind) && alerta.kind >= 0 && alerta.kind < PERIGOS.length ? alerta.kind : 3;
   const regioesNomes = nomesDasRegioes(cenario);
@@ -113,7 +160,7 @@ export function analisarImpacto({ alerta, cenario = null, historico = null, aoVi
   const bairrosNaArea = (cenario?.bairros ?? []).filter((b) => b?.code && cobre(codigo, b.code));
 
   if (kind === 0) {
-    const nivel = nivelDoCruzamento(v, aoVivo);
+    const nivel = nivelDoCruzamento(v, aoVivo, pico);
     base.nivel = nivel;
     const { eventos, porBairro } = contarEventos(historico, 'cheia');
     base.eventos_no_historico = eventos.length;
@@ -135,14 +182,17 @@ export function analisarImpacto({ alerta, cenario = null, historico = null, aoVi
     let lista;
     if (nivel && idx !== null && idx >= 0) {
       base.criterio = 'terreno_e_historico';
-      lista = linhas.filter((r) => r.domicilios_ate_nivel > 0)
+      // terreno até o nível OU alagamento registrado: há bairros que alagaram em 2024 com o terreno bem acima
+      // do nível do canal (ex.: Vila Peres, ~19 m), e eles não podem sumir da lista
+      lista = linhas.filter((r) => r.domicilios_ate_nivel > 0 || temRegistro(r))
         // primeiro quem mais alagou na cheia de 2024 (impacto observado); depois os demais, por domicílios até o nível
         .sort((a, b) => Number(temRegistro(b)) - Number(temRegistro(a)) || (Number(b.alagou_2024) || 0) - (Number(a.alagou_2024) || 0)
           || b.domicilios_ate_nivel - a.domicilios_ate_nivel || a.nome.localeCompare(b.nome));
     } else if (nivel && idx === -1) {
       base.criterio = 'nivel_abaixo_do_terreno';
       base.nivel.minimo_cenario_m = cenario.niveis_m[0];
-      lista = [];
+      lista = linhas.filter(temRegistro)
+        .sort((a, b) => (Number(b.alagou_2024) || 0) - (Number(a.alagou_2024) || 0) || b.registros - a.registros || a.nome.localeCompare(b.nome));
     } else {
       base.criterio = 'historico';
       lista = linhas.filter(temRegistro)
@@ -197,8 +247,9 @@ export function motivoDaRegiao(r, analise) {
       partes.push(`${fmtNumero(r.domicilios_ate_nivel)} domicílios com terreno até ${fmtNumero(nivel)} m${onde}`);
     }
     if (typeof r.alagou_2024 === 'number' && r.alagou_2024 > 0) partes.push(`${fmtNumero(r.alagou_2024)} domicílios alagaram na cheia de 2024`);
-    else if (r.alagou_2024 === true) partes.push('alagou na cheia de 2024');
+    else if (r.alagou_2024 === true || r.registros > 0) partes.push('alagou na cheia de 2024');
     else if (r.domicilios_ate_nivel > 0) partes.push('sem alagamento registrado em 2024');
+    if (!(r.domicilios_ate_nivel > 0) && nivel != null) partes.push(`nenhum domicílio com terreno até ${fmtNumero(nivel)} m`);
   } else if (analise?.kind === 2) {
     partes.push(`${fmtNumero(r.registros)} ${r.registros === 1 ? 'alagamento por chuva registrado' : 'alagamentos por chuva registrados'} desde 2024`);
     if (r.ultimo_registro) partes.push(`o último em ${r.ultimo_registro}${r.chuva_ultimo ? ` (${r.chuva_ultimo})` : ''}`);
@@ -207,8 +258,8 @@ export function motivoDaRegiao(r, analise) {
 }
 
 const CRITERIOS = {
-  terreno_e_historico: 'bairros com domicílios de terreno até o nível do cruzamento; primeiro os que mais alagaram na cheia de 2024, depois os demais, por número de domicílios até o nível',
-  nivel_abaixo_do_terreno: 'o nível do cruzamento fica abaixo da menor altura calculada do terreno, então nenhum bairro entra pela altura do terreno',
+  terreno_e_historico: 'bairros com domicílios de terreno até o nível do cruzamento ou que alagaram na cheia de 2024; primeiro os que mais alagaram em 2024, depois os demais, por número de domicílios até o nível',
+  nivel_abaixo_do_terreno: 'o nível do cruzamento fica abaixo da menor altura calculada do terreno, então nenhum bairro entra pela altura do terreno; a lista traz só os bairros que alagaram na cheia de 2024',
   historico: 'sem nível disponível, a lista usa só os bairros que já alagaram em cheia',
   historico_chuva: 'bairros e regiões com alagamento por chuva registrado no histórico, por número de registros',
   sem_historico: 'o histórico disponível não registra este tipo de evento por bairro, então a análise não aponta regiões',
@@ -225,18 +276,21 @@ export function fatosDoImpacto(analise, aoVivo = null) {
   const n = analise.nivel;
   if (n) {
     fatos.push({ chave: 'nivel', rotulo: n.rotulo, valor: n.valor_m, unidade: 'm' });
-    if (n.medido_em) fatos.push({ chave: 'nivel_em', rotulo: 'Medição da estação Pelotas da FURG/CIEX feita em', valor: n.medido_em, unidade: '' });
+    if (n.medido_em) fatos.push({ chave: 'nivel_em', rotulo: n.origem === 'furg_pico' ? 'Medição do pico provisório feita em' : 'Medição da estação Pelotas da FURG/CIEX feita em', valor: n.medido_em, unidade: '' });
+    if (n.desde) fatos.push({ chave: 'nivel_desde', rotulo: 'Início do alerta, a partir do qual o pico provisório é contado', valor: n.desde, unidade: '' });
     if (n.nivel_cenario_m != null && n.nivel_cenario_m !== n.valor_m) {
       fatos.push({ chave: 'nivel_cenario', rotulo: 'Nível mais próximo calculado para o terreno', valor: n.nivel_cenario_m, unidade: 'm' });
     }
     if (n.minimo_cenario_m != null) fatos.push({ chave: 'nivel_minimo', rotulo: 'Menor nível calculado para o terreno da cidade', valor: n.minimo_cenario_m, unidade: 'm' });
   } else if (analise.kind === 0) {
-    fatos.push({ chave: 'nivel', rotulo: 'Nível da água para o cruzamento', valor: 'não informado no alerta e sem leitura recente da FURG', unidade: '' });
+    fatos.push({ chave: 'nivel', rotulo: 'Nível da água para o cruzamento', valor: 'não informado no alerta e sem leitura válida da FURG desde o início do alerta', unidade: '' });
   }
-  // leitura ao vivo da FURG como contexto, quando o nível do cruzamento veio do alerta
+  // leitura ao vivo da FURG como contexto, quando o nível do cruzamento não é a própria leitura de agora
   const f = aoVivo?.furg;
   if (n?.origem !== 'furg' && f?.status === 'ok' && num(f.valor_cm) !== null) {
     fatos.push({ chave: 'furg_nivel', rotulo: 'Nível medido agora na estação Pelotas da FURG/CIEX, referência Imbituba', valor: arred(f.valor_cm), unidade: 'cm' });
+  } else if (f?.status === 'parada' && f.parada_desde) {
+    fatos.push({ chave: 'furg_situacao', rotulo: 'Estação Pelotas da FURG/CIEX: o sensor repete o mesmo valor, leitura não usada', valor: `parada desde ${fmtDataHora(f.parada_desde)}`, unidade: '' });
   }
   const i = aoVivo?.inmet;
   if (i?.status === 'ok') {
@@ -273,6 +327,7 @@ export const INSTRUCAO_IMPACTO = [
   '- Diga que a lista vem do histórico de alagamentos e da altura do terreno, e que não é uma previsão exata.',
   '- Use somente os números que estão nos fatos, em algarismos, copiados exatamente como aparecem. Não some, não arredonde, não crie percentuais.',
   '- Escreva datas como DD/MM/AAAA e horas como HH:MM, iguais às dos fatos.',
+  '- Se o nível for um pico provisório, diga que é o maior nível medido desde o início do alerta e que o pico real pode ser maior.',
   '- Se a lista de regiões estiver vazia, explique o motivo usando o critério dos fatos.',
   '- Nunca diga que alguém ou algum lugar está "seguro". Não dê ordem de evacuação e não invente orientações.',
   '- No campo "sugestoes", escreva até 3 ações para a Defesa Civil (avisar os bairros listados, conferir em campo, confirmar uma leitura).',
@@ -301,7 +356,10 @@ export function analisePublica(analise) {
     perigo: analise.perigo,
     kind: analise.kind,
     criterio: analise.criterio,
-    nivel: analise.nivel ? { valor_m: analise.nivel.valor_m, origem: analise.nivel.origem } : null,
+    nivel: analise.nivel ? {
+      valor_m: analise.nivel.valor_m, valor_cm: analise.nivel.valor_cm ?? null, origem: analise.nivel.origem,
+      medido_em: analise.nivel.medido_em ?? null, desde: analise.nivel.desde ?? null, nivel_cenario_m: analise.nivel.nivel_cenario_m ?? null,
+    } : null,
     total_regioes: analise.total_regioes,
     codigos: analise.codigos.slice(0, 200),
     regioes: analise.regioes.map((r) => ({ tipo: r.tipo, code: r.code, nome: r.nome, regiao: r.regiao, motivo: motivoDaRegiao(r, analise) })),

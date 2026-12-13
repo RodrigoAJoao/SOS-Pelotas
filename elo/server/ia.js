@@ -149,6 +149,8 @@ export function montarFatos({ estado, aoVivo, nivel_m = null, cenario = null, ce
     fatos.push({ chave: 'furg_nivel', rotulo: 'Nível na estação Pelotas da FURG/CIEX, referência Imbituba', valor: arred(f.valor_cm), unidade: 'cm' });
     const quando = fmtDataHora(f.data_hora_local);
     if (quando) fatos.push({ chave: 'furg_nivel_em', rotulo: 'Medição da estação Pelotas da FURG/CIEX feita em', valor: quando, unidade: '' });
+  } else if (f?.status === 'parada' && f.parada_desde) {
+    fatos.push({ chave: 'furg_situacao', rotulo: 'Leitura ao vivo da estação Pelotas da FURG/CIEX: o sensor repete o mesmo valor, leitura não usada', valor: `parada desde ${fmtDataHora(f.parada_desde)}`, unidade: '' });
   } else if (f && f.status !== 'desligado') {
     fatos.push({ chave: 'furg_situacao', rotulo: 'Leitura ao vivo da estação Pelotas da FURG/CIEX', valor: 'sem leitura recente', unidade: '' });
   }
