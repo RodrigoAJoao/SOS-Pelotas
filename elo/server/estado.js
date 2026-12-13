@@ -1,6 +1,7 @@
 // estado.js: estado compartilhado em um arquivo JSON, com escrita atômica.
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { vazio, sanear } from './estado-base.js';
 
 const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -37,18 +38,6 @@ export async function gravarJsonAtomico(arquivo, dados) {
   }
 }
 
-const vazio = () => ({ atualizado_em: null, alertas: [], abrigos: [], nivel: null, resumo_aprovado: null });
-
-function sanear(bruto) {
-  const e = vazio();
-  if (!bruto || typeof bruto !== 'object') return e;
-  if (typeof bruto.atualizado_em === 'string') e.atualizado_em = bruto.atualizado_em;
-  if (Array.isArray(bruto.alertas)) e.alertas = bruto.alertas;
-  if (Array.isArray(bruto.abrigos)) e.abrigos = bruto.abrigos;
-  if (bruto.nivel && typeof bruto.nivel === 'object') e.nivel = bruto.nivel;
-  if (bruto.resumo_aprovado && typeof bruto.resumo_aprovado === 'object') e.resumo_aprovado = bruto.resumo_aprovado;
-  return e;
-}
 
 /**
  * Abre (ou cria) o estado. `ler()` devolve uma cópia; `alterar(fn)` aplica a mudança,

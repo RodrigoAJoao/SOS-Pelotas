@@ -1,12 +1,8 @@
-// fontes.js: leitura das fontes ao vivo (FURG/CIEX, INMET, rede da Defesa Civil RS) e cache em disco.
+// fontes.js: leitura das fontes ao vivo (FURG/CIEX, INMET, rede da Defesa Civil RS) e cache.
 // As duas estações de nível (FURG em cm, referência Imbituba; Colônia Z3 em m, referência não informada)
 // NÃO são comparáveis. Nada aqui soma, compara ou mistura os dois valores.
-import { promises as fs } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { lerJson, gravarJsonAtomico } from './estado.js';
-
-const AQUI = path.dirname(fileURLToPath(import.meta.url));
+// Sem acesso a disco no topo do módulo: o Worker da Cloudflare usa este arquivo e guarda o cache no KV.
+// O servidor Node passa um arquivo (arquivoCache) ou um "armazém" { ler, gravar }.
 
 export const URL_FURG = 'https://api-medidas-porto-7bni.onrender.com/dados/sensor_7';
 export const URL_INMET = 'https://apiprevmet3.inmet.gov.br/avisos/ativos';
@@ -225,9 +221,24 @@ function motivo(e) {
  * Cria o leitor das fontes. `iniciar()` carrega o cache e começa as leituras em segundo plano;
  * `aoVivo()` devolve o retrato atual, sempre do que está em memória (não espera a rede).
  */
+// Cache num arquivo (servidor Node). O disco só é carregado aqui, quando alguém pede arquivo.
+function armazemEmArquivo(arquivo) {
+  const est = () => import('./estado.js');
+  return {
+    ler: async () => (await est()).lerJson(arquivo, null),
+    gravar: async (retrato) => (await est()).gravarJsonAtomico(arquivo, retrato),
+  };
+}
+async function queryDcrsDoDisco() {
+  const [{ readFile }, { fileURLToPath }] = await Promise.all([import('node:fs/promises'), import('node:url')]);
+  return readFile(fileURLToPath(new URL('./dcrs-query.graphql', import.meta.url)), 'utf8');
+}
+
 export function criarFontes({
   arquivoCache,
-  env = process.env,
+  armazem = arquivoCache ? armazemEmArquivo(arquivoCache) : null,
+  lerQueryDcrs = queryDcrsDoDisco,
+  env = globalThis.process?.env ?? {},
   fetchImpl = globalThis.fetch,
   registrar = console.log,
   agora = () => Date.now(),
@@ -243,7 +254,7 @@ export function criarFontes({
     furg: async () => interpretarFurg(await buscarJson(fetchImpl, URL_FURG)),
     inmet: async () => interpretarInmet(await buscarJson(fetchImpl, URL_INMET)),
     dcrs: async () => {
-      const query = await fs.readFile(path.join(AQUI, 'dcrs-query.graphql'), 'utf8');
+      const query = await lerQueryDcrs();
       const bruto = await buscarJson(fetchImpl, URL_DCRS, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -254,10 +265,10 @@ export function criarFontes({
   };
 
   function gravarCache() {
-    if (!arquivoCache) return gravando;
+    if (!armazem) return gravando;
     const retrato = structuredClone(cache);
     gravando = gravando
-      .then(() => gravarJsonAtomico(arquivoCache, retrato))
+      .then(() => armazem.gravar(retrato))
       .catch((e) => registrar(`[fontes] cache não gravado: ${motivo(e)}`));
     return gravando;
   }
@@ -310,18 +321,23 @@ export function criarFontes({
     return 'ok';
   }
 
-  return {
-    async iniciar() {
-      if (arquivoCache) {
-        try {
-          const salvo = await lerJson(arquivoCache, null);
-          for (const nome of Object.keys(cache)) {
-            if (salvo?.[nome] && typeof salvo[nome].lido_em === 'string') cache[nome] = salvo[nome];
-          }
-        } catch {
-          registrar('[fontes] cache em disco ilegível; começando sem ele');
-        }
+  /** Carrega o cache guardado (arquivo ou KV), sem começar leituras. O Worker usa isto a cada pedido. */
+  async function carregar() {
+    if (!armazem) return;
+    try {
+      const salvo = await armazem.ler();
+      for (const nome of Object.keys(cache)) {
+        if (salvo?.[nome] && typeof salvo[nome].lido_em === 'string') cache[nome] = salvo[nome];
       }
+    } catch {
+      registrar('[fontes] cache guardado ilegível; começando sem ele');
+    }
+  }
+
+  return {
+    carregar,
+    async iniciar() {
+      await carregar();
       parado = false;
       for (const nome of ['furg', 'inmet', 'dcrs']) {
         if (nome === 'dcrs' && !dcrsAtivo) continue;

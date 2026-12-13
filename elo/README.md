@@ -64,6 +64,33 @@ Os eventos ficam em `public/dados/historico_alagamentos.json`, editado à mão. 
 
 Só entram alagamentos que aconteceram, com data e lugar escritos numa fonte pública; alertas e previsões ficam de fora. Depois de editar, rode `npm test`: o teste recusa bairro inexistente, data errada e evento sem fonte. A base é incompleta (notícias e registros públicos), e o app diz isso na tela.
 
+## Publicar na Cloudflare
+
+O servidor roda de graça num Worker da Cloudflare (pasta `cloudflare/`), sempre ligado, em `https://elo-pelotas.<sua-conta>.workers.dev`. As rotas são as mesmas do servidor Node (`server/api.js`); os arquivos do app (`public/`) saem direto da Cloudflare; alertas, abrigos, nível, cache das fontes e resumos à espera ficam num banco D1. A cada 10 minutos uma tarefa agendada lê FURG e INMET.
+
+Primeira vez (dentro de `elo/cloudflare`):
+
+```
+npm install
+npx wrangler login                 # abre o navegador para entrar na conta Cloudflare
+npm run criar-banco                # copie o database_id que aparecer para wrangler.jsonc
+npx wrangler secret put GESTOR_PIN # digite o PIN do gestor (12+ caracteres); ele fica só na Cloudflare
+npx wrangler secret put OPENROUTER_API_KEY   # opcional, para o resumo por IA
+npm run deploy
+```
+
+Depois, a cada mudança: `npm run deploy` (gere as páginas antes, se mexeu no protótipo). Para testar no computador com o motor da Cloudflare: `npm run dev` (PIN de teste em `.dev.vars`, que não vai para o git).
+
+O app instalado (APK) usa esse endereço: em `apk/`, `ELO_API=https://elo-pelotas.<sua-conta>.workers.dev npm run apk`.
+
+Segurança na Cloudflare:
+- Sem `GESTOR_PIN`, ou com PIN de menos de 8 caracteres, o Worker não grava nada. Use 12 ou mais, misturando letras e números.
+- Gravações e tentativas de PIN: no máximo 20 por minuto por endereço (IPv6 conta pelo /64), contadas pela própria Cloudflare (`ratelimits` em `wrangler.jsonc`).
+- `TRUST_PROXY_HOPS` não vale aqui: o endereço vem do `cf-connecting-ip`, posto pela Cloudflare.
+- `public/_headers` põe cabeçalhos de segurança nas páginas (política de conteúdo, sem exibição dentro de outros sites).
+
+Limites do plano grátis: 100 mil chamadas de API por dia e 100 mil gravações no D1 por dia (sobra para a demo).
+
 ## Regras do produto
 
 - O código faz as contas, a IA só escreve, o código confere cada número e uma pessoa aprova.
