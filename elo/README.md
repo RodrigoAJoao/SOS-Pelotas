@@ -91,6 +91,28 @@ Segurança na Cloudflare:
 
 Limites do plano grátis: 100 mil chamadas de API por dia e 100 mil gravações no D1 por dia (sobra para a demo).
 
+## Análise de impacto do alerta (IA)
+
+Quando a Defesa Civil publica um alerta, o painel do gestor pede ao servidor (`POST /api/impacto`) a lista de regiões que podem ser mais afetadas. O código de `server/impacto.js` cruza:
+
+- **o nível da água:** o previsto no alerta (campo "Nível previsto do canal") ou, sem ele, o pico provisório da estação Pelotas da FURG (explicado abaixo);
+- **a altura do terreno:** `public/dados/cenario.json`, domicílios por bairro e por nível, dentro e fora do dique;
+- **o histórico de alagamentos:** `public/dados/historico_alagamentos.json`, cheias e chuvas por bairro desde 2024.
+
+Inundação lista os bairros com domicílios de terreno até o nível ou que alagaram na cheia de 2024, primeiro os que mais alagaram em 2024. Os que alagaram entram mesmo com o terreno acima do nível: Vila Peres, por exemplo, alagou a cerca de 19 m, por outro curso d'água. Chuva intensa lista bairros e regiões com alagamento por chuva registrado. Vendaval não tem histórico por bairro, e a análise diz isso. A IA só escreve a explicação a partir desses fatos; o código confere os números (se falhar duas vezes, entra um texto montado pelo sistema) e o gestor aprova (`POST /api/impacto/aprovar`). A análise aprovada fica em `estado.impactos` e aparece para o cidadão dentro do alerta, inclusive sem internet, com a indicação de se o local dele está ou não na lista.
+
+**Pico provisório e leitura parada.** Sem nível previsto no alerta, a análise usa o maior nível medido pela FURG desde o início do alerta (a leitura de até 1 hora antes conta), não a leitura de agora, que oscila com vento e maré. Esse valor é um piso: o pico real pode ser maior, e o texto diz isso ao gestor e ao cidadão. O servidor guarda o pico de cada alerta de inundação em `estado.picos_furg`, porque a FURG só mantém 5 dias, e o atualiza a cada leitura nova. Se o pico subir a ponto de mudar a faixa de nível usada, o painel do gestor avisa para gerar a análise de novo; o cidadão continua vendo a versão aprovada até a nova ser aprovada. O nível previsto pela Defesa Civil sempre substitui o pico provisório.
+
+O leitor da FURG também lê a série de 5 dias (`/dados/sensor_7/grafico`). Quando o mesmo valor se repete 4 vezes seguidas (2 horas), o sensor é marcado como parado: a API continua carimbando horários novos, então só a repetição mostra a parada. A leitura parada não entra na análise nem no pico, e o painel mostra "sensor parado" com o horário da última leitura real.
+
+O botão "Receber alerta simulado (CAP)" na aba Situação do gestor gera um alerta no formato CAP, o padrão dos alertas públicos, marcado como exercício (`status=Exercise`), com nível previsto de 2,8 m.
+
+**Mapa de risco do cidadão:** a aba Mapa pinta cada bairro numa escala única de risco de alagamento (`public/js/risco.js`): *risco alto agora* (o nível em vigor chega a casas fora do dique), *risco se o dique falhar* (só casas atrás do dique abaixo do nível), *já alagou antes* (alagou em 2024 ou tem registro no histórico) e *sem histórico de alagamento*. O nível em vigor de cada bairro é o previsto no alerta de inundação vigente que o cobre; sem nível no alerta, o pico provisório da FURG desde o início dele; sem alerta, o maior nível medido pela FURG nas últimas 24 horas (`/api/ao-vivo` → `furg.maximo_24h`). O cartão "Seu local" acima do mapa diz a classe do local da pessoa e de onde veio o nível; com GPS ou rua escolhida, o mapa centraliza no ponto azul. A camada "Histórico de alagamentos" do Diogo fica desligada no cidadão; ligada, ela substitui a escala de risco no mapa.
+
+**Caso de teste para a apresentação:** na aba Info do gestor, o bloco "Caso de teste: hoje e a cheia de 2024" (`public/js/casoteste.js`, `server/casoteste.js`, rota `GET /api/caso-teste?data=hoje|AAAA-MM-DD`) roda a mesma análise dos alertas de inundação, só com o nível do canal, a altura do terreno e o dique. "Hoje" usa o maior nível válido medido pela FURG nas últimas 24 horas (com o canal baixo, a área de risco fica vazia); "Cheia de 2024" usa o nível publicado num dia da cheia e compara a área de risco com a lista oficial de áreas alagadas, num mapa e numa tabela por bairro. Roteiro e números em [CASO-TESTE-CHEIA-2024.md](CASO-TESTE-CHEIA-2024.md).
+
+**Auditoria com a cheia de maio de 2024:** [AUDITORIA-CHEIA-2024.md](AUDITORIA-CHEIA-2024.md) mostra os resultados. `dados/auditar_cheia_2024.py` confere a tabela do cenário contra os dados brutos e testa a análise contra a lista oficial de alagados. `dados/replay_cheia_2024.mjs` roda o fluxo completo (alerta, IA, aprovação, cidadão) com o nível de 2024 e devolve a lista de alertas original no fim.
+
 ## Regras do produto
 
 - O código faz as contas, a IA só escreve, o código confere cada número e uma pessoa aprova.

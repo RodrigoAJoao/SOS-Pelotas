@@ -149,6 +149,8 @@ export function montarFatos({ estado, aoVivo, nivel_m = null, cenario = null, ce
     fatos.push({ chave: 'furg_nivel', rotulo: 'Nível na estação Pelotas da FURG/CIEX, referência Imbituba', valor: arred(f.valor_cm), unidade: 'cm' });
     const quando = fmtDataHora(f.data_hora_local);
     if (quando) fatos.push({ chave: 'furg_nivel_em', rotulo: 'Medição da estação Pelotas da FURG/CIEX feita em', valor: quando, unidade: '' });
+  } else if (f?.status === 'parada' && f.parada_desde) {
+    fatos.push({ chave: 'furg_situacao', rotulo: 'Leitura ao vivo da estação Pelotas da FURG/CIEX: o sensor repete o mesmo valor, leitura não usada', valor: `parada desde ${fmtDataHora(f.parada_desde)}`, unidade: '' });
   } else if (f && f.status !== 'desligado') {
     fatos.push({ chave: 'furg_situacao', rotulo: 'Leitura ao vivo da estação Pelotas da FURG/CIEX', valor: 'sem leitura recente', unidade: '' });
   }
@@ -371,13 +373,13 @@ const ESQUEMA = {
   },
 };
 
-export function montarMensagens(fatos, recusa = null) {
+export function montarMensagens(fatos, recusa = null, instrucao = INSTRUCAO) {
   // Rótulos podem trazer texto de terceiros (INMET, estações): uma linha só e tamanho limitado.
   const linhas = fatos.map((f) => `- ${String(f.rotulo).replace(/\s+/g, ' ').slice(0, 160)}: ${fmtValor(f)}`);
   let usuario = `Fatos (única fonte de números, datas e horas):\n${linhas.join('\n')}`;
   if (recusa) usuario += `\n\nA resposta anterior foi recusada pela conferência: ${recusa} Escreva de novo seguindo todas as regras.`;
   return [
-    { role: 'system', content: INSTRUCAO },
+    { role: 'system', content: instrucao },
     { role: 'user', content: usuario },
   ];
 }
@@ -420,9 +422,9 @@ function motivoDaRecusa(c) {
  * Gera o resumo. Com chave: até 2 chamadas (a segunda só se o JSON vier inválido ou a conferência falhar);
  * falha de rede, tempo esgotado ou segunda recusa caem no texto-modelo. Sem chave: texto-modelo direto.
  */
-export async function gerarResumo({ fatos, chave, modelo = MODELO_PADRAO, fetchImpl = globalThis.fetch, registrar = () => {} }) {
+export async function gerarResumo({ fatos, chave, modelo = MODELO_PADRAO, fetchImpl = globalThis.fetch, registrar = () => {}, instrucao = INSTRUCAO, textoFixo = textoModelo }) {
   const viaModelo = (tentativas, aviso) => {
-    const m = textoModelo(fatos);
+    const m = textoFixo(fatos);
     return { ...m, conferencia: conferir(m.texto, m.sugestoes, fatos), origem: 'modelo', tentativas, modelo: chave ? modelo : null, aviso };
   };
   if (!chave) return viaModelo(0, 'IA não configurada: texto-modelo.');
@@ -431,7 +433,7 @@ export async function gerarResumo({ fatos, chave, modelo = MODELO_PADRAO, fetchI
   for (let tentativa = 1; tentativa <= 2; tentativa++) {
     let conteudo;
     try {
-      conteudo = await chamarIA({ chave, modelo, mensagens: montarMensagens(fatos, recusa), fetchImpl });
+      conteudo = await chamarIA({ chave, modelo, mensagens: montarMensagens(fatos, recusa, instrucao), fetchImpl });
     } catch (e) {
       const porque = e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 'tempo esgotado (15 s)' : String(e?.message ?? 'erro').slice(0, 60);
       registrar(`[ia] chamada falhou: ${porque}`);

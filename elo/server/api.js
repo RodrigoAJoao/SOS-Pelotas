@@ -4,6 +4,12 @@
 // para o outro (estado, fontes ao vivo, cenário, resumos à espera) chega por parâmetro.
 import crypto from 'node:crypto';
 import { montarFatos, gerarResumo, MODELO_PADRAO } from './ia.js';
+import { horaLocalPelotas } from './fontes.js';
+import {
+  analisarImpacto, fatosDoImpacto, INSTRUCAO_IMPACTO, textoModeloImpacto, analisePublica, alertaVigente, ultimaVersao,
+  inicioDoAlerta, picoDesde, indiceDoNivel,
+} from './impacto.js';
+import { rodarCasoTeste, DIAS_CHEIA_2024 } from './casoteste.js';
 
 export const LIMITE_CORPO = 1024 * 1024; // 1 MB
 const MAX_ITENS = 500; // tamanho máximo das listas de alertas e de abrigos
@@ -68,7 +74,9 @@ export function criarApi({
   estado,
   fontes,
   lerCenario = async () => ({ cenario: null, exemplo: false }),
+  lerHistorico = async () => null, // public/dados/historico_alagamentos.json ({ eventos: [...] }) ou null
   pendentes = pendentesEmMemoria(),
+  pendentesImpacto = pendentesEmMemoria(), // análises de impacto à espera de aprovação
   env = {},
   fetchImpl = globalThis.fetch,
   registrar = console.log,
@@ -140,6 +148,49 @@ export function criarApi({
   // ----- resumos (memória deste processo: no Worker, cada cópia conta à parte) -----
   let gerando = false;
   let janelaResumos = { n: 0, ate: 0 };
+  let analisando = false;
+
+  const nomesDoCenario = (c) => new Map((c?.bairros ?? []).filter((b) => b?.code && b?.nome).map((b) => [b.code, String(b.nome).slice(0, 80)]));
+  async function carregarHistorico() {
+    const h = await Promise.resolve(lerHistorico()).catch(() => null);
+    return h && Array.isArray(h.eventos) ? h : null;
+  }
+
+  // ----- pico provisório dos alertas de inundação -----
+  // O maior nível medido pela FURG desde o início de cada alerta vigente. Só cresce enquanto o alerta vale e
+  // fica guardado no estado, porque a FURG só mantém 5 dias. O nível previsto no alerta sempre ganha dele.
+  function calcularPicos(e, serie, niveis) {
+    const picos = {};
+    for (const a of e.alertas ?? []) {
+      if (!a || a.kind !== 0) continue;
+      const id = String(a.id);
+      const anterior = e.picos_furg?.[id] ?? null;
+      const inicio = inicioDoAlerta(a);
+      // alerta encerrado ou vencido: o pico fica como estava
+      const pico = alertaVigente(a) && inicio ? picoDesde(serie, inicio, anterior) : anterior;
+      if (!pico) continue;
+      const idx = niveis ? indiceDoNivel(niveis, pico.valor_cm / 100) : null;
+      picos[id] = { ...pico, nivel_cenario_m: idx !== null && idx >= 0 ? Math.round(niveis[idx] * 10) / 10 : null };
+    }
+    return picos;
+  }
+  let filaPicos = Promise.resolve();
+  function atualizarPicos() {
+    const tarefa = filaPicos.then(async () => {
+      const serie = (await fontes.serieFurg?.()) ?? [];
+      const { cenario } = await lerCenario();
+      const niveis = Array.isArray(cenario?.niveis_m) ? cenario.niveis_m : null;
+      const atual = await estado.ler();
+      const novos = calcularPicos(atual, serie, niveis);
+      // só grava se mudou: gravar carimba o estado e faz todos os aparelhos sincronizarem
+      if (JSON.stringify(novos) === JSON.stringify(atual.picos_furg ?? {})) return atual.picos_furg ?? {};
+      const novo = await estado.alterar((e) => { e.picos_furg = calcularPicos(e, serie, niveis); });
+      return novo.picos_furg;
+    });
+    filaPicos = tarefa.catch((e) => log(`[picos] não atualizados: ${String(e?.message ?? e).slice(0, 200)}`));
+    return tarefa;
+  }
+  fontes.onAtualizar?.((nome) => (nome === 'furg' ? atualizarPicos() : undefined));
 
   // ----- rotas -----
   const rotas = {
@@ -153,6 +204,104 @@ export function criarApi({
     'GET /api/estado': async () => estado.ler(),
 
     'GET /api/ao-vivo': async () => fontes.aoVivo(),
+
+    // Caso de teste da cheia de maio de 2024: a mesma análise dos alertas, com o nível de um dia da cheia,
+    // comparada com a lista oficial de áreas alagadas. Só lê; não cria alerta nem chama a IA.
+    'GET /api/caso-teste': async (p) => {
+      const data = p.consulta?.get('data') || 'hoje';
+      if (data !== 'hoje' && !DIAS_CHEIA_2024.some((d) => d.data === data)) {
+        throw new ErroHttp(400, `data deve ser "hoje" ou um destes dias: ${DIAS_CHEIA_2024.map((d) => d.data).join(', ')}.`);
+      }
+      const { cenario, exemplo } = await lerCenario();
+      if (!cenario || exemplo) throw new ErroHttp(503, 'A tabela de cenário (public/dados/cenario.json) ainda não foi gerada.');
+      const historico = await carregarHistorico();
+      return rodarCasoTeste({
+        data, cenario, historico, aoVivo: await fontes.aoVivo(), serie: (await fontes.serieFurg?.()) ?? [],
+        agoraLocal: horaLocalPelotas(), nomesBairros: nomesDoCenario(cenario),
+      });
+    },
+
+    // Análise de impacto: regiões que podem ser afetadas por um alerta publicado (só o gestor, com PIN).
+    'POST /api/impacto': async (p) => {
+      exigirPin(p);
+      const c = await lerCorpo(p);
+      if ((typeof c.alerta_id !== 'number' && typeof c.alerta_id !== 'string') || c.alerta_id === '') throw new ErroHttp(400, 'Informe o alerta_id.');
+      const alerta = (await estado.ler()).alertas.find((a) => a && String(a.id) === String(c.alerta_id));
+      if (!alerta) throw new ErroHttp(404, 'Alerta não encontrado no servidor. Espere a publicação chegar ao servidor e tente de novo.');
+      if (!alertaVigente(alerta)) throw new ErroHttp(409, 'Este alerta não está vigente.');
+      if (analisando) throw new ErroHttp(409, 'Já existe uma análise sendo gerada. Espere terminar.');
+      const agora = Date.now();
+      if (janelaResumos.ate <= agora) janelaResumos = { n: 0, ate: agora + 3_600_000 };
+      if (janelaResumos.n >= RESUMOS_POR_HORA) throw new ErroHttp(429, 'Limite de análises por hora atingido.');
+      janelaResumos.n++;
+      analisando = true;
+      try {
+        const { cenario } = await lerCenario();
+        const historico = await carregarHistorico();
+        const aoVivo = await fontes.aoVivo();
+        const picos = await atualizarPicos().catch(async () => (await estado.ler()).picos_furg ?? {});
+        const pico = picos?.[String(alerta.id)] ?? null;
+        const analise = analisarImpacto({ alerta, cenario, historico, aoVivo, nomesBairros: nomesDoCenario(cenario), pico });
+        const fatos = fatosDoImpacto(analise, aoVivo);
+        const r = await gerarResumo({
+          fatos, chave: chaveIA, modelo: modeloIA, fetchImpl, registrar: log,
+          instrucao: INSTRUCAO_IMPACTO, textoFixo: () => textoModeloImpacto(analise),
+        });
+        const item = {
+          id: crypto.randomUUID(),
+          alerta_id: alerta.id,
+          versao: analise.versao,
+          analise,
+          previa: analisePublica(analise),
+          fatos,
+          texto: r.texto,
+          sugestoes: r.sugestoes,
+          conferencia: r.conferencia,
+          origem: r.origem,
+          tentativas: r.tentativas,
+          modelo: r.modelo,
+          gerado_em: new Date().toISOString(),
+          aviso: r.aviso,
+          historico_disponivel: Boolean(historico),
+        };
+        await pendentesImpacto.guardar(item.id, item);
+        return item;
+      } finally {
+        analisando = false;
+      }
+    },
+
+    'POST /api/impacto/aprovar': async (p) => {
+      exigirPin(p);
+      const c = await lerCorpo(p);
+      const aprovado_por = textoCurto(c.aprovado_por, 80);
+      if (typeof c.id !== 'string' || !c.id) throw new ErroHttp(400, 'Informe o id da análise.');
+      if (!aprovado_por) throw new ErroHttp(400, 'Informe quem aprova (campo "aprovado_por").');
+      const r = ID_RESUMO.test(c.id) ? await pendentesImpacto.obter(c.id) : null;
+      if (!r) throw new ErroHttp(404, 'Análise não encontrada ou vencida. Gere outra.');
+      if (!r.conferencia.ok) throw new ErroHttp(409, 'Esta análise não passou na conferência e não pode ser aprovada.');
+      const alerta = (await estado.ler()).alertas.find((a) => a && String(a.id) === String(r.alerta_id));
+      if (!alerta || !alertaVigente(alerta)) throw new ErroHttp(409, 'O alerta foi encerrado ou venceu.');
+      if (String(ultimaVersao(alerta).time ?? '') !== r.versao) throw new ErroHttp(409, 'O alerta foi atualizado depois da análise. Gere outra.');
+      const publicada = {
+        alerta_id: r.alerta_id,
+        versao: r.versao,
+        ...analisePublica(r.analise),
+        texto: r.texto,
+        origem: r.origem,
+        gerado_em: r.gerado_em,
+        aprovado_por,
+        aprovado_em: new Date().toISOString(),
+      };
+      const novo = await estado.alterar((e) => {
+        const vivos = new Set(e.alertas.map((a) => String(a?.id)));
+        const lista = Object.fromEntries(Object.entries(e.impactos ?? {}).filter(([k]) => vivos.has(k)));
+        lista[String(r.alerta_id)] = publicada;
+        e.impactos = lista;
+      });
+      await pendentesImpacto.apagar(c.id);
+      return { ok: true, impacto: novo.impactos[String(r.alerta_id)], atualizado_em: novo.atualizado_em };
+    },
 
     'PUT /api/alertas': async (p) => gravarLista(p, 'alertas'),
     'PUT /api/abrigos': async (p) => gravarLista(p, 'abrigos'),
@@ -267,7 +416,20 @@ export function criarApi({
     if (!Array.isArray(lista)) throw new ErroHttp(400, `O corpo deve ser a lista inteira de ${campo}.`);
     if (lista.length > MAX_ITENS) throw new ErroHttp(400, `Lista de ${campo} com mais de ${MAX_ITENS} itens.`);
     if (!lista.every((x) => x && typeof x === 'object' && !Array.isArray(x))) throw new ErroHttp(400, `Cada item de ${campo} deve ser um objeto.`);
-    const novo = await estado.alterar((e) => { e[campo] = lista; });
+    const novo = await estado.alterar((e) => {
+      e[campo] = lista;
+      // análise de impacto e pico de alerta apagado não ficam para trás
+      if (campo === 'alertas') {
+        const vivos = new Set(lista.map((x) => String(x.id)));
+        e.impactos = Object.fromEntries(Object.entries(e.impactos ?? {}).filter(([k]) => vivos.has(k)));
+        e.picos_furg = Object.fromEntries(Object.entries(e.picos_furg ?? {}).filter(([k]) => vivos.has(k)));
+      }
+    });
+    // alerta novo de inundação já sai com o pico provisório (a leitura de até 1 h antes conta)
+    if (campo === 'alertas') {
+      const picos = await atualizarPicos().catch(() => null);
+      if (picos) return { ok: true, total: lista.length, atualizado_em: (await estado.ler()).atualizado_em };
+    }
     return { ok: true, total: lista.length, atualizado_em: novo.atualizado_em };
   }
 
@@ -298,5 +460,5 @@ export function criarApi({
     }
   }
 
-  return { tratar, iaConfigurada: Boolean(chaveIA), modeloIA, log };
+  return { tratar, atualizarPicos, iaConfigurada: Boolean(chaveIA), modeloIA, log };
 }

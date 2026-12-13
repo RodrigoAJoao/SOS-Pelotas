@@ -82,10 +82,10 @@ export function estadoD1(armazem) {
 }
 
 /** Resumos da IA à espera de aprovação: valem 1 hora (a aprovação pode cair noutra cópia do Worker). */
-export function pendentesD1(armazem, validadeMs = 3_600_000) {
+export function pendentesD1(armazem, validadeMs = 3_600_000, prefixo = 'resumo:') {
   return {
-    guardar: (id, r) => armazem.gravar('resumo:' + id, r, validadeMs),
-    obter: (id) => armazem.ler('resumo:' + id),
-    apagar: (id) => armazem.apagar('resumo:' + id),
+    guardar: (id, r) => armazem.gravar(prefixo + id, r, validadeMs),
+    obter: (id) => armazem.ler(prefixo + id),
+    apagar: (id) => armazem.apagar(prefixo + id),
   };
 }

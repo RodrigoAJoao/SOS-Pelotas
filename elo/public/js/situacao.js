@@ -195,7 +195,7 @@
 § .es-big{font-size:2.3em}
 § .es-rot{font-weight:650}
 § .es-st{font-size:var(--subSize,.9em);color:var(--muted)}
-§ .es-st-antigo,§ .es-st-indisponivel,§ .es-erro{color:var(--rose);font-weight:600}
+§ .es-st-antigo,§ .es-st-indisponivel,§ .es-st-parada,§ .es-erro{color:var(--rose);font-weight:600}
 § .es-fatos{list-style:none;display:grid;grid-template-columns:minmax(0,1fr)}
 § .es-fatos li{display:flex;justify-content:space-between;gap:4px 14px;padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 § .es-fatos li:last-child{border-bottom:0}
@@ -387,18 +387,19 @@
   function statusDe(f) {
     if (!obj(f)) return 'sem'
     let st = String(f.status || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-    if (!['ok', 'antigo', 'indisponivel', 'desligado'].includes(st)) st = f.lido_em ? 'ok' : 'sem'
+    if (!['ok', 'antigo', 'indisponivel', 'desligado', 'parada'].includes(st)) st = f.lido_em ? 'ok' : 'sem'
     if (st === 'ok' && f.lido_em) { const t = Date.parse(f.lido_em); if (!isNaN(t) && Date.now() - t > ANTIGO_MS) st = 'antigo' }
     return st
   }
   function linhaLeitura(f) {
     const st = statusDe(f), qd = quando(f && f.lido_em)
     const txt = st === 'ok' ? (qd ? 'lido ' + qd : 'lido, hora não informada')
+      : st === 'parada' ? 'sensor parado: o mesmo valor desde ' + (quando(f.parada_desde) || 'horário não informado').replace(/^às /, '').replace(/^em /, '') + (f.repeticoes ? ` (${f.repeticoes} leituras iguais)` : '') + '; leitura não usada na análise'
       : st === 'antigo' ? (qd ? 'última leitura ' + qd : 'última leitura sem hora informada')
         : st === 'indisponivel' ? 'indisponível' : st === 'desligado' ? 'desligado' : 'sem dado'
     return `<p class="es-st es-st-${st}">${esc(txt)}</p>`
   }
-  const temValor = st => st === 'ok' || st === 'antigo'
+  const temValor = st => st === 'ok' || st === 'antigo' || st === 'parada'
 
   function pintarAgora(c) {
     const a = api(), v = aoVivo(), st = obj(consulta('status')) || {}
@@ -439,7 +440,8 @@
     // Estação Pelotas (CIEX/FURG)
     const f = v ? obj(v.furg) : null, sf = statusDe(f)
     const cm = f ? num(f.valor_cm) : null
-    const med = f ? quando(f.data_hora_local) : ''
+    // sensor parado: o valor é o da primeira leitura repetida, então a medição é a daquele horário
+    const med = f ? quando(sf === 'parada' && f.parada_desde ? f.parada_desde : f.data_hora_local) : ''
     trocar(q(c, 'esFurg'), `<h3>Estação Pelotas (CIEX/FURG)</h3>
 <p class="es-num">${temValor(sf) && cm !== null ? esc(nf(cm, 0, 1)) + ' cm' : 'sem dado'}</p>
 <p class="muted">referência Imbituba${temValor(sf) && med ? ' · medição ' + esc(med.replace(/^às /, 'das ').replace(/^em /, 'de ')) : ''}</p>

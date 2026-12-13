@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, copyFileSync } from 'node:fs';
 import { criarApp, caminhoEstatico } from '../server.js';
-import { criarFontes, URL_FURG, URL_INMET } from '../fontes.js';
+import { criarFontes, URL_FURG, URL_FURG_SERIE, URL_INMET } from '../fontes.js';
 import { URL_IA } from '../ia.js';
 
 const fixture = (nome) => new URL(`../../data/fixtures/${nome}`, import.meta.url);
@@ -54,6 +54,7 @@ before(async () => {
   respostaIA = () => JSON.stringify({ texto: 'Resumo de teste sem números.', sugestoes: ['Conferir as leituras.'] });
   const fetchImpl = async (url, opcoes = {}) => {
     if (url === URL_FURG) return { ok: true, status: 200, json: async () => lerFixture('furg-sensor7.json') };
+    if (url === URL_FURG_SERIE) return { ok: true, status: 200, json: async () => lerFixture('furg-sensor7-grafico.json') };
     if (url === URL_INMET) return { ok: true, status: 200, json: async () => lerFixture('inmet-avisos-pelotas.json') };
     if (url === URL_IA) {
       chamadasIA.push(opcoes);
@@ -135,7 +136,7 @@ test('API: saúde, estado inicial e ao-vivo no formato do contrato', async () =>
   assert.deepEqual(s.json.fontes, { furg: 'ok', dcrs: 'desligado', inmet: 'ok' });
 
   const e = await pedir('GET', '/api/estado');
-  assert.deepEqual(e.json, { atualizado_em: null, alertas: [], abrigos: [], nivel: null, resumo_aprovado: null });
+  assert.deepEqual(e.json, { atualizado_em: null, alertas: [], abrigos: [], nivel: null, resumo_aprovado: null, impactos: {}, picos_furg: {} });
 
   const v = await pedir('GET', '/api/ao-vivo');
   assert.deepEqual(Object.keys(v.json), ['furg', 'dcrs', 'inmet']);
@@ -249,4 +250,82 @@ test('segredos: a chave não aparece em resposta nem em log', async () => {
 
 test('API: a rota antiga de conferência de senha não existe mais', async () => {
   assert.equal((await pedir('POST', '/api/pin/conferir', { corpo: {} })).status, 404);
+});
+
+test('API: análise de impacto de um alerta (IA falsa), conferência e aprovação', async () => {
+  // histórico mínimo na pasta pública do teste (o cenário vem do exemplo)
+  mkdirSync(path.join(dir, 'public', 'dados'), { recursive: true });
+  writeFileSync(path.join(dir, 'public', 'dados', 'historico_alagamentos.json'), JSON.stringify({
+    desde: '2024-01-01', eventos: [{ id: 'c', tipo: 'cheia', inicio: '2024-05-07', zonas: ['EX01'], regioes: [] }],
+  }));
+  const ate = new Date(Date.now() + 6 * 3600_000 - 3 * 3600_000).toISOString().slice(0, 16);
+  const alerta = { id: 7, kind: 0, code: 'all', until: ate, versions: [{ code: 'all', source: 'teste', until: ate, action: 'Saia da área baixa.', severity: 2, level_m: 2.5, time: '13/12 03:00' }] };
+  assert.equal((await pedir('PUT', '/api/alertas', { corpo: [alerta] })).status, 200);
+
+  assert.equal((await pedir('POST', '/api/impacto', { corpo: {} })).status, 400);
+  assert.equal((await pedir('POST', '/api/impacto', { corpo: { alerta_id: 99 } })).status, 404);
+
+  respostaIA = () => JSON.stringify({ texto: 'Bairro Exemplo A aparece primeiro: 520 domicílios com terreno até 2,5 m.', sugestoes: ['Avisar os bairros listados.'] });
+  const r = await pedir('POST', '/api/impacto', { corpo: { alerta_id: 7 } });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.origem, 'ia');
+  assert.equal(r.json.conferencia.ok, true);
+  assert.equal(r.json.versao, '13/12 03:00');
+  assert.equal(r.json.previa.regioes[0].code, 'EX01'); // já alagou: vem primeiro
+  assert.ok(r.json.fatos.some((f) => f.chave === 'regiao_1'));
+
+  // número inventado duas vezes: cai no texto do sistema, que passa na conferência
+  respostaIA = () => JSON.stringify({ texto: 'São 99999 domicílios.', sugestoes: [] });
+  const r2 = await pedir('POST', '/api/impacto', { corpo: { alerta_id: 7 } });
+  assert.equal(r2.json.origem, 'modelo');
+  assert.equal(r2.json.conferencia.ok, true);
+
+  assert.equal((await pedir('POST', '/api/impacto/aprovar', { corpo: { id: r.json.id } })).status, 400);
+  const ap = await pedir('POST', '/api/impacto/aprovar', { corpo: { id: r.json.id, aprovado_por: 'Teste' } });
+  assert.equal(ap.status, 200);
+  const e = (await pedir('GET', '/api/estado')).json;
+  assert.equal(e.impactos['7'].versao, '13/12 03:00');
+  assert.equal(e.impactos['7'].aprovado_por, 'Teste');
+  assert.ok(e.impactos['7'].codigos.includes('EX01'));
+
+  // alerta atualizado depois da análise: a análise antiga não pode ser aprovada
+  const r3 = await pedir('POST', '/api/impacto', { corpo: { alerta_id: 7 } });
+  alerta.versions.push({ ...alerta.versions[0], level_m: 3, time: '13/12 04:00' });
+  await pedir('PUT', '/api/alertas', { corpo: [alerta] });
+  assert.equal((await pedir('POST', '/api/impacto/aprovar', { corpo: { id: r3.json.id, aprovado_por: 'Teste' } })).status, 409);
+  await pedir('PUT', '/api/alertas', { corpo: [] });
+  assert.deepEqual((await pedir('GET', '/api/estado')).json.impactos, {}); // alerta apagado leva a análise junto
+});
+
+test('API: alerta de inundação sem nível usa o pico provisório da FURG desde o início do alerta', async () => {
+  mkdirSync(path.join(dir, 'public', 'dados'), { recursive: true });
+  writeFileSync(path.join(dir, 'public', 'dados', 'historico_alagamentos.json'), JSON.stringify({ desde: '2024-01-01', eventos: [] }));
+  const ate = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 16);
+  // amostra: 12,3 cm às 20:00 (antes do alerta), 11,7 às 21:00 (10 min antes, conta), 12,1 às 21:30 (o maior depois)
+  const alerta = { id: 8, kind: 0, code: 'all', until: ate, versions: [{ code: 'all', source: 'teste', until: ate, action: 'Acompanhe.', severity: 1, time: '12/12/2026, 21:10' }] };
+  assert.equal((await pedir('PUT', '/api/alertas', { corpo: [alerta] })).status, 200);
+  const e = (await pedir('GET', '/api/estado')).json;
+  assert.deepEqual(e.picos_furg, { 8: { valor_cm: 12.1, medido_em: '2026-12-12T21:30:00', desde: '2026-12-12T21:10', nivel_cenario_m: null } });
+
+  respostaIA = () => JSON.stringify({ texto: 'O pico provisório é o maior nível medido desde o início do alerta; o pico real pode ser maior.', sugestoes: [] });
+  const r = await pedir('POST', '/api/impacto', { corpo: { alerta_id: 8 } });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.previa.nivel.origem, 'furg_pico');
+  assert.equal(r.json.previa.nivel.valor_m, 0.12);
+  assert.ok(r.json.fatos.some((f) => f.chave === 'nivel_desde' && f.valor === '12/12/2026 21:10'));
+  const ap = await pedir('POST', '/api/impacto/aprovar', { corpo: { id: r.json.id, aprovado_por: 'Teste' } });
+  assert.equal(ap.json.impacto.nivel.origem, 'furg_pico');
+
+  // alerta apagado leva o pico junto
+  await pedir('PUT', '/api/alertas', { corpo: [] });
+  assert.deepEqual((await pedir('GET', '/api/estado')).json.picos_furg, {});
+});
+
+test('API: caso de teste valida o dia e não roda sobre a tabela de exemplo', async () => {
+  assert.equal((await pedir('GET', '/api/caso-teste?data=2024-01-01')).status, 400);
+  assert.equal((await pedir('GET', '/api/caso-teste?data=ontem')).status, 400);
+  assert.equal((await pedir('POST', '/api/caso-teste')).status, 405);
+  // o teste do servidor só tem a tabela de exemplo: o caso de teste avisa em vez de comparar números de mentira
+  assert.equal((await pedir('GET', '/api/caso-teste?data=2024-05-27')).status, 503);
+  assert.equal((await pedir('GET', '/api/caso-teste')).status, 503);
 });

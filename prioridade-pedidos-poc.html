@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fila de prioridade Pelotas</title>
+<meta name="claude:search" content="Protótipo da etapa de priorização de pedidos de equipamentos e peças de reparo após desastres climáticos. Recebe os pedidos registrados pela triagem no WhatsApp, cruza com área de risco por bairro, duplicidade e estoque, calcula uma nota de 0 a 100 e organiza a fila. A pessoa ajusta pesos, filtra, agrupa, inicia e conclui atendimentos, simula a chegada de pedidos e importa JSON. Painel de fila em azul-escuro e laranja com dados de exemplo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1a24);--ink:light-dark(#0f1c24,#e8eef2);--mut:light-dark(#4d5f6b,#9fb1bd);
+--deep:#0b2433;--deep2:#12364b;--or:#f47a1f;--or2:light-dark(#c2560a,#ff9a4d);--line:light-dark(#d9e1e6,#22394a);
+--card:light-dark(#f3f6f8,#102634);--blue:light-dark(#1f6fa8,#6db7e8);
+--crit:light-dark(#c62828,#ff7a70);--alta:light-dark(#d9640f,#ff9a4d);--media:light-dark(#9a7400,#e5c04a);--baixa:light-dark(#5f717d,#8fa3b0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4vw,44px);font-weight:800}
+h2{font-size:clamp(22px,2.6vw,30px);font-weight:800;margin-bottom:8px}
+h3{font-size:18px;font-weight:700;margin-bottom:10px}
+p{margin:0 0 10px}
+.band{padding-block:clamp(22px,3.2vw,44px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.mut{color:var(--mut)}.small{font-size:13px}
+button,select,input,textarea{font:500 16px "Red Hat Text",system-ui,sans-serif;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;padding:0 14px;font-weight:600}
+button.pri{background:var(--or);border-color:var(--or);color:#1b0d02}
+button:disabled{opacity:.5;cursor:default}
+select,input[type=search],input[type=text],input[type=number],textarea{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px 10px}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+pre,.scroll{overflow-x:auto}
+
+#top{background:var(--deep);color:#eef4f7}
+#top .mut{color:#b5c8d4}
+.kick{color:var(--or);font-weight:600;margin-bottom:8px}
+.pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:20px 0 16px}
+.pipe div{background:var(--deep2);border-radius:12px;padding:14px;position:relative}
+.pipe b{display:block;font:800 clamp(26px,3.4vw,38px)/1 "Red Hat Display";color:#fff}
+.pipe span{display:block;font-size:14px;color:#b5c8d4;margin-top:4px}
+.pipe em{font-style:normal;font-weight:600;color:var(--or);font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#top button:not(.pri){background:transparent;color:#eef4f7;border-color:#3d6178}
+#toast{font-weight:600;color:#ffd2ad;min-height:24px;margin-top:12px}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px;align-items:start}
+.side{position:sticky;top:16px;display:grid;gap:18px}
+.panel{background:var(--card);border-radius:14px;padding:18px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.filters input{flex:1 1 180px}.filters select{flex:1 1 130px}
+.bands{display:flex;flex-wrap:wrap;gap:8px}
+.bands button{min-height:44px;border-radius:999px;display:flex;gap:8px;align-items:center}
+.bands button b{font:800 18px "Red Hat Display";color:var(--b)}
+.bands button.on{border-color:var(--b);box-shadow:inset 0 0 0 1px var(--b)}
+
+ol.q{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.gh{font:700 15px "Red Hat Display";color:var(--mut);margin:14px 0 2px}
+.row{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.row.open{border-color:var(--b)}
+.row.done{opacity:.6}
+.rh{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-radius:0;padding:10px 12px;background:none;min-height:64px}
+.pos{font:700 14px "Red Hat Display";color:var(--mut);width:26px;flex:none;text-align:center}
+.sc{flex:none;width:52px;height:52px;border-radius:12px;background:var(--b);color:#fff;display:grid;place-items:center;font:800 22px "Red Hat Display"}
+:root[data-theme=dark] .sc{color:#0b1a24}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sc{color:#0b1a24}}
+.main{flex:1}
+.main b{display:block;font-size:17px;line-height:1.2}
+.sub{display:block;font-size:14px;color:var(--mut);font-weight:500}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.tag{font-size:13px;font-weight:600;padding:1px 8px;border-radius:6px;background:var(--card);border:1px solid var(--line)}
+.tag.w{border-color:var(--crit);color:var(--crit)}
+.tag.k{border-color:var(--blue);color:var(--blue)}
+.tag.p{background:var(--or);border-color:var(--or);color:#1b0d02}
+.bl{flex:none;font:700 14px "Red Hat Display";color:var(--b)}
+.rd{padding:4px 14px 16px;border-top:1px solid var(--line)}
+.rd dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:10px 0;font-size:15px}
+.rd dt{color:var(--mut)}.rd dd{margin:0}
+.brk{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.4em;gap:6px 10px;align-items:center;font-size:14px;margin:10px 0}
+.brk i{display:block;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.brk i u{display:block;height:100%;background:var(--b)}
+.brk span:nth-child(3n){text-align:right;font-weight:700}
+.tot{font-weight:600;font-size:15px}
+.ra{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ra input{flex:1 1 200px}
+.err{color:var(--crit);font-weight:600;font-size:14px;width:100%}
+.empty{padding:28px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:12px}
+
+.wr{display:grid;grid-template-columns:minmax(0,1fr) 3em;gap:2px 10px;align-items:center;margin-bottom:8px}
+.wr label{grid-column:1/-1;font-size:15px;font-weight:500}
+.wr input{width:100%;accent-color:var(--or);min-height:32px}
+.wr output{text-align:right;font-weight:700}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pre button{min-height:44px;font-size:14px;padding:0 10px}
+.sk{display:grid;grid-template-columns:minmax(0,1fr) 4.2em;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.sk:first-of-type{border-top:0}
+.sk input{width:100%;min-height:40px;padding:4px 6px;text-align:center}
+.sk .bar{grid-column:1/-1;display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
+.sk .bar u{background:var(--blue)}.sk .bar s{background:var(--crit)}
+.sk small{font-size:13px;color:var(--mut)}
+.sk small.f{color:var(--crit);font-weight:600}
+
+#como{background:var(--card)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin:16px 0}
+.rule{background:var(--bg);border-radius:12px;padding:16px}
+.rule p{font-size:15px;color:var(--mut);margin:0}
+details{border-top:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+table{border-collapse:collapse;font-size:15px;margin-top:10px}
+th,td{text-align:left;padding:6px 14px 6px 0;border-bottom:1px solid var(--line)}
+pre{background:var(--deep);color:#dbe7ee;padding:14px;border-radius:10px;font-size:13px;margin:8px 0}
+textarea{width:100%;min-height:140px;font:13px ui-monospace,Consolas,monospace}
+footer{background:var(--deep);color:#9fb6c4;font-size:14px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.side{position:static}.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.bl{display:none}.rh{gap:8px;padding:10px 8px}.pos{width:18px}.brk{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 3em}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header id="top" class="band">
+ <div class="in">
+  <p class="kick">Protótipo · etapa 5 do processo · Pelotas, RS</p>
+  <h1>Fila de prioridade dos pedidos</h1>
+  <p class="mut" style="max-width:70ch;margin-top:10px">Os pedidos registrados pela triagem no WhatsApp (projeto da Coinpel) entram aqui, são cruzados com área de risco, duplicidade e estoque, recebem uma nota de 0 a 100 e ficam ordenados para atendimento.</p>
+  <div class="pipe" id="pipe"></div>
+  <div class="acts">
+   <button class="pri" id="sim">Simular novo pedido do WhatsApp</button>
+   <button id="undo" disabled>Desfazer</button>
+   <button id="csv">Copiar fila (CSV)</button>
+   <button id="reset">Restaurar exemplo</button>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+ </div>
+</header>
+
+<main class="band">
+ <div class="in grid">
+  <section aria-label="Fila">
+   <h2>Fila de atendimento</h2>
+   <p class="small mut">Dados de exemplo: pessoas, telefones, níveis de risco por bairro e estoques são fictícios.</p>
+   <div class="bands" id="bands"></div>
+   <div class="filters">
+    <input type="search" id="fq" placeholder="Buscar item, bairro, protocolo" aria-label="Buscar">
+    <select id="fb" aria-label="Bairro"></select>
+    <select id="fs" aria-label="Situação">
+     <option value="abertos">Abertos</option><option value="fila">Na fila</option><option value="atendimento">Em atendimento</option><option value="concluido">Concluídos</option><option value="todos">Todos</option>
+    </select>
+    <select id="fg" aria-label="Agrupar">
+     <option value="">Sem agrupar</option><option value="bairro">Agrupar por bairro</option><option value="item">Agrupar por item</option>
+    </select>
+   </div>
+   <ol class="q" id="queue"></ol>
+   <textarea id="csvout" hidden aria-label="CSV da fila" readonly></textarea>
+  </section>
+
+  <aside class="side">
+   <div class="panel">
+    <h3>Pesos dos critérios</h3>
+    <div class="pre" id="presets"></div>
+    <div id="weights"></div>
+    <p class="small mut" style="margin:6px 0 0">Nota = média ponderada dos critérios × fator do laudo. Crítica a partir de 70, alta de 50, média de 30.</p>
+   </div>
+   <div class="panel">
+    <h3>Demanda × estoque</h3>
+    <p class="small mut">O estoque é reservado na ordem da fila. Altere a quantidade para ver quem passa a ser atendido.</p>
+    <div id="stock"></div>
+   </div>
+  </aside>
+ </div>
+</main>
+
+<section class="band" id="como">
+ <div class="in">
+  <h2>Como os dados são cruzados antes da nota</h2>
+  <div class="rules">
+   <div class="rule"><h3>Duplicidade</h3><p>Mesmo telefone e mesmo item viram um pedido só, mantendo a mensagem mais antiga e a lista de canais usados.</p></div>
+   <div class="rule"><h3>Área de risco</h3><p>O bairro informado na triagem é consultado numa tabela de risco da Defesa Civil e vira um critério da nota.</p></div>
+   <div class="rule"><h3>Vulnerabilidade e serviço</h3><p>Perfil dos moradores e serviço essencial afetado, colhidos na triagem, são convertidos em pontos por tabelas fixas.</p></div>
+   <div class="rule"><h3>Estoque</h3><p>Cada item é comparado com o estoque municipal. Quem fica sem unidade é sinalizado para pedido ao Estado ou doação.</p></div>
+  </div>
+  <details>
+   <summary>Tabelas de pontuação usadas</summary>
+   <div class="scroll" id="tables" style="display:flex;gap:28px;flex-wrap:wrap"></div>
+  </details>
+  <details>
+   <summary>Integração: formato esperado dos pedidos vindos da triagem</summary>
+   <p class="small mut" style="margin-top:8px">Formato proposto para alinhar com a equipe da Coinpel; os nomes dos campos são uma sugestão, não o formato real do sistema deles.</p>
+   <button id="cpjson">Copiar exemplo</button>
+   <pre id="jsonex"></pre>
+   <label for="imp" class="small mut">Cole aqui um pedido ou uma lista de pedidos em JSON:</label>
+   <textarea id="imp" spellcheck="false"></textarea>
+   <div class="ra"><button class="pri" id="impb">Importar para a fila</button><span class="err" id="imperr"></span></div>
+  </details>
+ </div>
+</section>
+
+<footer class="band"><div class="in">Prova de conceito. As alterações ficam salvas só neste navegador; a integração real com a triagem e com o estoque ainda precisa ser construída.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const H=36e5,T0=Date.now(),KEY="pel-prio-v1";
+const RISK={"Laranjal":3,"Colônia Z3":3,"Pontal da Barra":3,"Navegantes":3,"Balsa":2,"Porto":2,"Simões Lopes":2,"Fragata":1,"Areal":1,"Monte Bonito":1,"Três Vendas":1,"Centro":0};
+const RL=["Baixo","Moderado","Alto","Muito alto"],RP=[0,35,70,100];
+const SERV={saude:["Saúde e suporte à vida",100],agua:["Água",85],drenagem:["Drenagem",80],energia:["Energia",75],moradia:["Moradia",65],renda:["Renda e produção",50],conforto:["Uso doméstico",20]};
+const VUL={eletrodependente:["Eletrodependente",100],acamado:["Acamado",90],pcd:["Pessoa com deficiência",70],idoso:["Idoso",60],gestante:["Gestante",60],crianca:["Criança pequena",50]};
+const LAUDO={confirmado:["Laudo confirmado",1],pendente:["Vistoria pendente",.9],nao_confirmado:["Dano não confirmado",.5]};
+const CRIT=[["vida","Risco à vida e saúde"],["serv","Serviço essencial afetado"],["area","Área de risco"],["pess","Pessoas afetadas"],["esp","Tempo de espera"]];
+const BANDS=[["Crítica","crit"],["Alta","alta"],["Média","media"],["Baixa","baixa"]];
+const PRESETS={"Equilibrado":{vida:30,serv:25,area:15,pess:15,esp:15},"Resposta imediata":{vida:40,serv:25,area:20,pess:10,esp:5},"Recuperação":{vida:20,serv:25,area:10,pess:15,esp:30}};
+const STOCK0={"Bomba d'água 1 cv":2,"Motobomba de drenagem":1,"Gerador portátil":1,"Quadro elétrico e disjuntores":6,"Caixa d'água 500 L":3,"Telhas e lona":20,"Compressor de geladeira":0,"Placa de máquina de lavar":0,"Motor de barco de pesca":0,"Resfriador de leite":0};
+const P=(id,h,canal,nome,tel,bairro,item,desc,serv,n,vul,laudo)=>({id,ts:T0-h*H,canal,nome,tel,bairro,item,desc,serv,n,vul,laudo});
+const BASE=[
+P("PEL-0412",26,"Defesa Civil","Marlene Duarte","(53) 95550-0112","Laranjal","Bomba d'água 1 cv","Bomba do poço queimou com a água; casa sem abastecimento.","agua",3,["idoso"],"confirmado"),
+P("PEL-0413",40,"Defesa Civil","Jair Teixeira","(53) 95550-0113","Colônia Z3","Motor de barco de pesca","Motor de popa ficou submerso; família vive da pesca.","renda",5,[],"pendente"),
+P("PEL-0415",6,"Defesa Civil","Neusa Lima","(53) 95550-0115","Navegantes","Gerador portátil","Morador usa concentrador de oxigênio e a rede elétrica está desligada.","saude",2,["eletrodependente","idoso"],"confirmado"),
+P("PEL-0417",18,"SSUI","Associação de moradores","(53) 95550-0117","Pontal da Barra","Motobomba de drenagem","Rua segue alagada; cerca de 20 casas com água no pátio.","drenagem",60,[],"confirmado"),
+P("PEL-0418",50,"WhatsPel","Carla Peres","(53) 95550-0118","Fragata","Compressor de geladeira","Geladeira parou depois que a cozinha alagou.","conforto",4,["crianca"],"pendente"),
+P("PEL-0420",12,"Defesa Civil","Tiago Medeiros","(53) 95550-0120","Laranjal","Bomba d'água 1 cv","Bomba submersa; família sem água há um dia.","agua",6,["crianca","gestante"],"confirmado"),
+P("PEL-0421",20,"WhatsPel","Marlene Duarte","(53) 95550-0112","Laranjal","Bomba d'água 1 cv","Reenvio: ainda sem água, bomba queimada.","agua",3,["idoso"],"confirmado"),
+P("PEL-0423",30,"Smop","Rogério Antunes","(53) 95550-0123","Simões Lopes","Quadro elétrico e disjuntores","Quadro de luz molhou e desarma; cadeirante na casa.","energia",4,["pcd"],"confirmado"),
+P("PEL-0424",60,"Ouvidoria","Dalva Rocha","(53) 95550-0124","Areal","Caixa d'água 500 L","Caixa d'água rachou com a queda de galho.","agua",2,["idoso"],"pendente"),
+P("PEL-0426",34,"Defesa Civil","Élio Krüger","(53) 95550-0126","Monte Bonito","Resfriador de leite","Resfriador queimou na volta da energia; produção do dia perdida.","renda",5,[],"confirmado"),
+P("PEL-0427",8,"WhatsPel","Bruno Sá","(53) 95550-0127","Porto","Bomba d'água 1 cv","Bomba da cisterna não liga.","agua",1,[],"pendente"),
+P("PEL-0429",70,"Ouvidoria","Sônia Vaz","(53) 95550-0129","Centro","Placa de máquina de lavar","Máquina não liga; vistoria indicou defeito anterior ao evento.","conforto",2,[],"nao_confirmado"),
+P("PEL-0430",15,"Defesa Civil","Paulo Farias","(53) 95550-0130","Balsa","Telhas e lona","Parte do telhado foi levada pelo vento; chove dentro do quarto.","moradia",5,["crianca","idoso"],"confirmado"),
+P("PEL-0431",22,"Smop","Luana Moraes","(53) 95550-0131","Navegantes","Quadro elétrico e disjuntores","Disjuntor geral queimado depois do alagamento.","energia",7,["crianca"],"pendente"),
+P("PEL-0433",3,"Defesa Civil","Ivo Barcellos","(53) 95550-0133","Colônia Z3","Bomba d'água 1 cv","Sem água; esposa acamada.","agua",4,["acamado"],"pendente")];
+const POOL=[
+["Defesa Civil","Rita Souza","(53) 95550-0141","Pontal da Barra","Gerador portátil","Paciente em diálise peritoneal em casa, sem energia.","saude",3,["eletrodependente"],"pendente"],
+["WhatsPel","Davi Nunes","(53) 95550-0142","Três Vendas","Compressor de geladeira","Geladeira queimou com o pico de energia.","conforto",2,[],"pendente"],
+["SSUI","Escola municipal","(53) 95550-0143","Navegantes","Motobomba de drenagem","Pátio e duas salas alagadas; aulas suspensas.","drenagem",180,["crianca"],"confirmado"],
+["Defesa Civil","Olga Brum","(53) 95550-0144","Balsa","Telhas e lona","Destelhamento parcial; idosa mora sozinha.","moradia",1,["idoso"],"pendente"]];
+
+let S={st:{"PEL-0415":"atendimento"},pin:{},extra:[],w:{...PRESETS["Equilibrado"]},stock:{...STOCK0},pool:0,seq:434};
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.w&&v.stock)S={...S,...v}}catch(e){}
+let hist=[],openId=null,fBand=-1;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const mut=fn=>{hist.push(JSON.stringify(S));if(hist.length>40)hist.shift();fn();save();render()};
+const toast=t=>{$("toast").textContent=t};
+const ago=h=>h<1?`há ${Math.max(1,Math.round(h*60))} min`:h<48?`há ${Math.round(h)} h`:`há ${Math.round(h/24)} dias`;
+const f1=n=>n.toFixed(1).replace(".",",");
+
+function calc(p){
+ const v=(p.vul||[]).map(x=>VUL[x]?VUL[x][1]:0).sort((a,b)=>b-a),hrs=Math.max(0,(Date.now()-p.ts)/H),rk=RISK[p.bairro],n=+p.n||1;
+ const c={vida:v.length?Math.min(100,v[0]+10*(v.length-1)):0,serv:(SERV[p.serv]||SERV.conforto)[1],area:RP[rk??1],pess:n<=1?10:n<=3?30:n<=6?50:n<=15?70:n<=50?85:100,esp:Math.min(100,hrs/72*100)};
+ const sw=CRIT.reduce((s,[k])=>s+S.w[k],0)||1,f=(LAUDO[p.laudo]||LAUDO.pendente)[1];
+ const raw=CRIT.reduce((s,[k])=>s+S.w[k]*c[k],0)/sw*f;
+ return{c,f,sw,raw,score:Math.round(raw),hrs,band:raw>=70?0:raw>=50?1:raw>=30?2:3};
+}
+function ranked(){
+ const m=new Map(),all=[...BASE,...S.extra];
+ for(const p of all){const k=(p.tel||p.id)+"|"+p.item,g=m.get(k);
+  if(!g)m.set(k,{...p,dups:[]});
+  else if(p.ts<g.ts)m.set(k,{...p,dups:[...g.dups,{id:g.id,canal:g.canal}]});
+  else g.dups.push({id:p.id,canal:p.canal});}
+ const L=[...m.values()].map(p=>({...p,...calc(p),st:S.st[p.id]||"fila",pin:S.pin[p.id]}));
+ L.sort((a,b)=>(!!b.pin-!!a.pin)||(b.raw-a.raw)||(a.ts-b.ts));
+ const open=L.filter(p=>p.st!=="concluido"),left={...S.stock};
+ for(const p of [...open.filter(a=>a.st==="atendimento"),...open.filter(a=>a.st!=="atendimento")]){
+  if(!(p.item in left))p.stk="na";else if(left[p.item]>0){left[p.item]--;p.stk="ok"}else p.stk="falta";}
+ open.forEach((p,i)=>p.pos=i+1);
+ return{L,open,raw:all.length,dup:all.length-L.length};
+}
+
+function rowHtml(p){
+ const b=BANDS[p.band],o=p.id===openId;
+ const tags=[...(p.vul||[]).map(v=>`<span class="tag">${esc(VUL[v]?VUL[v][0]:v)}</span>`),
+  `<span class="tag">${esc((SERV[p.serv]||SERV.conforto)[0])}</span>`,
+  p.stk==="ok"?`<span class="tag k">Estoque reservado</span>`:p.stk==="falta"?`<span class="tag w">Sem estoque</span>`:p.stk==="na"?`<span class="tag w">Fora do catálogo</span>`:"",
+  p.laudo!=="confirmado"?`<span class="tag">${esc((LAUDO[p.laudo]||LAUDO.pendente)[0])}</span>`:"",
+  p.dups.length?`<span class="tag">${p.dups.length+1} mensagens unificadas</span>`:"",
+  p.st==="atendimento"?`<span class="tag k">Em atendimento</span>`:p.st==="concluido"?`<span class="tag">Concluído</span>`:"",
+  p.pin?`<span class="tag p">Prioridade manual</span>`:""].join("");
+ let d="";
+ if(o){
+  const rk=RISK[p.bairro];
+  const brk=CRIT.map(([k,l])=>`<span>${l}</span><i><u style="width:${p.c[k]}%"></u></i><span>+${f1(S.w[k]*p.c[k]/p.sw)}</span>`).join("");
+  const stk=p.stk==="ok"?`${S.stock[p.item]} un. no estoque municipal; uma reservada para este pedido`:p.stk==="falta"?"Sem unidade disponível para esta posição da fila: solicitar ao Estado ou buscar doação":p.stk==="na"?"Item não consta no catálogo de estoque":"—";
+  const act=p.st==="fila"?`<button class="pri" data-act="start">Iniciar atendimento</button>`+(p.pin?`<button data-act="unpin">Remover prioridade manual</button>`:`<input type="text" id="just" placeholder="Justificativa para furar a fila" aria-label="Justificativa"><button data-act="pin">Fixar no topo</button><span class="err" id="perr"></span>`)
+   :p.st==="atendimento"?`<button class="pri" data-act="done">Concluir</button><button data-act="back">Devolver à fila</button>`:`<button data-act="back">Reabrir</button>`;
+  d=`<div class="rd"><p style="margin-top:12px">${esc(p.desc)}</p>
+  <dl><dt>Solicitante</dt><dd>${esc(p.nome)} · ${esc(p.tel)}</dd>
+  <dt>Origem</dt><dd>${esc(p.id)} via ${esc(p.canal)}${p.dups.length?`; unificado com ${p.dups.map(x=>esc(x.id)+" ("+esc(x.canal)+")").join(", ")}`:""}</dd>
+  <dt>Área de risco</dt><dd>${rk===undefined?"Bairro fora da tabela; tratado como moderado":RL[rk]} (${esc(p.bairro)})</dd>
+  <dt>Pessoas</dt><dd>${esc(p.n)}</dd>
+  <dt>Estoque</dt><dd>${stk}</dd>
+  ${p.pin?`<dt>Prioridade manual</dt><dd>${esc(p.pin)}</dd>`:""}</dl>
+  <div class="brk">${brk}</div>
+  <p class="tot">Soma ${f1(p.raw/p.f)} × fator do laudo ${String(p.f).replace(".",",")} (${esc((LAUDO[p.laudo]||LAUDO.pendente)[0].toLowerCase())}) = nota ${p.score}</p>
+  <div class="ra">${act}</div></div>`;
+ }
+ return `<li class="row${o?" open":""}${p.st==="concluido"?" done":""}" style="--b:var(--${b[1]})" data-id="${esc(p.id)}">
+ <button class="rh" data-act="toggle" aria-expanded="${o}"><span class="pos">${p.pos||"–"}</span><span class="sc">${p.score}</span>
+ <span class="main"><b>${esc(p.item)}</b><span class="sub">${esc(p.bairro)} · ${ago(p.hrs)} · ${esc(p.id)}</span><span class="tags">${tags}</span></span>
+ <span class="bl">${b[0]}</span></button>${d}</li>`;
+}
+
+function render(){
+ const R=ranked(),{L,open}=R;
+ const falta=open.filter(p=>p.stk==="falta").length;
+ $("pipe").innerHTML=[[R.raw,"registros recebidos da triagem","WhatsApp · Coinpel"],[R.dup,"duplicados unificados","cruzamento por telefone e item"],[open.length,"pedidos abertos na fila",open.filter(p=>p.band<2).length+" críticos ou altos"],[falta,"sem estoque local","encaminhar ao Estado ou doação"]]
+  .map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span><em>${x[2]}</em></div>`).join("");
+ $("bands").innerHTML=BANDS.map((b,i)=>`<button data-band="${i}" class="${fBand===i?"on":""}" style="--b:var(--${b[1]})" aria-pressed="${fBand===i}"><b>${open.filter(p=>p.band===i).length}</b>${b[0]}</button>`).join("");
+ const fb=$("fb"),cur=fb.value,bs=[...new Set(L.map(p=>p.bairro))].sort((a,b)=>a.localeCompare(b,"pt"));
+ fb.innerHTML=`<option value="">Todos os bairros</option>`+bs.map(b=>`<option${b===cur?" selected":""}>${esc(b)}</option>`).join("");
+ const q=$("fq").value.trim().toLowerCase(),fs=$("fs").value,fg=$("fg").value;
+ const V=L.filter(p=>(fs==="todos"||(fs==="abertos"?p.st!=="concluido":p.st===fs))&&(fBand<0||p.band===fBand)&&(!fb.value||p.bairro===fb.value)&&(!q||[p.item,p.bairro,p.id,p.nome,p.desc].join(" ").toLowerCase().includes(q)));
+ let h="";
+ if(!V.length)h=`<li class="empty">Nenhum pedido com esses filtros.</li>`;
+ else if(fg){const G=new Map();V.forEach(p=>{if(!G.has(p[fg]))G.set(p[fg],[]);G.get(p[fg]).push(p)});
+  h=[...G].map(([g,a])=>`<li class="gh">${esc(g)} · ${a.length} ${a.length>1?"pedidos":"pedido"}</li>`+a.map(rowHtml).join("")).join("");}
+ else h=V.map(rowHtml).join("");
+ $("queue").innerHTML=h;
+ const dem={};open.forEach(p=>{dem[p.item]=(dem[p.item]||0)+1});
+ const items=Object.keys(S.stock).filter(i=>dem[i]).sort((a,b)=>(dem[b]-S.stock[b])-(dem[a]-S.stock[a]));
+ const idle=Object.keys(S.stock).length-items.length;
+ $("stock").innerHTML=items.map((it,i)=>{const d=dem[it],s=S.stock[it],c=Math.min(d,s),m=d-c;
+  return `<div class="sk"><div><b>${esc(it)}</b><br><small class="${m?"f":""}">${d} ${d>1?"pedidos":"pedido"} · ${m?`faltam ${m}`:"estoque cobre"}</small></div>
+  <input type="number" min="0" max="999" value="${s}" id="stk${i}" data-item="${esc(it)}" aria-label="Estoque de ${esc(it)}">
+  <div class="bar"><u style="flex:${c}"></u><s style="flex:${m}"></s></div></div>`}).join("")+(idle?`<p class="small mut" style="margin:10px 0 0">${idle} itens do catálogo sem pedido aberto.</p>`:"");
+ $("undo").disabled=!hist.length;
+ $("sim").disabled=S.pool>=POOL.length;
+ return R;
+}
+function renderW(){
+ const sw=CRIT.reduce((s,[k])=>s+S.w[k],0)||1;
+ $("weights").innerHTML=CRIT.map(([k,l])=>`<div class="wr"><label for="w_${k}">${l}</label><input type="range" id="w_${k}" min="0" max="50" value="${S.w[k]}" data-k="${k}"><output id="o_${k}">${Math.round(S.w[k]/sw*100)}%</output></div>`).join("");
+}
+$("presets").innerHTML=Object.keys(PRESETS).map(n=>`<button data-pre="${n}">${n}</button>`).join("");
+$("tables").innerHTML=[["Vulnerabilidade",Object.values(VUL)],["Serviço afetado",Object.values(SERV)],["Risco do bairro",Object.entries(RISK).map(([b,r])=>[b+" · "+RL[r],RP[r]])],["Fator do laudo",Object.values(LAUDO).map(x=>[x[0],"× "+String(x[1]).replace(".",",")])]]
+ .map(([t,r])=>`<table><thead><tr><th>${t}</th><th>Pontos</th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td></tr>`).join("")}</tbody></table>`).join("");
+const EX=JSON.stringify([{protocolo:"PEL-0500",recebido_em:"2026-12-12T09:30:00-03:00",canal:"Defesa Civil",nome:"Nome do solicitante",telefone:"(53) 95550-0150",bairro:"Laranjal",item:"Bomba d'água 1 cv",descricao:"Texto livre da triagem",servico:"agua",pessoas:4,vulneraveis:["idoso","crianca"],laudo:"pendente"}],null,1);
+$("jsonex").textContent=EX+"\n\nservico: "+Object.keys(SERV).join(" | ")+"\nvulneraveis: "+Object.keys(VUL).join(" | ")+"\nlaudo: "+Object.keys(LAUDO).join(" | ");
+
+function enter(p,msg){
+ mut(()=>{S.extra.push(p)});
+ const R=ranked(),k=R.L.find(x=>x.id===p.id);
+ if(k){openId=k.id;$("fs").value="abertos";fBand=-1;$("fq").value="";$("fb").value="";render();
+  toast(`${msg} ${k.id} entrou na posição ${k.pos} de ${R.open.length} com nota ${k.score} (${BANDS[k.band][0].toLowerCase()}).`);
+  document.querySelector(`[data-id="${CSS.escape(k.id)}"]`)?.scrollIntoView({block:"center",behavior:"smooth"});}
+ else{render();toast(`${msg} ${p.id} foi unificado com um pedido já existente (mesmo telefone e item).`)}
+}
+$("sim").addEventListener("click",()=>{
+ const x=POOL[S.pool];if(!x)return;
+ const p={id:"PEL-0"+S.seq,ts:Date.now(),canal:x[0],nome:x[1],tel:x[2],bairro:x[3],item:x[4],desc:x[5],serv:x[6],n:x[7],vul:x[8],laudo:x[9]};
+ S.pool++;S.seq+=2;enter(p,"Novo pedido");
+});
+$("impb").addEventListener("click",()=>{
+ const er=$("imperr");er.textContent="";
+ try{let a=JSON.parse($("imp").value);if(!Array.isArray(a))a=[a];
+  const ps=a.map(o=>{if(!o||!o.item||!o.bairro)throw new Error("Cada pedido precisa de item e bairro.");
+   const t=Date.parse(o.recebido_em);
+   return{id:String(o.protocolo||"IMP-"+(S.seq++)),ts:isNaN(t)?Date.now():Math.min(t,Date.now()),canal:String(o.canal||"Importado"),nome:String(o.nome||"Não informado"),tel:String(o.telefone||""),bairro:String(o.bairro),item:String(o.item),desc:String(o.descricao||""),serv:SERV[o.servico]?o.servico:"conforto",n:Math.max(1,+o.pessoas||1),vul:(Array.isArray(o.vulneraveis)?o.vulneraveis:[]).filter(v=>VUL[v]),laudo:LAUDO[o.laudo]?o.laudo:"pendente"}});
+  ps.slice(0,-1).forEach(p=>S.extra.push(p));enter(ps[ps.length-1],ps.length>1?`${ps.length} pedidos importados; o último,`:"Pedido importado");$("imp").value="";
+ }catch(e){er.textContent="Não foi possível importar: "+(e.message||"JSON inválido")}
+});
+$("cpjson").addEventListener("click",()=>{navigator.clipboard.writeText(EX).then(()=>toast("Exemplo de JSON copiado."),()=>{$("imp").value=EX})});
+$("csv").addEventListener("click",()=>{
+ const c=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+ const t=["posicao;nota;faixa;protocolo;item;bairro;situacao;estoque;espera_h;solicitante;telefone",...ranked().open.map(p=>[p.pos,p.score,BANDS[p.band][0],p.id,p.item,p.bairro,p.st,p.stk,Math.round(p.hrs),p.nome,p.tel].map(c).join(";"))].join("\n");
+ navigator.clipboard.writeText(t).then(()=>toast("Fila copiada em CSV; cole numa planilha."),()=>{const o=$("csvout");o.hidden=false;o.value=t;o.select();toast("Selecione e copie o CSV abaixo da fila.")});
+});
+$("undo").addEventListener("click",()=>{const h=hist.pop();if(h){S=JSON.parse(h);save();renderW();render();toast("Última alteração desfeita.")}});
+$("reset").addEventListener("click",()=>{mut(()=>{S={st:{"PEL-0415":"atendimento"},pin:{},extra:[],w:{...PRESETS["Equilibrado"]},stock:{...STOCK0},pool:0,seq:434}});renderW();toast("Exemplo restaurado. Use Desfazer para voltar.")});
+$("queue").addEventListener("click",e=>{
+ const b=e.target.closest("[data-act]");if(!b)return;
+ const id=b.closest("[data-id]").dataset.id,a=b.dataset.act;
+ if(a==="toggle"){openId=openId===id?null:id;render();return}
+ if(a==="pin"){const j=$("just").value.trim();if(!j){$("perr").textContent="Informe a justificativa.";$("just").focus();return}mut(()=>{S.pin[id]=j});toast(id+" fixado no topo por prioridade manual.");return}
+ if(a==="unpin"){mut(()=>{delete S.pin[id]});return}
+ const st={start:"atendimento",done:"concluido",back:"fila"}[a];
+ const item=(ranked().L.find(p=>p.id===id)||{}).item,baixa=st==="concluido"&&S.stock[item]>0;
+ mut(()=>{S.st[id]=st;if(st==="concluido"){delete S.pin[id];if(baixa)S.stock[item]--}});
+ toast(id+(st==="atendimento"?" em atendimento.":st==="concluido"?(baixa?" concluído; uma unidade baixada do estoque.":" concluído."):" devolvido à fila."));
+});
+$("bands").addEventListener("click",e=>{const b=e.target.closest("[data-band]");if(b){fBand=fBand===+b.dataset.band?-1:+b.dataset.band;render()}});
+["fq","fb","fs","fg"].forEach(i=>$(i).addEventListener("input",render));
+$("weights").addEventListener("input",e=>{const k=e.target.dataset.k;if(!k)return;S.w[k]=+e.target.value;const sw=CRIT.reduce((s,[x])=>s+S.w[x],0)||1;CRIT.forEach(([x])=>$("o_"+x).textContent=Math.round(S.w[x]/sw*100)+"%");save();render()});
+$("weights").addEventListener("pointerdown",()=>{hist.push(JSON.stringify(S))});
+$("presets").addEventListener("click",e=>{const n=e.target.dataset.pre;if(n){mut(()=>{S.w={...PRESETS[n]}});renderW();toast("Pesos: "+n+".")}});
+$("stock").addEventListener("change",e=>{const it=e.target.dataset.item;if(it)mut(()=>{S.stock[it]=Math.max(0,Math.round(+e.target.value)||0)})});
+renderW();
+const R0=render();openId=(R0.open.find(p=>p.st==="fila")||{}).id||null;render();
+}
+</script>
+</body>
+</html>

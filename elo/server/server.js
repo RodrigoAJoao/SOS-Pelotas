@@ -149,12 +149,14 @@ export async function criarApp({
     return cenarioValido(exemplo) ? { cenario: exemplo, exemplo: true } : { cenario: null, exemplo: false };
   }
 
-  const api = criarApi({ estado, fontes, lerCenario, env, fetchImpl, registrar, versao });
+  const lerHistorico = () => lerJson(path.join(dirPublic, 'dados', 'historico_alagamentos.json'), null).catch(() => null);
+  const api = criarApi({ estado, fontes, lerCenario, lerHistorico, env, fetchImpl, registrar, versao });
 
   async function tratarApi(req, res, caminho) {
     const r = await api.tratar({
       metodo: req.method,
       caminho,
+      consulta: new URL(req.url ?? '/', 'http://local').searchParams,
       cabecalhos: req.headers,
       ip: req.socket.remoteAddress,
       texto: () => lerTexto(req),

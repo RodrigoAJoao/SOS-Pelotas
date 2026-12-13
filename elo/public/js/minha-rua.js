@@ -269,6 +269,10 @@
       if (!api || typeof api.estado !== 'function') return { chegou: false, nivel: null }
       const e = api.estado()
       if (!e) return { chegou: false, nivel: null }
+      // o nível previsto no alerta de inundação vigente para a área vale primeiro (o mesmo do mapa de risco)
+      const area = S.app && S.app.area ? S.app.area : ''
+      const doAlerta = area && window.eloRisco && typeof window.eloRisco.nivelPara === 'function' ? window.eloRisco.nivelPara(area) : null
+      if (doAlerta && doAlerta.origem === 'alerta') return { chegou: true, nivel: { v: doAlerta.valor_m, tipo: 'previsto', ref: '', em: '' } }
       const n = e.nivel, v = n && typeof n === 'object' ? num(n.valor_m) : null
       if (v === null) return { chegou: true, nivel: null }
       return { chegou: true, nivel: { v, tipo: n.tipo === 'previsto' ? 'previsto' : n.tipo === 'observado' ? 'observado' : '', ref: typeof n.referencia === 'string' ? n.referencia : '', em: n.informado_em } }

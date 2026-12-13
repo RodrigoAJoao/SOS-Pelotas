@@ -84,7 +84,19 @@ export function montar(env, { fetchImpl = (...a) => fetch(...a), registrar = con
     }
   }
 
-  const api = criarApi({ estado, fontes, lerCenario, pendentes: pendentesD1(armazem), env: envApi, fetchImpl, registrar, versao: VERSAO });
+  async function lerHistorico() {
+    try {
+      const r = await env.ASSETS.fetch(new Request('https://assets.local/dados/historico_alagamentos.json'));
+      return r.ok ? await r.json() : null;
+    } catch {
+      return null;
+    }
+  }
+
+  const api = criarApi({
+    estado, fontes, lerCenario, lerHistorico, env: envApi, fetchImpl, registrar, versao: VERSAO,
+    pendentes: pendentesD1(armazem), pendentesImpacto: pendentesD1(armazem, 3_600_000, 'impacto:'),
+  });
   const pin = (env.GESTOR_PIN ?? '').trim();
   // Na Cloudflare todo pedido vem pela rede: sem PIN, ou com PIN curto, nada é gravado.
   const problemaPin = !pin ? 'Servidor sem GESTOR_PIN: defina o segredo GESTOR_PIN para o painel do gestor gravar.'
@@ -119,6 +131,7 @@ export function montar(env, { fetchImpl = (...a) => fetch(...a), registrar = con
       const r = await api.tratar({
         metodo: request.method,
         caminho: url.pathname,
+        consulta: url.searchParams,
         cabecalhos: Object.fromEntries(request.headers), // nomes já em minúsculas
         ip: chaveDoIp(ip),
         texto: () => lerTexto(request),
@@ -130,6 +143,8 @@ export function montar(env, { fetchImpl = (...a) => fetch(...a), registrar = con
       await fontes.lerAgora('furg');
       await fontes.lerAgora('inmet');
       fontesEm = 0; // a próxima consulta relê do D1
+      // pico provisório dos alertas de inundação com a leitura nova da FURG (espera terminar antes de sair)
+      await api.atualizarPicos().catch((e) => log(`[picos] ${String(e?.message ?? e).slice(0, 120)}`));
       await armazem.limparVencidos().catch((e) => log(`[d1] limpeza falhou: ${String(e?.message ?? e).slice(0, 120)}`));
     },
   };

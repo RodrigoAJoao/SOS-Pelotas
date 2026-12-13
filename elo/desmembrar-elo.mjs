@@ -23,7 +23,7 @@ function page(html,role){
            "window.eloApp={isManager,geo,keys:{pubKey,houseKey},state:()=>({page,area,pointer,focus}),refresh:()=>{before='';refresh()},go,ic,setLoc:(c,p)=>setLoc(c,p)}\nframeZone();render();before=signature()\n",'api');
   // 4) módulos carregados antes do script principal
   // config.js primeiro: diz ao sync.js o endereço do servidor (vazio = o mesmo do site; no APK, o hospedado)
-  const mods=['config.js','sync.js','mapa-local.js',...(role==='gestor'?['historico.js','chamados.js','situacao.js']:['historico.js'])].map(m=>`<script src="js/${m}"></script>`).join('');
+  const mods=['config.js','sync.js','mapa-local.js',...(role==='gestor'?['historico.js','chamados.js','situacao.js','impacto.js','casoteste.js']:['historico.js','risco.js','impacto.js'])].map(m=>`<script src="js/${m}"></script>`).join('');
   // sem a escolha de perfil, os botões "versão PC/app" e "voltar à escolha de perfil" do topo saem
   s=once(s,'<div class="viewTools" role="group" aria-label="Tela e perfil">','<div class="viewTools" role="group" aria-label="Tela e perfil" hidden>','sem botoes de tela e perfil');
   const css='<style>#elo .viewTools[hidden]{display:none!important}#elo .serviceChoice .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}'+
@@ -101,7 +101,7 @@ function page(html,role){
   s=once(s,"pointer?.manual?'Ponto no mapa'","pointer?.street?'Minha rua':pointer?.manual?'Ponto no mapa'",'rotulo rua');
   // mapa: histórico de alagamentos desde 2024 (js/historico.js, do Diogo), ligado por padrão, com seletor de período.
   // Os polígonos fixos de geo.flood saem: o módulo pinta os bairros dentro de #eloHistLayer.
-  s=once(s,"zoom=1,center=[600,420],hist=false","zoom=1,center=[600,420],hist=true",'camada ligada');
+  s=once(s,"zoom=1,center=[600,420],hist=false",role==="gestor"?"zoom=1,center=[600,420],hist=true":"zoom=1,center=[600,420],hist=false",'camada ligada');
   s=once(s,"${!mini&&hist?geo.flood.map(p=>`<path class=\"flood\" d=\"${p}\"/>`).join(''):''}","${!mini&&hist?'<g id=\"eloHistLayer\"></g>':''}",'camada do mapa');
   s=once(s,"Alagamentos históricos</label>","Histórico de alagamentos</label>",'rotulo camada');
   s=once(s,"<span class=\"historicKey\">Alagamento histórico</span>","<span class=\"historicKey\">Histórico de alagamento</span>",'legenda');
@@ -195,6 +195,32 @@ function page(html,role){
            "  if(![...$('myArea').options].some(o=>o.value===hit.zone.code))$('myArea').add(new Option(locName(hit.zone),hit.zone.code))\n  $('myArea').value=hit.zone.code\n  draftPoint={code:hit.zone.code",'area sem nome na lista');
   s=once(s,"const {latitude:lat,longitude:lon,accuracy}=pos.coords,pt=locate(lat,lon)",
            "const {latitude:lat,longitude:lon,accuracy}=pos.coords,pt=window.eloMapaLocal?eloMapaLocal.localizar(locate,geo.zones,lat,lon):locate(lat,lon)",'gps aceita costa');
+  // análise de impacto do alerta (IA): gestor gera e aprova, cidadão vê dentro do alerta
+  if(role==="gestor") s=once(s,"const list=shown.map(v=>`<div class=\"bullet\"><div class=\"line\">","const list=shown.map(v=>`<div class=\"bullet\" data-alerta=\"${v.id}\"><div class=\"line\">","bullet id");
+  if(role==="gestor") s=once(s,"${v.versions.length>1?`<details><summary>Versões anteriores","${live(v)&&!board?`<div class=\"eloImpacto\" data-alerta=\"${v.id}\"></div>`:''}${v.versions.length>1?`<details><summary>Versões anteriores","impacto no cartao");
+  if(role==="gestor") s=once(s,"${btn('Novo alerta','edit:0','primary')}</div></div>","${board?'':btn('Receber alerta simulado (CAP)','simular','second')}${btn('Novo alerta','edit:0','primary')}</div></div>","botao simular");
+  if(role==="gestor") s=once(s,"case 'board':board=!board;editing=-1;break","case 'simular':editing=0;board=false;render(true);simulateCAP();return\n case 'board':board=!board;editing=-1;break","case simular");
+  if(role==="gestor") s=once(s,"if(!['Actual'].includes(txt(node,'status'))","if(!['Actual','Exercise'].includes(txt(node,'status'))","cap exercise");
+  if(role==="gestor") s=once(s,"imported.push({event,stamp,kind,severity,desc,action,ref})","const exercicio=txt(node,'status')==='Exercise',lv=elements(info,'parameter').find(p=>/n[ií]vel|level/i.test(txt(p,'valueName'))),level_m=lv&&isFinite(parseFloat(txt(lv,'value').replace(',','.')))?Math.round(parseFloat(txt(lv,'value').replace(',','.'))*100)/100:null\n    imported.push({event,stamp,kind,severity,desc,action,ref:(exercicio?'EXERCÍCIO · ':'')+ref,level_m})","cap nivel");
+  if(role==="gestor") s=once(s,"$('hazard').value=x.kind;$('severity').value=x.severity","$('hazard').value=x.kind;$('severity').value=x.severity;if($('alertLevel'))$('alertLevel').value=x.level_m!=null?x.level_m:''","cap preenche nivel");
+  if(role==="gestor") s=once(s,"function chooseCAP(v){","// Alerta simulado no formato CAP (o padrão dos alertas públicos da Defesa Civil), marcado como exercício.\nasync function simulateCAP(){\n const exp=new Date(Date.now()+24*3600000).toISOString().replace(/\\.\\d+Z$/,'-00:00').replace('Z','-00:00')\n const id='SIMULACAO-PEL-'+new Date().toISOString().slice(0,16).replace(/\\D/g,'')\n const xml=`<?xml version=\"1.0\" encoding=\"UTF-8\"?><alert xmlns=\"urn:oasis:names:tc:emergency:cap:1.2\"><identifier>${id}</identifier><sender>defesacivil.pelotas</sender><sent>${new Date().toISOString().replace(/\\.\\d+Z$/,'-00:00')}</sent><status>Exercise</status><msgType>Alert</msgType><scope>Public</scope><info><language>pt-BR</language><category>Met</category><event>Inundação</event><urgency>Expected</urgency><severity>Severe</severity><certainty>Likely</certainty><expires>${exp}</expires><senderName>Defesa Civil de Pelotas</senderName><headline>Alerta de inundação: elevação do Canal São Gonçalo e da Laguna dos Patos</headline><description>Previsão de elevação do nível do Canal São Gonçalo nas próximas 24 horas, com possibilidade de alagamento em áreas baixas.</description><instruction>Moradores de áreas baixas: separem documentos, remédios e itens essenciais, protejam animais e preparem a saída. Não atravessem áreas alagadas. Sigam as orientações da Defesa Civil.</instruction><parameter><valueName>nivel_previsto_canal_m</valueName><value>2.8</value></parameter><area><areaDesc>Pelotas - RS</areaDesc><geocode><valueName>IBGE</valueName><value>4314407</value></geocode></area></info></alert>`\n await readCAP(new File([xml],'alerta-simulado.xml',{type:'application/xml'}))\n if(!imported.length)return\n $('capPick').value='0';chooseCAP(0);$('scope').value='all';refreshSummary();formDirty=true\n const det=$('capFile')?.closest('details');if(det)det.open=true\n $('capHint').textContent='Alerta simulado recebido em CAP (exercício, não é um alerta real) · área do arquivo: Pelotas - RS. Revise e clique em Publicar alerta.'\n}\nfunction chooseCAP(v){","simulateCAP");
+  if(role==="morador") s=once(s,"<div>${button(done?'Rever alerta':'Abrir alerta','alert:'+b.id,'second')}</div></article>","${window.eloImpactoLinha?window.eloImpactoLinha(b):''}<div>${button(done?'Rever alerta':'Abrir alerta','alert:'+b.id,'second')}</div></article>","linha impacto");
+  if(role==="morador") s=once(s," ${button('Apoio','alertTab:4','second','home')}"," ${window.eloImpacto?window.eloImpacto(b,atHome()):''}\n ${button('Apoio','alertTab:4','second','home')}","impacto no alerta");
+  // mapa do cidadão: escala de risco de alagamento (js/risco.js) no lugar da cor por gravidade do alerta,
+  // cartão "Seu local", foco no ponto da pessoa e ponto azul no estilo dos mapas de celular
+  if(role==="morador"){
+    s=once(s,"function riskAt(z){\n const b=active.filter(x=>covers(x,z))",
+             "function riskAt(z){\n if(window.eloRisco)return hist?'':window.eloRisco.css(z.code)\n const b=active.filter(x=>covers(x,z))",'risco no mapa');
+    s=once(s,"<div class=\"legend\"><span>Área selecionada</span><span>Moderada</span><span class=\"severeKey\">Severa</span><span class=\"extremeKey\">Extrema</span>",
+             "<div class=\"legend\">${window.eloRisco?(hist?'':window.eloRisco.legenda(!!(pointer&&Number.isFinite(pointer.x)))):'<span>Área selecionada</span><span>Moderada</span><span class=\"severeKey\">Severa</span><span class=\"extremeKey\">Extrema</span>'}",'legenda do risco');
+    s=once(s,"'alert:'+b.id,'second','warn')).join('')}</div>\n ${carto(z)}",
+             "'alert:'+b.id,'second','warn')).join('')}</div>\n ${window.eloRisco?window.eloRisco.cartao(atHome(),pointer,hist):''}\n ${carto(z)}",'cartao do risco');
+    s=once(s," const [x,y,w,h]=z.box;center=[x+w/2,y+h/2];zoom=Math.max(1,Math.min(10,Math.min(770/(w+25),550/(h+25))))\n}",
+             " const [x,y,w,h]=z.box;center=[x+w/2,y+h/2];zoom=Math.max(1,Math.min(10,Math.min(770/(w+25),550/(h+25))))\n"+
+             " if(pointer&&Number.isFinite(pointer.x)&&Number.isFinite(pointer.y)&&pointer.x>=x-5&&pointer.x<=x+w+5&&pointer.y>=y-5&&pointer.y<=y+h+5){center=[pointer.x,pointer.y];zoom=Math.min(10,Math.max(zoom,5))}\n}",'foco no ponto');
+    s=once(s,"(pointer?`<g pointer-events=\"none\" transform=\"translate(${pointer.x} ${pointer.y})\"><circle r=\"${Math.min(1200,pointer.accuracy*.046)}\" fill=\"#3866b523\" stroke=\"#3960a5\" vector-effect=\"non-scaling-stroke\"/><circle r=\"${6/s}\" fill=\"#2767cb\" stroke=\"white\" stroke-width=\"${2/s}\"/></g>`:'')",
+             "(pointer&&Number.isFinite(pointer.x)&&Number.isFinite(pointer.y)?`<g pointer-events=\"none\" transform=\"translate(${pointer.x} ${pointer.y})\" class=\"voceAqui\"><circle r=\"${Math.min(1200,Math.max((+pointer.accuracy||0)*.046,20/s))}\" fill=\"#2767cb\" fill-opacity=\".16\" stroke=\"#2767cb\" stroke-opacity=\".35\" vector-effect=\"non-scaling-stroke\"/><circle r=\"${10/s}\" fill=\"#000\" fill-opacity=\".18\"/><circle r=\"${8/s}\" fill=\"white\"/><circle r=\"${5.6/s}\" fill=\"#2767cb\"/></g>`:'')",'ponto azul');
+  }
   return s;
 }
 gestor=page(gestor,'gestor'); morador=page(morador,'morador');
@@ -247,7 +273,8 @@ idx=once(idx," const size=doc.getElementById('readSize'),theme=doc.getElementByI
 idx=once(idx," theme.setAttribute('aria-pressed',String(dark))\n theme.title=dark?'Ativar tema claro':'Ativar tema escuro'\n theme.setAttribute('aria-description',dark?'Tema escuro em uso. Toque para clarear.':'Tema claro em uso. Toque para escurecer.')\n",'','sem rotulos do tema');
 idx=once(idx," doc.getElementById('theme').onclick=()=>flip('dark')\n",'','sem clique do tema');
 idx=once(idx,'Registro local neste navegador','Alertas e locais publicados pela Defesa Civil','rodape');
+idx=once(idx,"const label=['Aviso','Alerta moderado','Alerta severo','Alerta extremo'][q.severity]||'Aviso'","const label=['Gravidade não informada','Gravidade moderada','Gravidade severa','Gravidade extrema'][q.severity]||'Gravidade não informada'",'gravidade lancador');
 fs.mkdirSync(OUT+'/js',{recursive:true});
 fs.writeFileSync(OUT+'/index.html',idx); fs.writeFileSync(OUT+'/gestor.html',gestor); fs.writeFileSync(OUT+'/morador.html',morador);
-for(const m of ['sync.js','situacao.js','minha-rua.js','chat.js','chamados.js','historico.js']){const p=OUT+'/js/'+m; if(!fs.existsSync(p)) fs.writeFileSync(p,`// ${m}: módulo do Elo (a preencher). Registra funções em window.eloExt.afterRender.\n`)}
+for(const m of ['sync.js','situacao.js','minha-rua.js','chat.js','chamados.js','historico.js','impacto.js']){const p=OUT+'/js/'+m; if(!fs.existsSync(p)) fs.writeFileSync(p,`// ${m}: módulo do Elo (a preencher). Registra funções em window.eloExt.afterRender.\n`)}
 console.log('ok', {index:idx.length, gestor:gestor.length, morador:morador.length});

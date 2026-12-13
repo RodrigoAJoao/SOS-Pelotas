@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   interpretarFurg, interpretarInmet, interpretarDcrs, textoParaLista, avisosVigentes,
-  criarFontes, URL_FURG, URL_INMET, URL_DCRS,
+  interpretarSerieFurg, limparSerieFurg, combinarFurg,
+  criarFontes, URL_FURG, URL_FURG_SERIE, URL_INMET, URL_DCRS,
 } from '../fontes.js';
 
 const fixture = (nome) => JSON.parse(readFileSync(new URL(`../../data/fixtures/${nome}`, import.meta.url), 'utf8'));
@@ -85,11 +86,12 @@ test('DCRS: só estações de Pelotas e só sensores com valido verdadeiro', () 
   assert.throws(() => interpretarDcrs({ data: {} }));
 });
 
-function fetchFalso(registro, { falhar = [] } = {}) {
+function fetchFalso(registro, { falhar = [], serie = null } = {}) {
   return async (url, opcoes = {}) => {
     registro.push({ url, opcoes });
     if (falhar.includes(url)) throw new Error('fetch failed');
     const corpo = url === URL_FURG ? fixture('furg-sensor7.json')
+      : url === URL_FURG_SERIE ? (serie ?? fixture('furg-sensor7-grafico.json'))
       : url === URL_INMET ? fixture('inmet-avisos-pelotas.json')
       : url === URL_DCRS ? fixture('dcrs-tags.json')
       : null;
@@ -109,7 +111,9 @@ test('fontes: DCRS desligado por padrão não faz chamada; status e formato do a
     assert.equal(await fontes.lerAgora('dcrs'), false);
     assert.ok(chamadas.every((c) => c.url !== URL_DCRS));
     const v = fontes.aoVivo();
-    assert.deepEqual(v.furg, { valor_cm: 11.9, data_hora_local: '2026-12-12T22:30:00', lido_em: new Date(AGORA).toISOString(), status: 'ok' });
+    assert.deepEqual(v.furg, { valor_cm: 11.9, data_hora_local: '2026-12-12T22:30:00', lido_em: new Date(AGORA).toISOString(), status: 'ok', parada_desde: null, repeticoes: null,
+      maximo_24h: { valor_cm: 12.3, medido_em: '2026-12-12T20:00:00' } }); // o maior da série nas últimas 24 h, não a última leitura
+    assert.equal(fontes.serieFurg().length, 12);
     assert.deepEqual(v.dcrs, { estacoes: [], lido_em: null, status: 'desligado' });
     assert.equal(v.inmet.status, 'ok');
     assert.equal(v.inmet.avisos.length, 4);
@@ -144,10 +148,57 @@ test('fontes: com DCRS_ATIVO=1 o leitor manda a consulta Tags_data e devolve as 
 test('fontes: falha de rede sem leitura anterior => indisponivel; medição parada no tempo => antigo', async () => {
   const fontes = criarFontes({ arquivoCache: null, env: {}, fetchImpl: fetchFalso([], { falhar: [URL_FURG] }), registrar: () => {}, agora: () => AGORA });
   assert.equal(await fontes.lerAgora('furg'), false);
-  assert.deepEqual(fontes.aoVivo().furg, { valor_cm: null, data_hora_local: null, lido_em: null, status: 'indisponivel' });
+  assert.deepEqual(fontes.aoVivo().furg, { valor_cm: null, data_hora_local: null, lido_em: null, status: 'indisponivel', parada_desde: null, repeticoes: null, maximo_24h: null });
   // a fonte responde, mas o carimbo da medição (22:30) fica 3 h atrás do relógio de Pelotas (01:30)
   const tarde = AGORA + 150 * 60_000;
   const parada = criarFontes({ arquivoCache: null, env: {}, fetchImpl: fetchFalso([]), registrar: () => {}, agora: () => tarde });
   assert.equal(await parada.lerAgora('furg'), true);
   assert.equal(parada.aoVivo().furg.status, 'antigo');
+});
+
+test('FURG: série de 5 dias em ordem, sem horário repetido e sem ponto fora do formato', () => {
+  const s = interpretarSerieFurg([
+    { data: '2026-12-12T18:00:00.000Z', valor: 10 },
+    { data: '2026-12-12T17:30:00.000Z', valor: 9 },
+    { data: '2026-12-12T18:00:00.000Z', valor: 10.5 },
+    { data: 'x', valor: 1 },
+    { data: '2026-12-12T18:30:00.000Z', valor: 'y' },
+  ]);
+  assert.deepEqual(s, [{ data_hora_local: '2026-12-12T17:30:00', valor_cm: 9 }, { data_hora_local: '2026-12-12T18:00:00', valor_cm: 10.5 }]);
+  assert.throws(() => interpretarSerieFurg({ erro: 1 }));
+});
+
+test('FURG: 4 valores iguais seguidos = sensor parado; fica só a primeira leitura da sequência', () => {
+  const serie = [1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 4].map((v, i) => ({ data_hora_local: `2026-12-12T${String(10 + i).padStart(2, '0')}:00:00`, valor_cm: v }));
+  const { validos, parada } = limparSerieFurg(serie);
+  assert.deepEqual(validos.map((p) => p.valor_cm), [1, 2, 3, 3, 3, 4]); // 3 repetições ainda contam como leitura
+  assert.equal(validos[1].data_hora_local, '2026-12-12T11:00:00');
+  assert.deepEqual(parada, { desde: '2026-12-12T18:00:00', valor_cm: 4, repeticoes: 5 });
+  assert.equal(limparSerieFurg(serie.slice(0, 8)).parada, null); // a sequência do meio não marca o sensor como parado agora
+  // a leitura única mais nova que a série entra no fim
+  const c = combinarFurg({ valor_cm: 4, data_hora_local: '2026-12-13T00:00:00' }, serie.map((p) => ({ data: p.data_hora_local + '.000Z', valor: p.valor_cm })));
+  assert.equal(c.parada.repeticoes, 6);
+  assert.deepEqual(combinarFurg({ valor_cm: 4, data_hora_local: 'x' }, null), { valor_cm: 4, data_hora_local: 'x', serie: [], parada: null });
+});
+
+test('fontes: sensor parado => status "parada", série sem as repetições; sem série a leitura continua valendo', async () => {
+  const serie = fixture('furg-sensor7-grafico.json').map((p, i, l) => (i >= l.length - 4 ? { ...p, valor: 11.9 } : p));
+  const parada = criarFontes({ arquivoCache: null, env: {}, fetchImpl: fetchFalso([], { serie }), registrar: () => {}, agora: () => AGORA });
+  const avisos = [];
+  parada.onAtualizar((nome) => avisos.push(nome));
+  assert.equal(await parada.lerAgora('furg'), true);
+  assert.deepEqual(avisos, ['furg']);
+  const v = parada.aoVivo().furg;
+  assert.equal(v.status, 'parada');
+  assert.equal(v.parada_desde, '2026-12-12T21:00:00');
+  assert.equal(v.repeticoes, 4);
+  assert.deepEqual(parada.status().furg, 'parada');
+  assert.equal(parada.serieFurg().at(-1).data_hora_local, '2026-12-12T21:00:00');
+
+  const linhas = [];
+  const semSerie = criarFontes({ arquivoCache: null, env: {}, fetchImpl: fetchFalso([], { falhar: [URL_FURG_SERIE] }), registrar: (t) => linhas.push(t), agora: () => AGORA });
+  assert.equal(await semSerie.lerAgora('furg'), true);
+  assert.equal(semSerie.aoVivo().furg.status, 'ok');
+  assert.deepEqual(semSerie.serieFurg(), []);
+  assert.ok(linhas.some((t) => t.includes('série de 5 dias indisponível')));
 });

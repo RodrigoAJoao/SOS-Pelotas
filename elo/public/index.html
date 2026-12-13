@@ -230,7 +230,7 @@ function noticesForMe(){
 function messageParts(b){
  const q=lastVersion(b),z=geo.zones.find(z=>z.code===b.code)
  const zone=b.code==='all'?'Pelotas':z?z.name+' · '+b.code.split('.')[0]:({AR:'Areal',BA:'Barragem',CE:'Centro',FR:'Fragata',LA:'Laranjal',SG:'São Gonçalo',TV:'Três Vendas'})[b.code]||'Pelotas'
- const label=['Aviso','Alerta moderado','Alerta severo','Alerta extremo'][q.severity]||'Aviso'
+ const label=['Gravidade não informada','Gravidade moderada','Gravidade severa','Gravidade extrema'][q.severity]||'Gravidade não informada'
  const title=label+' · '+['Inundação','Vendaval','Chuva intensa','Outro risco'][b.kind]
  const time=new Date(b.until+'-03:00').toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})
  return {title,zone,time,extreme:q.severity===3,rev:revision(b),updated:b.versions.length>1,source:q.source}

@@ -58,6 +58,9 @@ test('com GESTOR_PIN, gravar sem PIN ou com PIN errado dá 401; com o PIN certo 
   assert.equal((await pedir('POST', '/api/nivel', { corpo: { valor_m: 1 } })).status, 401);
   assert.equal((await pedir('DELETE', '/api/nivel')).status, 401);
   assert.equal((await pedir('POST', '/api/resumo', { corpo: {} })).status, 401);
+  // rotas da análise de impacto (vindas da main) também exigem o PIN
+  assert.equal((await pedir('POST', '/api/impacto', { corpo: { alerta_id: 'a1' } })).status, 401);
+  assert.equal((await pedir('POST', '/api/impacto/aprovar', { corpo: { id: 'x', aprovado_por: 'A' } })).status, 401);
 });
 
 test('leitura pública: estado sem PIN e com CORS liberado para o app (APK); gravação sem CORS', async () => {
