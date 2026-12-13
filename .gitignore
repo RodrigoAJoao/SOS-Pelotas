@@ -1,0 +1,41 @@
+# Kit do HackaPel: arquivos grandes e com dados pessoais (CPF, endereços)
+*.zip
+*.tif
+*.tiff
+*.ovr
+*.xlsx
+*.kmz
+*.kml
+kit/
+dados/brutos/
+
+# Saídas grandes geradas pelos scripts
+*.pmtiles
+*.gpkg
+dados/saida/
+
+# Segredos e configuração local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Node
+node_modules/
+dist/
+
+# PocketBase (banco local)
+pb_data/
+
+# Sistema
+.DS_Store
+Thumbs.db
