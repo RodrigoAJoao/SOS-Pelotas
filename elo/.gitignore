@@ -1,0 +1,4 @@
+dados/saida/
+data/estado.json
+data/cache-fontes.json
+*.log

@@ -1,0 +1,20 @@
+{"gerado_em":"2026-12-13T00:00:00+00:00",
+"fontes":["ARQUIVO DE EXEMPLO para teste da tela Minha rua. Ruas e números inventados. Não usar em operação."],
+"referencia_altura":"exemplo, sem referência",
+"colunas":["id","nome","code","n_domicilios","sem_altura_n","terreno_min_m","terreno_p10_m","terreno_mediana_m","variacao_m","atras_dique","pct_atras_dique","alagou_2024_n","alagou_2024_pct","lat","lon"],
+"ruas":[
+[1,"RUA EXEMPLO A","CE.3.1",120,0,2.2,2.4,2.7,0.5,0,0,0,0,-31.7654,-52.34],
+[2,"RUA EXEMPLO A","FR.1.4",40,0,9.5,9.8,10.1,0.6,0,0,0,0,-31.75,-52.38],
+[3,"RUA EXEMPLO B","CE.3.2",80,0,1.9,2.1,2.3,0.4,1,100,28,35.5,-31.76,-52.3384],
+[4,"RUA EXEMPLO C","LA.1.1",30,30,null,null,null,null,0,0,0,0,-31.78,-52.34],
+[5,"AVENIDA EXEMPLO D","CE.3.1",200,0,2.9,3.2,4.6,2.6,0,0,25,12.5,-31.7612,-52.3412],
+[6,"RUA EXEMPLO SAO JOAO","CE.4.3",60,0,2.6,2.8,3.0,0.7,0,30,0,0,-31.779,-52.335],
+[7,"RUA QUINZE DE EXEMPLO","CE.3.3",55,0,6.0,6.3,6.6,0.8,0,0,0,0,-31.768,-52.342],
+[8,"TRAVESSA EXEMPLO E","",12,0,5.0,5.2,5.4,0.3,0,0,0,0,-31.74,-52.33],
+[9,"RUA EXEMPLO F","CE.1.2",70,0,12.8,13.1,13.4,0.6,0,0,0,0,-31.747,-52.344],
+[10,"RUA EXEMPLO G","CE.2.4",64,0,4.8,5.0,5.1,0.9,0,0,0,0,-31.7516,-52.3448],
+[11,"RUA EXEMPLO H","FR.1.2",33,0,7.9,8.1,8.4,0.4,0,0,0,0,-31.752,-52.39],
+[12,"RUA EXEMPLO I","LA.2.4",21,0,11.7,11.9,12.3,0.6,0,0,0,0,-31.7621,-52.263],
+[13,"RUA EXEMPLO J","SG.1.1",18,0,2.0,2.3,2.5,0.3,1,100,0,0,-31.7778,-52.3269],
+[14,"RUA EXEMPLO K <b>&</b> \"TESTE\"","CE.3.1",9,0,3.9,4.0,4.2,0.2,0,0,0,0,-31.766,-52.341]
+]}

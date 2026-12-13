@@ -1,0 +1,540 @@
+{
+"origem": "objeto geo.zones do app Elo (launch_script.js); codigos iguais ao <name> de Bairros.kml",
+"zonas": [
+{
+"code": "TV.2.2",
+"nome": "Leopoldo Brod",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.5.3",
+"nome": "Cohab Lindóia",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.5.4",
+"nome": "Lindóia",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.6.1",
+"nome": "Municipários",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.7.2",
+"nome": "Tablada",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.7.5",
+"nome": "Bairro Jardim",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.8.2",
+"nome": "Itamaraty",
+"macro": "Três Vendas"
+},
+{
+"code": "AR.2.1",
+"nome": "Arco-Íris",
+"macro": "Areal"
+},
+{
+"code": "AR.3.4",
+"nome": "Obelisco",
+"macro": "Areal"
+},
+{
+"code": "AR.3.6",
+"nome": "Vasco Pires",
+"macro": "Areal"
+},
+{
+"code": "AR.4.4",
+"nome": "Hortêncio Rosa",
+"macro": "Areal"
+},
+{
+"code": "AR.4.3",
+"nome": "Baronesa",
+"macro": "Areal"
+},
+{
+"code": "LA.2.4",
+"nome": "Vila Assumpção",
+"macro": "Laranjal"
+},
+{
+"code": "SG.3.2",
+"nome": "Navegantes",
+"macro": "São Gonçalo"
+},
+{
+"code": "SG.3.3",
+"nome": "Fátima",
+"macro": "São Gonçalo"
+},
+{
+"code": "SG.3.5",
+"nome": "Ambrósio Perret",
+"macro": "São Gonçalo"
+},
+{
+"code": "SG.3.6",
+"nome": "Balsa",
+"macro": "São Gonçalo"
+},
+{
+"code": "CE.2.3",
+"nome": "Colina do Sol",
+"macro": "Centro"
+},
+{
+"code": "CE.2.4",
+"nome": "Vila Castilhos",
+"macro": "Centro"
+},
+{
+"code": "CE.1.3",
+"nome": "Cohabpel",
+"macro": "Centro"
+},
+{
+"code": "CE.1.4",
+"nome": "Luz",
+"macro": "Centro"
+},
+{
+"code": "CE.3.1",
+"nome": "Catedral",
+"macro": "Centro"
+},
+{
+"code": "CE.4.1",
+"nome": "Baixada",
+"macro": "Centro"
+},
+{
+"code": "CE.4.3",
+"nome": "Porto",
+"macro": "Centro"
+},
+{
+"code": "FR.1.1",
+"nome": "Distrito Industrial II",
+"macro": "Fragata"
+},
+{
+"code": "FR.1.4",
+"nome": "Cohab Fragata",
+"macro": "Fragata"
+},
+{
+"code": "FR.3.2",
+"nome": "Cohab Guabiroba",
+"macro": "Fragata"
+},
+{
+"code": "FR.3.4",
+"nome": "Rodoviária",
+"macro": "Fragata"
+},
+{
+"code": "FR.3.1",
+"nome": "Vazio Urbano",
+"macro": "Fragata"
+},
+{
+"code": "FR.2.1",
+"nome": "Gotuzzo",
+"macro": "Fragata"
+},
+{
+"code": "FR.2.3",
+"nome": "Parque Souza Soares",
+"macro": "Fragata"
+},
+{
+"code": "FR.4.3",
+"nome": "Fragata Sul",
+"macro": "Fragata"
+},
+{
+"code": "FR.6.2",
+"nome": "Simões Lopes",
+"macro": "Fragata"
+},
+{
+"code": "BA.2.2",
+"nome": "Vila Governaço",
+"macro": "Barragem"
+},
+{
+"code": "TV.1.1",
+"nome": "Vila Princesa",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.1.2",
+"nome": "Vazio Urbano",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.1.3",
+"nome": "Vazio Urbano",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.2.1",
+"nome": "Sítio Floresta",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.3.1",
+"nome": "Sanga Funda",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.3.2",
+"nome": "Exército",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.3.3",
+"nome": "Getúlio Vargas",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.3.4",
+"nome": "Pestano",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.5.2",
+"nome": "Vila Peres",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.5.1",
+"nome": "Vila Jacob Brod",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.5.5",
+"nome": "Santa Terezinha",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.4.2",
+"nome": "Santa Rita",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.4.1",
+"nome": "Cohab Pestano",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.6.2",
+"nome": "Aeroporto",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.7.1",
+"nome": "Quatro de Agosto",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.7.3",
+"nome": "Santos Dumont",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.7.4",
+"nome": "Agrícola",
+"macro": "Três Vendas"
+},
+{
+"code": "TV.8.1",
+"nome": "Silveira",
+"macro": "Três Vendas"
+},
+{
+"code": "AR.1.1",
+"nome": "Vazio Urbano",
+"macro": "Areal"
+},
+{
+"code": "AR.1.2",
+"nome": "Vazio Urbano",
+"macro": "Areal"
+},
+{
+"code": "AR.2.2",
+"nome": "Vazio Urbano",
+"macro": "Areal"
+},
+{
+"code": "AR.3.8",
+"nome": "Jardim Europa",
+"macro": "Areal"
+},
+{
+"code": "AR.3.1",
+"nome": "Solar da Figueira",
+"macro": "Areal"
+},
+{
+"code": "AR.3.3",
+"nome": "Dunas",
+"macro": "Areal"
+},
+{
+"code": "AR.3.5",
+"nome": "Bom Jesus",
+"macro": "Areal"
+},
+{
+"code": "AR.3.2",
+"nome": "Darcy Ribeiro",
+"macro": "Areal"
+},
+{
+"code": "AR.4.1",
+"nome": "Carpena",
+"macro": "Areal"
+},
+{
+"code": "AR.4.2",
+"nome": "Cohab Areal",
+"macro": "Areal"
+},
+{
+"code": "SG.3.1",
+"nome": "Village",
+"macro": "São Gonçalo"
+},
+{
+"code": "SG.3.4",
+"nome": "Parque Urbano III",
+"macro": "São Gonçalo"
+},
+{
+"code": "SG.2.2",
+"nome": "Cruzeiro",
+"macro": "São Gonçalo"
+},
+{
+"code": "SG.2.1",
+"nome": "Umuharama",
+"macro": "São Gonçalo"
+},
+{
+"code": "SG.1.2",
+"nome": "Vazio Urbano",
+"macro": "São Gonçalo"
+},
+{
+"code": "AR.3.7",
+"nome": "Areal Fundos",
+"macro": "Areal"
+},
+{
+"code": "LA.2.1",
+"nome": "Vazio Urbano",
+"macro": "Laranjal"
+},
+{
+"code": "LA.2.3",
+"nome": "Recanto de Portugal",
+"macro": "Laranjal"
+},
+{
+"code": "LA.2.5",
+"nome": "Las Acácias",
+"macro": "Laranjal"
+},
+{
+"code": "LA.2.2",
+"nome": "São Conrado Vila Bela",
+"macro": "Laranjal"
+},
+{
+"code": "LA.3.5",
+"nome": "Pontal",
+"macro": "Laranjal"
+},
+{
+"code": "LA.3.3",
+"nome": "Vila Mariana",
+"macro": "Laranjal"
+},
+{
+"code": "LA.3.1",
+"nome": "Colina Verde",
+"macro": "Laranjal"
+},
+{
+"code": "LA.3.4",
+"nome": "Valverde",
+"macro": "Laranjal"
+},
+{
+"code": "LA.1.3",
+"nome": "Costa Verde",
+"macro": "Laranjal"
+},
+{
+"code": "LA.1.1",
+"nome": "Balneário dos Prazeres",
+"macro": "Laranjal"
+},
+{
+"code": "LA.1.2",
+"nome": "Vazio Urbano",
+"macro": "Laranjal"
+},
+{
+"code": "CE.1.1",
+"nome": "Parque Gonzaga",
+"macro": "Centro"
+},
+{
+"code": "CE.1.2",
+"nome": "Treptow",
+"macro": "Centro"
+},
+{
+"code": "CE.3.2",
+"nome": "Estação",
+"macro": "Centro"
+},
+{
+"code": "CE.3.3",
+"nome": "Comércio Intensivo",
+"macro": "Centro"
+},
+{
+"code": "CE.4.2",
+"nome": "Caieira",
+"macro": "Centro"
+},
+{
+"code": "CE.4.4",
+"nome": "Doquinhas",
+"macro": "Centro"
+},
+{
+"code": "CE.2.1",
+"nome": "Pedro Moacyr",
+"macro": "Centro"
+},
+{
+"code": "CE.2.5",
+"nome": "Cerquinha",
+"macro": "Centro"
+},
+{
+"code": "FR.6.1",
+"nome": "Padre Réus",
+"macro": "Fragata"
+},
+{
+"code": "FR.4.2",
+"nome": "Vila Hilda",
+"macro": "Fragata"
+},
+{
+"code": "FR.4.1",
+"nome": "Verona",
+"macro": "Fragata"
+},
+{
+"code": "FR.6.3",
+"nome": "Ceval",
+"macro": "Fragata"
+},
+{
+"code": "FR.5.2",
+"nome": "Vazio Urbano",
+"macro": "Fragata"
+},
+{
+"code": "FR.5.1",
+"nome": "Vazio Urbano",
+"macro": "Fragata"
+},
+{
+"code": "FR.2.2",
+"nome": "Sto Antônio de Pádua",
+"macro": "Fragata"
+},
+{
+"code": "FR.3.3",
+"nome": "Fraget",
+"macro": "Fragata"
+},
+{
+"code": "FR.2.4",
+"nome": "Fragata Norte",
+"macro": "Fragata"
+},
+{
+"code": "FR.1.2",
+"nome": "Tocos",
+"macro": "Fragata"
+},
+{
+"code": "BA.2.1",
+"nome": "Distrito Industrial I",
+"macro": "Barragem"
+},
+{
+"code": "BA.2.4",
+"nome": "Distrito Industrial III",
+"macro": "Barragem"
+},
+{
+"code": "BA.1.1",
+"nome": "Parque Urbano I",
+"macro": "Barragem"
+},
+{
+"code": "BA.1.2",
+"nome": "Parque Urbano II",
+"macro": "Barragem"
+},
+{
+"code": "BA.2.3",
+"nome": "Vazio Urbano",
+"macro": "Barragem"
+},
+{
+"code": "FR.1.3",
+"nome": "Virgílio Costa",
+"macro": "Fragata"
+},
+{
+"code": "BA.1.3",
+"nome": "Barragem",
+"macro": "Barragem"
+},
+{
+"code": "CE.2.2",
+"nome": "Vazio Urbano",
+"macro": "Centro"
+},
+{
+"code": "LA.3.2",
+"nome": "Santo Antônio",
+"macro": "Laranjal"
+},
+{
+"code": "SG.1.1",
+"nome": "Marina",
+"macro": "São Gonçalo"
+}
+]
+}

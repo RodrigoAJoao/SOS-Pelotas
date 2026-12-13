@@ -39,3 +39,6 @@ pb_data/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Chave da IA e outros arquivos de ambiente (ex.: secret.env)
+*.env
