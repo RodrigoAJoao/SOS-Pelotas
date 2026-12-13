@@ -1,5 +1,5 @@
 {
-  "name": "elo-cloudflare",
+  "name": "sos-pelotas-cloudflare",
   "version": "0.1.0",
   "private": true,
   "description": "Elo Pelotas na Cloudflare: Worker com as rotas de ../server/api.js, arquivos de ../public e banco D1",

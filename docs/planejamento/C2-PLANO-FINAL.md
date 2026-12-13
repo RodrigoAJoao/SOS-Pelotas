@@ -17,7 +17,7 @@
 - **Entrou** o fluxo de IA em três partes, com as quatro funções (seções 3 a 6), e a hospedagem da IA (seção 7).
 - **A previsão por IA continua fora.** O nível previsto vem do boletim da FURG; a IA só lê o boletim.
 - **Voltou o mapa por nível**, feito com o modelo de terreno (MDT). A versão anterior deixava isso para depois por causa do tamanho do arquivo e da referência de altura. As medições da seção 4 reduzem os dois riscos.
-- **O protótipo `Elo-Seguranca.html` é a base.** A seção 9 lista o que ele já tem e o que falta.
+- **O protótipo `Elo-Seguranca.html` (hoje `sos-pelotas/prototipo/prototipo.html`) é a base.** A seção 9 lista o que ele já tem e o que falta.
 - **Saíram** o pedido de ajuda estruturado por IA e a comparação com o `PLANO-HACKAPEL.md` completo. Estão na versão anterior.
 
 ## 2. O produto

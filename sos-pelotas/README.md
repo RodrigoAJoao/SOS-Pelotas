@@ -1,40 +1,58 @@
-# Elo
+# SOS Pelotas · guia técnico
 
-App de informação em emergência climática para Pelotas (HackaPel 2026). O morador vê a situação da rua dele, com ou sem internet; a Defesa Civil vê quantas casas cada nível de água alcança e publica alertas.
+App de informação em emergência climática para Pelotas (HackaPel 2026). O morador vê a situação da rua dele, com ou sem internet; a Defesa Civil vê quantas casas cada nível de água alcança e publica alertas. Visão geral do projeto: [README da raiz](../README.md).
 
-Na tela, o app se chama **SOS Pelotas**. O tema (cores azul-marinho e dourado, logo `public/sos.svg` e nome) veio da branch `interface`, do Jonas, e entra só pelo gerador: `desmembrar-elo.mjs` troca as cores pela tabela `tema-sos.json`, põe o logo e o nome e liga `public/sos.css`. As margens e o arredondamento daquela branch não entraram. As cores dos alertas e das categorias de local não mudam.
+O projeto começou com o nome **Elo**, e alguns nomes internos continuam assim de propósito: `window.eloApp`/`eloExt`, as chaves `elo-*` guardadas no aparelho (trocar apagaria a localização salva de quem já usa), o cache `elo-v*` do `sw.js`, o banco D1 `elo-pelotas`, a variável `ELO_API` e o id do APK `br.com.elopelotas.app` (trocar criaria outro app no Android).
+
+O tema (cores azul-marinho e dourado, logo `public/sos.svg` e nome) veio da branch `interface`, do Jonas, e entra só pelo gerador: `gerar-paginas.mjs` troca as cores pela tabela `tema-sos.json`, põe o logo e o nome e liga `public/sos.css`. As cores dos alertas e das categorias de local não mudam.
 
 ## Rodar
 
 Precisa só do Node 22. Não há dependências para instalar.
 
 ```
-cd elo
-npm start
+cd sos-pelotas
+npm run start:sem-ia     # sem IA
+npm start                # com IA: lê ../secret.env (OPENROUTER_API_KEY, AI_MODEL)
 ```
 
-- Abre em `http://127.0.0.1:8787`, na escolha de perfil. Link direto do morador: `http://127.0.0.1:8787/?p=cidadao-app`; do gestor: `?p=gestor-pc`.
+- Abre em `http://127.0.0.1:8787`, direto no app do cidadão. Painel do gestor: `http://127.0.0.1:8787/?p=gestor` (ou `gestor-pc` / `gestor-app` para forçar o formato).
 - Sem `GESTOR_PIN`, o painel do gestor grava sem senha, mas só a partir do próprio computador (pedidos com cabeçalho de proxy ou de outro endereço são recusados).
-- Na internet (ou em qualquer `HOST` que não seja 127.0.0.1), o servidor só abre com `GESTOR_PIN` de pelo menos 8 caracteres (use 12 ou mais, misturando letras e números). O painel pede o PIN na primeira publicação.
-- Atrás da hospedagem (proxy), defina `TRUST_PROXY_HOPS` com o número de proxies na frente (1 no Render) para o limite de tentativas de PIN usar o endereço real de quem tenta. Sem isso, `X-Forwarded-For` é ignorado.
+- Em qualquer `HOST` que não seja 127.0.0.1, o servidor só abre com `GESTOR_PIN` de pelo menos 8 caracteres (use 12 ou mais). O painel pede o PIN na primeira publicação.
+- Atrás de um proxy, defina `TRUST_PROXY_HOPS` com o número de proxies na frente, para o limite de tentativas de PIN usar o endereço real de quem tenta. Sem isso, `X-Forwarded-For` é ignorado.
 - `public/js/config.js` (`window.ELO_API`) diz ao app onde está o servidor. Vazio: o mesmo endereço do site. No APK, o endereço `https://` do servidor hospedado.
-- A chave da IA vem de `../secret.env` (`OPENROUTER_API_KEY`, `AI_MODEL`). Sem chave, `npm run start:sem-ia`: o resumo sai de um texto-modelo.
+- Sem chave de IA, o resumo e a análise de impacto saem de um texto-modelo.
 - `HOST` e `PORT` mudam o endereço. `DCRS_ATIVO=1` liga a leitura da rede da Defesa Civil RS (só com autorização deles).
-- Testes do servidor: `npm test`.
+- Testes: `npm test`.
+
+## Comandos (em `sos-pelotas/`)
+
+| Comando | O que faz |
+|---|---|
+| `npm run start:sem-ia` / `npm start` | Servidor local em `http://127.0.0.1:8787` |
+| `npm test` | Testes do servidor, do Worker e dos módulos do app |
+| `npm run paginas` | Gera `public/index.html`, `morador.html` e `gestor.html` a partir do protótipo |
+| `npm run deploy` | Gera as páginas e publica os dois Workers na Cloudflare (precisa de `npm install` e `npx wrangler login` em `cloudflare/`) |
+| `npm run apk` | Gera as páginas e o APK de teste apontando para `https://sos.pelotas.workers.dev` (precisa de `npm install` em `apk/` e do Android SDK) |
 
 ## Pastas
 
 | Pasta | O que tem |
 |---|---|
-| `public/` | O app. `index.html` (escolha de perfil), `morador.html`, `gestor.html`, `js/` (módulos novos), `sw.js` (cópia offline), `dados/` (tabelas) |
-| `server/` | Servidor: arquivos estáticos, estado compartilhado, fontes ao vivo (FURG, INMET), resumo por IA com conferência |
-| `dados/` | `gerar_tabelas.py`: gera `public/dados/ruas.json` e `cenario.json` a partir do kit do evento |
-| `data/` | Estado e cache do servidor (não vai para o git). Apagar `data/estado.json` zera alertas, abrigos e nível |
+| `prototipo/` | `prototipo.html`, o protótipo original de uma página só: fonte das páginas geradas |
+| `gerar-paginas.mjs` | O gerador: aplica ajustes no protótipo e grava as três páginas em `public/` |
+| `public/` | O app. `index.html` (abre o perfil), `morador.html`, `gestor.html`, `js/` (módulos novos), `sw.js` (cópia offline), `manifest.webmanifest` e `icones/` (PWA), `dados/` (tabelas) |
+| `server/` | Servidor Node: rotas em `api.js` (as mesmas do Worker), estado compartilhado, fontes ao vivo (FURG, INMET), IA com conferência; testes em `server/test/` |
+| `cloudflare/` | Worker da Cloudflare (`src/index.js`, banco D1 em `src/armazem-d1.js`, `wrangler.jsonc`) |
+| `apk/` | Projeto Capacitor do APK Android (`preparar.mjs` monta `www/` a partir de `public/`) |
+| `dados/` | Scripts que geram as tabelas de `public/dados/` a partir do kit do evento e do OpenStreetMap |
+| `data/` | Estado e cache do servidor local (não vão para o git) e `fixtures/` dos testes. Apagar `data/estado.json` zera alertas, abrigos e nível |
+| `tema-sos.json` | Cores do tema SOS Pelotas |
 
-`public/index.html`, `morador.html` e `gestor.html` são gerados a partir do protótipo original:
+`public/index.html`, `morador.html` e `gestor.html` são gerados a partir do protótipo:
 
 ```
-node desmembrar-elo.mjs ../Elo-Seguranca.html public
+npm run paginas   # = node gerar-paginas.mjs (lê prototipo/prototipo.html, grava em public/)
 ```
 
 Não edite esses três à mão: mude o protótipo ou o script e gere de novo. O código novo fica em `public/js/`.
@@ -42,19 +60,19 @@ Não edite esses três à mão: mude o protótipo ou o script e gere de novo. O 
 ## Regerar as tabelas
 
 ```
-cd elo/dados
+cd sos-pelotas/dados
 python -I gerar_tabelas.py
 ```
 
-Lê o material de apoio do evento (pasta `HackaPel 2026 - Material de Apoio` na raiz, ou `--kit <pasta>`). Leva cerca de 30 segundos e usa só a biblioteca padrão do Python.
+Lê o material de apoio do evento (pasta `material-hackapel` na raiz, ou `--kit <pasta>`). Precisa do kit completo: o modelo de terreno (`.tif`) e as planilhas (`Dados planilhas/`, com endereços do Censo) não vão para o git; peça a pasta do evento a quem tem e ponha os arquivos em `material-hackapel/`. Leva cerca de 30 segundos e usa só a biblioteca padrão do Python.
 
-Postos de combustível, igrejas e mercados da aba Abrigo vêm do OpenStreetMap (© colaboradores do OpenStreetMap, licença ODbL), em `dados/locais_osm.json`. Para atualizar, rode a consulta Overpass descrita no topo de `dados/gerar_locais_osm.mjs`, salve a resposta e rode `node dados/gerar_locais_osm.mjs <resposta.json>` em `elo/`; depois gere as páginas de novo. São locais de referência, sem confirmação de que acolhem pessoas.
+Postos de combustível, igrejas e mercados da aba Abrigo vêm do OpenStreetMap (© colaboradores do OpenStreetMap, licença ODbL), em `dados/locais_osm.json`. Para atualizar, rode a consulta Overpass descrita no topo de `dados/gerar_locais_osm.mjs`, salve a resposta e rode `node dados/gerar_locais_osm.mjs <resposta.json>` em `sos-pelotas/`; depois gere as páginas de novo. São locais de referência, sem confirmação de que acolhem pessoas.
 
-Abaixo do nome de cada local aparece a rua e o bairro. O bairro vem do mapa; a rua é a do endereço do Censo 2022 (IBGE) mais próximo do local, até 120 m, e pode sair a rua do lado num local de esquina. Os nomes ficam em `dados/ruas_locais.json` (só o nome da rua, sem número), gerado por `python -I gerar_ruas_locais.py` em `elo/dados/` a partir de `dados/saida/domicilios.csv`; o gerador das páginas lê esse arquivo. Abrigos cadastrados pelo gestor mostram o endereço informado e o bairro.
+Abaixo do nome de cada local aparece a rua e o bairro. O bairro vem do mapa; a rua é a do endereço do Censo 2022 (IBGE) mais próximo do local, até 120 m, e pode sair a rua do lado num local de esquina. Os nomes ficam em `dados/ruas_locais.json` (só o nome da rua, sem número), gerado por `python -I gerar_ruas_locais.py` em `sos-pelotas/dados/` a partir de `dados/saida/domicilios.csv`; o gerador das páginas lê esse arquivo. Abrigos cadastrados pelo gestor mostram o endereço informado e o bairro.
 
 Com alerta ativo para o local da pessoa, a aba Contatos mostra um botão para cada alerta, acima das Orientações, na cor da gravidade (rosa moderada, laranja severa, vermelho extrema); tocar abre o alerta. A aba Mapa não tem mais esses botões.
 
-Os chamados de ajuda das abas Mapa e Info do gestor são fictícios, gerados por `node dados/gerar_chamados_exemplo.mjs` (rodar em `elo/`) em `public/dados/exemplo/chamados.json`. O formato (protocolo, bairro, tipo, prioridade, status, pessoas) é uma proposta para a integração com a triagem por WhatsApp; para usar dados reais, troque a origem em `public/js/chamados.js`.
+Os chamados de ajuda das abas Mapa e Info do gestor são fictícios, gerados por `node dados/gerar_chamados_exemplo.mjs` (rodar em `sos-pelotas/`) em `public/dados/exemplo/chamados.json`. O formato (protocolo, bairro, tipo, prioridade, status, pessoas) é uma proposta para a integração com a triagem por WhatsApp; para usar dados reais, troque a origem em `public/js/chamados.js`.
 
 ## Histórico de alagamentos (aba Mapa)
 
@@ -74,7 +92,7 @@ Só entram alagamentos que aconteceram, com data e lugar escritos numa fonte pú
 
 O servidor roda de graça num Worker da Cloudflare (pasta `cloudflare/`), sempre ligado, em `https://sos.pelotas.workers.dev` (Worker `sos`; `pelotas` é o subdomínio da conta). As rotas são as mesmas do servidor Node (`server/api.js`); os arquivos do app (`public/`) saem direto da Cloudflare; alertas, abrigos, nível, cache das fontes e resumos à espera ficam num banco D1. A cada 10 minutos uma tarefa agendada lê FURG e INMET.
 
-Primeira vez (dentro de `elo/cloudflare`):
+Primeira vez (dentro de `sos-pelotas/cloudflare`):
 
 ```
 npm install
@@ -87,7 +105,7 @@ npm run deploy:todos   # sos (cidadão) e sos-gestor
 
 São dois Workers com o mesmo código e o mesmo banco: `sos` (cidadão, `https://sos.pelotas.workers.dev`, sem PIN: só lê, e o painel do gestor não abre nele) e `sos-gestor` (`https://sos-gestor.pelotas.workers.dev`, abre direto no painel; a tarefa de 10 minutos fica só no `sos`). Depois, a cada mudança: `npm run deploy:todos` (gere as páginas antes, se mexeu no protótipo). Para testar no computador com o motor da Cloudflare: `npm run dev` (PIN de teste em `.dev.vars`, que não vai para o git).
 
-O app instalado (APK) usa esse endereço: em `apk/`, `ELO_API=https://sos.pelotas.workers.dev npm run apk`.
+O app instalado (APK) usa esse endereço: `npm run apk` já aponta para ele.
 
 Segurança na Cloudflare:
 - Sem `GESTOR_PIN`, ou com PIN de menos de 8 caracteres, o Worker não grava nada. Use 12 ou mais, misturando letras e números.
@@ -99,10 +117,10 @@ Limites do plano grátis: 100 mil chamadas de API por dia e 100 mil gravações 
 
 ## App instalado (PWA e APK)
 
-- PWA: `public/manifest.webmanifest`, os ícones em `public/icones/` e o convite para instalar (`js/instalar.js`: passo a passo no iPhone, botão "Instalar" no Android). O app instalado abre direto no cidadão; no site, a escolha de perfil continua.
-- APK (Android, com Capacitor, pasta `apk/`): `npm install` e depois `ELO_API=https://<endereço do servidor> npm run apk` (no PowerShell: `$env:ELO_API='https://...'; npm run apk`). O `preparar.mjs` copia `public/` inteiro para dentro do APK, sem o `sw.js`, e grava `js/config.js` com o endereço do servidor e `window.ELO_APK = true`. Gere as páginas antes, se mexeu no protótipo.
+- PWA: `public/manifest.webmanifest`, os ícones em `public/icones/` e o convite para instalar (`js/instalar.js`: passo a passo no iPhone, botão "Instalar" no Android). O site e o app instalado abrem direto no cidadão; o painel do gestor fica em `https://sos-gestor.pelotas.workers.dev`.
+- APK (Android, com Capacitor, pasta `apk/`): `npm install` e depois `npm run apk`, que usa o servidor publicado (`https://sos.pelotas.workers.dev`). Outro servidor: `ELO_API=https://... npm run apk` (no PowerShell: `$env:ELO_API='https://...'; npm run apk`). Funciona no Linux e no Windows (`apk/gradle.mjs` chama `./gradlew` ou `gradlew.bat`). O `preparar.mjs` copia `public/` inteiro para dentro do APK, sem o `sw.js`, e grava `js/config.js` com o endereço do servidor e `window.ELO_APK = true`. Gere as páginas antes, se mexeu no protótipo.
 - O APK conversa com o servidor hospedado: publique o servidor de novo (`npm run deploy:todos` em `cloudflare/`) antes de gerar o APK, para os dois estarem na mesma versão.
-- Os ícones do Android em `apk/android/app/src/main/res/` ainda são os padrão do Capacitor; dá para gerá-los a partir de `public/icones/icone-512.png`.
+- Os ícones do Android (`apk/android/app/src/main/res/mipmap-*`) foram gerados a partir de `public/icones/icone.svg`: fundo azul-escuro (`values/ic_launcher_background.xml`) e o símbolo SOS na área segura do ícone adaptável. Se o símbolo mudar, gere-os de novo.
 
 ## Análise de impacto do alerta (IA)
 

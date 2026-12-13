@@ -240,7 +240,7 @@ if (chamadoDireto) {
     process.exit(1);
   });
   app.servidor.listen(PORT, HOST, async () => {
-    console.log(`Elo ${app.versao} em http://${HOST}:${PORT}`);
+    console.log(`SOS Pelotas ${app.versao} em http://${HOST}:${PORT}`);
     console.log(app.iaConfigurada ? `IA configurada (modelo ${app.modeloIA}).` : 'IA não configurada: o resumo usa o texto-modelo.');
     console.log(process.env.GESTOR_PIN?.trim() ? 'Painel do gestor protegido pelo PIN de GESTOR_PIN.' : 'Painel do gestor sem PIN (só neste computador).');
     await app.fontes.iniciar();

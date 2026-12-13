@@ -1,4 +1,4 @@
-// Testes do Worker da Cloudflare (elo/cloudflare/src): arquivos, rotas, PIN, banco D1 e tarefa agendada.
+// Testes do Worker da Cloudflare (sos-pelotas/cloudflare/src): arquivos, rotas, PIN, banco D1 e tarefa agendada.
 // O D1 e os arquivos (ASSETS) são simulados em memória; o código das rotas é o mesmo do servidor Node (api.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';

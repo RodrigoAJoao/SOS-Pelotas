@@ -8,10 +8,10 @@ Entradas:
   saida/domicilios.csv      endereços do kit (gerado por gerar_tabelas.py; fica fora do git)
   ../public/index.html      lista de locais do app (array points=[[tipo, nome, code, x, y, hist], ...])
 Saída:
-  ruas_locais.json          {"ruas": {"x,y": "Rua ..."}}, lido por desmembrar-elo.mjs
+  ruas_locais.json          {"ruas": {"x,y": "Rua ..."}}, lido por gerar-paginas.mjs
 
 Nada pessoal sai daqui: só o nome da rua, sem número.
-Rodar em elo/dados/:  python -I gerar_ruas_locais.py
+Rodar em sos-pelotas/dados/:  python -I gerar_ruas_locais.py
 """
 from __future__ import annotations
 

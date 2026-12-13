@@ -4,7 +4,7 @@ Uso (Python 3.13, so biblioteca padrao):
     set PYTHONIOENCODING=utf-8
     python -I gerar_tabelas.py               # tudo: le o kit, amostra o MDT, grava CSV e JSON
     python -I gerar_tabelas.py --so-agregar  # refaz so os JSON a partir dos CSV de saida/
-    python -I gerar_tabelas.py --kit "C:/caminho/HackaPel 2026 - Material de Apoio"
+    python -I gerar_tabelas.py --kit "C:/caminho/material-hackapel"
 
 Etapa 1 (amostragem), grava intermediarios que NAO vao para o cliente:
     saida/domicilios.csv     uma linha por endereco do IBGE (todas as especies)
@@ -35,7 +35,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
-KIT_PADRAO = AQUI.parents[1] / "HackaPel 2026 - Material de Apoio"
+KIT_PADRAO = AQUI.parents[1] / "material-hackapel"
 SAIDA = AQUI / "saida"
 PUBLICO = AQUI.parent / "public" / "dados"
 CSV_DOM = SAIDA / "domicilios.csv"

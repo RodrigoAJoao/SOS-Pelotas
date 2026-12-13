@@ -1,0 +1,18 @@
+{
+  "name": "sos-pelotas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SOS Pelotas: app de alertas de enchente e vendaval para Pelotas (páginas, servidor Node e Worker da Cloudflare)",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --env-file=../secret.env server/server.js",
+    "start:sem-ia": "node server/server.js",
+    "test": "node --test \"server/test/*.test.js\"",
+    "paginas": "node gerar-paginas.mjs",
+    "deploy": "npm run paginas && cd cloudflare && npm run deploy:todos",
+    "apk": "npm run paginas && cd apk && npm run apk"
+  }
+}

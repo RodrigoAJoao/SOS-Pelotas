@@ -1,5 +1,5 @@
 {
-  "name": "elo-apk",
+  "name": "sos-pelotas-apk",
   "version": "0.1.0",
   "private": true,
   "description": "Elo Pelotas: app Android (APK) do cidadão, feito com Capacitor a partir de ../public",
@@ -10,7 +10,7 @@
   "scripts": {
     "preparar": "node preparar.mjs",
     "sincronizar": "npm run preparar && cap sync android",
-    "apk": "npm run sincronizar && cd android && ./gradlew assembleDebug"
+    "apk": "npm run sincronizar && node gradle.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.7.1",

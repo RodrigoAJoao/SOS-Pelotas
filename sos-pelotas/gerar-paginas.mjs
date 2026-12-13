@@ -1,5 +1,8 @@
 import fs from 'node:fs';
-const SRC=process.argv[2], OUT=process.argv[3];
+import { fileURLToPath } from 'node:url';
+// gerar-paginas.mjs: monta public/index.html, morador.html e gestor.html a partir do protótipo.
+// Uso (em sos-pelotas/): npm run paginas   ou   node gerar-paginas.mjs [protótipo] [pasta de saída]
+const SRC=process.argv[2]||fileURLToPath(new URL('./prototipo/prototipo.html',import.meta.url)), OUT=process.argv[3]||fileURLToPath(new URL('./public',import.meta.url));
 const lines=fs.readFileSync(SRC,'utf8').split('\n');
 const iA=lines.findIndex(l=>l.startsWith('const admin="')), iP=lines.findIndex(l=>l.startsWith('const publicHtml="'));
 const lit=l=>JSON.parse(l.slice(l.indexOf('=')+1).replace(/;\s*$/,''));
@@ -358,5 +361,5 @@ idx=once(idx,'</style></head><body>','#launch[hidden]{display:none!important}#vi
 }
 fs.mkdirSync(OUT+'/js',{recursive:true});
 fs.writeFileSync(OUT+'/index.html',idx); fs.writeFileSync(OUT+'/gestor.html',gestor); fs.writeFileSync(OUT+'/morador.html',morador);
-for(const m of ['sync.js','situacao.js','minha-rua.js','chat.js','chamados.js','historico.js','impacto.js']){const p=OUT+'/js/'+m; if(!fs.existsSync(p)) fs.writeFileSync(p,`// ${m}: módulo do Elo (a preencher). Registra funções em window.eloExt.afterRender.\n`)}
+for(const m of ['sync.js','situacao.js','minha-rua.js','chat.js','chamados.js','historico.js','impacto.js']){const p=OUT+'/js/'+m; if(!fs.existsSync(p)) fs.writeFileSync(p,`// ${m}: módulo do SOS Pelotas (a preencher). Registra funções em window.eloExt.afterRender.\n`)}
 console.log('ok', {index:idx.length, gestor:gestor.length, morador:morador.length});

@@ -197,7 +197,7 @@ Celulares simples funcionam em rede 2G, que aguentou melhor que a internet em 20
 
 Três ideias ficam no quadrante de alto impacto e protótipo viável: T1 (fila justa), C1 (triagem com IA) e A1 (simulador de cheia). A3 (eletrodependentes) e C3 (ponto LoRa) têm impacto alto, mas dependem de dados ou hardware que não temos no evento.
 
-![17 ideias · impacto × viabilidade em 36 horas](brainstorm-img/matriz-impacto-viabilidade.png)
+![17 ideias · impacto × viabilidade em 36 horas](matriz-impacto-viabilidade.png)
 
 Impacto é a média de solução, inovação e expansão. Viabilidade é a média de protótipo em 36 horas e uso do kit. As notas são julgamento desta análise e servem para a equipe discutir e mudar.
 
@@ -225,7 +225,7 @@ Impacto é a média de solução, inovação e expansão. Viabilidade é a médi
 
 O conceito junta as três ideias do quadrante "fazer agora" (A1, C1 e T1) sobre uma base comum de endereços. Com isso, o mesmo produto responde às três perguntas e ainda cabe numa demo de dois fluxos.
 
-![Conceito recomendado · antes e depois sobre a mesma base](brainstorm-img/fluxo-conceito-recomendado.png)
+![Conceito recomendado · antes e depois sobre a mesma base](fluxo-conceito-recomendado.png)
 
 A base se calcula uma vez a partir do kit e alimenta os dois fluxos: no antes, diz quem a água vai alcançar; no depois, localiza e prioriza cada pedido.
 

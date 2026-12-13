@@ -1,6 +1,6 @@
 // Converte a resposta do OpenStreetMap (Overpass) em dados/locais_osm.json: postos de combustível,
 // igrejas e mercados de Pelotas, no formato dos locais do app: [tipo, nome, bairro, x, y, 0].
-// O desmembrar-elo.mjs junta esta lista aos locais de referência (escolas e saúde).
+// O gerar-paginas.mjs junta esta lista aos locais de referência (escolas e saúde).
 // Dados © colaboradores do OpenStreetMap, licença ODbL (https://www.openstreetmap.org/copyright).
 //
 // Consulta usada (https://overpass-api.de/api/interpreter), caixa da área do mapa do app:
@@ -10,7 +10,7 @@
 //   nwr["shop"="supermarket"](-31.812,-52.489,-31.624,-52.189);
 //   );out center tags;
 //
-// Rodar em elo/: node dados/gerar_locais_osm.mjs <resposta-overpass.json>
+// Rodar em sos-pelotas/: node dados/gerar_locais_osm.mjs <resposta-overpass.json>
 import fs from 'node:fs'
 
 const entrada = process.argv[2]

@@ -1,7 +1,7 @@
 // Gera public/dados/exemplo/chamados.json: chamados de ajuda FICTÍCIOS para a demonstração
 // (aba Mapa e aba Info do gestor). Nenhum dado real; os bairros vêm do mapa do app.
 // Formato proposto para a futura integração com a triagem por WhatsApp (Coinpel).
-// Rodar a partir de elo/: node dados/gerar_chamados_exemplo.mjs
+// Rodar a partir de sos-pelotas/: node dados/gerar_chamados_exemplo.mjs
 import fs from 'node:fs'
 
 const idx = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8')
