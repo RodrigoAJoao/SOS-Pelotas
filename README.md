@@ -4,6 +4,8 @@
 
 <h1 align="center">SOS Pelotas</h1>
 
+<p align="center"><b>Equipe Pastel de Santa Clara</b> · HackaPel 2026</p>
+
 <p align="center">
   Alertas de enchente e vendaval, guia até o abrigo e painel da Defesa Civil para Pelotas (RS).<br>
   Funciona sem internet depois da primeira abertura.
@@ -116,7 +118,7 @@ material-hackapel/    material de apoio do evento
 - Os chamados de ajuda do painel são dados de exemplo.
 - O APK é uma versão de teste, sem assinatura de loja.
 
-## Autores
+## Equipe Pastel de Santa Clara
 
 - Diogo Pereira Ribeiro
 - Jonas Roy
