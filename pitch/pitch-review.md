@@ -1,7 +1,7 @@
 # Pitch Deck Review: SOS Pelotas
 
 **Review Date:** 13/12/2026
-**Deck Version:** `SOS-Pelotas-pitch-HackaPel-2026.pptx` (7 slides, segunda versão, já com os ajustes desta revisão)
+**Deck Version:** `SOS-Pelotas-pitch-HackaPel-2026.pptx` (7 slides, terceira versão: mesmo conteúdo da segunda, agora na identidade visual do app)
 **Stage:** Pré-produto, protótipo de hackathon (HackaPel 2026)
 **Industry:** Tecnologia cívica, gestão de risco e desastres
 **Reviewer:** Claude Pitch Deck Reviewer
@@ -61,7 +61,7 @@ O ponto mais forte é a história: uma pessoa, um problema que cabe numa frase (
 - O título posiciona o SOS Pelotas como complemento do alerta oficial, não como concorrente.
 
 **Weaknesses:**
-- O único número do deck está em corpo 12, ilegível no projetor.
+- O único número do deck está no subtítulo (corpo 17 nesta versão), fora dos cards.
 - A fonte do número não aparece no slide.
 
 **Recommendations:**
@@ -69,7 +69,7 @@ O ponto mais forte é a história: uma pessoa, um problema que cabe numa frase (
 
 ### Slide 4: Solução ("Human first: começamos pela dor, não pela IA")
 
-**Content Summary:** Quatro funções numeradas (alerta explicado, mapa da rua, socorro a um toque, ponto de apoio) e o papel da IA no subtítulo.
+**Content Summary:** Quatro funções, cada uma com o ícone da aba correspondente do app (alerta explicado, mapa da rua, socorro a um toque, ponto de apoio), e o papel da IA no subtítulo.
 **Purpose:** Mostrar o que o app entrega e por que ele é diferente das soluções que partem da IA.
 **Effectiveness:** Boa. Cada card responde a uma pergunta do slide 3, na mesma ordem, e o título diz qual foi a escolha do grupo.
 
@@ -80,7 +80,7 @@ O ponto mais forte é a história: uma pessoa, um problema que cabe numa frase (
 
 **Weaknesses:**
 - O edital exige IA agregada. Um título que diz "não pela IA" pode ser lido como "pouca IA" por quem só olhar o slide.
-- O papel da IA está no subtítulo, em corpo 12.
+- O papel da IA está só no subtítulo, em corpo 17.
 
 **Recommendations:**
 - Na fala, emendar o título com o que a IA faz ("a IA organiza os dados e tira o cidadão do escuro") e mostrar a IA funcionando na demo.
@@ -201,11 +201,13 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 
 ## Design and Visual Communication Notes
 
-- Sete slides, um assunto por slide, tipografia única. Atende ao pedido de visual simples e à orientação do edital contra texto em excesso.
-- Os subtítulos em corpo 12 (regra do design system) não são legíveis em projetor. Tudo o que está neles precisa ser falado.
-- Os cards ficam ancorados embaixo, com área vazia no meio. É o padrão do design system, não um defeito de montagem.
-- Não há imagens nem telas do app. A demo supre isso.
-- Conteúdo em português, por escolha. A skill de design pede inglês.
+- Sete slides, um assunto por slide. Atende ao pedido de visual simples e à orientação do edital contra texto em excesso.
+- Esta versão usa a identidade do app: azul-marinho e dourado, o logo SOS com o pino, o cabeçalho branco com a linha dourada e os ícones das quatro abas no slide 4. As cores, o logo e os ícones vêm dos arquivos do app (`sos.css`, `sos.svg`, `morador.html`).
+- Por seguir a identidade, o deck deixa as regras de cor, peso e cantos da skill `prznt-deck`. O linter dela acusa essas diferenças; a tela 16:9, as margens e a letra Arial continuam.
+- Os subtítulos e o texto dos cards estão em corpo 17; os títulos dos cards, em corpo 20 a 30. Não foi testado em projetor.
+- Os cards ficam ancorados embaixo, com área vazia entre o título e os cards. É escolha de montagem.
+- Não há telas do app nos slides. A demo supre isso.
+- Conteúdo em português, por escolha.
 
 ---
 
@@ -245,7 +247,7 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 
 ### 5. Dar peso ao número
 
-**Current State:** 11.915 endereços em corpo 12.
+**Current State:** 11.915 endereços no subtítulo do slide 3, em corpo 17.
 **Recommended Change:** Falar o número com a fonte; se sobrar tempo, levá-lo para um card do slide 3.
 **Expected Impact:** Tira o problema do caso individual para a escala da cidade.
 **Implementation Difficulty:** Low
