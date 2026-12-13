@@ -17,9 +17,9 @@ html body #elo, html body #launch {
 .sos-logo { display: block; flex: none; transform: translateY(1px); }
 html body #elo .brand .role { background: #f9f0d8 !important; color: #72520a !important; }
 html #elo #nav { background: white; }
-html #elo #nav button[aria-current] { background: #fff4d8; color: #795500; }
+html body #elo #nav button[aria-current] { background: #fff4d8; color: #795500; }
 html #elo #nav button[aria-current]::after { background: var(--gold); }
-html #elo #nav button:not([aria-current]) { color: var(--navy); }
+html body #elo #nav button:not([aria-current]) { background: transparent; color: var(--navy); }
 html #elo #nav button[aria-current] svg,
 html #elo .panel h2 svg, html #elo .box h2 svg { color: #a47916; }
 html #elo h1, html #launch h1, html #elo .title h1 span { color: var(--navy); }
