@@ -43,14 +43,19 @@ python -I gerar_tabelas.py
 
 Lê o material de apoio do evento (pasta `HackaPel 2026 - Material de Apoio` na raiz, ou `--kit <pasta>`). Leva cerca de 30 segundos e usa só a biblioteca padrão do Python.
 
-Depois, a camada "Alagou em 2024" do mapa (células de cerca de 44 m com endereços da lista oficial de alagados, só dentro dos bairros):
+## Histórico de alagamentos (aba Mapa)
 
-```
-python -I gerar_mapa_alagamento.py
-cd .. && node desmembrar-elo.mjs ../Elo-Seguranca.html public
-```
+A camada "Histórico de alagamentos" pinta os bairros que alagaram desde 2024, no período escolhido na lista "Período do histórico" (último mês, últimos 6 meses, último ano, últimos 2 anos, desde 2024). Quanto mais eventos no período, mais forte o azul. Região citada sem bairro exato fica listrada. Cada opção do seletor mostra quantos registros tem; tocar num bairro mostra quantos registros ele tem no período. Data, lugares, ruas, chuva e link da fonte de cada evento ficam no arquivo de dados, não na tela.
 
-Ela substitui os 28 polígonos desenhados à mão do KMZ de complementação, que avançavam sobre a Laguna e o Canal São Gonçalo.
+Os eventos ficam em `public/dados/historico_alagamentos.json`, editado à mão. Cada evento tem:
+
+- `inicio` e `fim` (AAAA-MM-DD), `titulo`, `tipo` (`cheia` ou `chuva`) e `chuva` (texto, opcional);
+- `zonas`: códigos dos bairros do mapa (lista em `dados/zonas_app.json`) que a fonte cita como alagados;
+- `regioes`: regiões citadas sem bairro exato (`AR`, `BA`, `CE`, `FR`, `LA`, `SG`, `TV`);
+- `citados_sem_mapa` e `ruas`: lugares citados que não viram desenho;
+- `fontes`: pelo menos uma, com `nome` e `url` (só `https://`).
+
+Só entram alagamentos que aconteceram, com data e lugar escritos numa fonte pública; alertas e previsões ficam de fora. Depois de editar, rode `npm test`: o teste recusa bairro inexistente, data errada e evento sem fonte. A base é incompleta (notícias e registros públicos), e o app diz isso na tela.
 
 ## Regras do produto
 

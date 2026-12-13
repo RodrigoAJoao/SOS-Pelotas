@@ -587,22 +587,10 @@
   }
 
   // ---------- ligação com o app ----------
-  function numerosDoMapa(st) {
-    const alvo = document.getElementById('eloHist')
-    if (!alvo) return
-    const z = st.focus ? zonas().get(st.focus) : null
-    const b = st.focus && S.cen.bairros ? S.cen.bairros.get(st.focus) : null
-    if (!z) { alvo.textContent = 'Toque num bairro para ver quantos domicílios alagaram em 2024.'; return }
-    const nome = bairro(st.focus) || 'Este bairro'
-    if (!b || !num(b.domicilios_total)) { alvo.textContent = nome + ': sem dados de domicílios.'; return }
-    const n = num(b.alagou_2024) || 0, t = num(b.domicilios_total)
-    alvo.textContent = n ? nome + ': ' + n.toLocaleString('pt-BR') + ' de ' + t.toLocaleString('pt-BR') + ' domicílios alagaram em 2024 (' + pct(100 * n / t) + ').'
-      : nome + ': nenhum domicílio da lista oficial de alagados de 2024.'
-  }
+  // A aba Mapa (histórico de alagamentos e registros por bairro) fica com o historico.js.
   ext.afterRender.push(function (st) {
     S.app = st || null
     if (!st || st.isManager) return
-    if (st.page === 1) numerosDoMapa(st)
     pintar()
   })
   try { if (window.eloApi && typeof window.eloApi.onChange === 'function') window.eloApi.onChange(aoSincronizar) } catch (e) { }
