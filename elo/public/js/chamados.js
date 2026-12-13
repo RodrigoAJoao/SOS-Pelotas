@@ -76,7 +76,9 @@
         p + ' .chmMais{display:block;margin-top:4px}' +
       '}',
       p + ' .chmTag{padding:2px 8px;border-radius:999px;color:#fff;font-size:.82em;font-weight:600}',
-      p + ' .chmTopo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}'
+      p + ' .chmTopo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}',
+      p + ' .chmFiltro{display:grid;gap:4px;font-weight:600}',
+      p + ' .chmFiltro small{font-weight:400}'
     ].join('\n')
     document.head.appendChild(st)
   }
@@ -131,7 +133,8 @@
       `<div class="chmResumo">${ORDEM.map(p => `<b style="background:${COR[p]}">${NOME[p]} · ${cont(p)}</b>`).join('')}</div>` +
       mapa(g, grupos) +
       `<div class="chmLeg" aria-hidden="true">${ORDEM.map(p => `<span><i style="background:${COR[p]}"></i>${NOME[p]}</span>`).join('')}<span class="muted">O bairro fica na cor da maior prioridade; o número é a quantidade de chamados.</span></div></section>` +
-      `<section class="panel box stack"><div class="chmTopo"><h2>${sel ? esc(nomeSel) : 'Todos os bairros'}</h2>${sel ? '<button type="button" class="second" data-chm="">Ver todos</button>' : '<small class="muted">Toque num bairro do mapa para filtrar</small>'}</div>` +
+      `<section class="panel box stack"><div class="chmTopo"><h2>${sel ? esc(nomeSel) : 'Todos os bairros'}</h2>${sel ? '<button type="button" class="second" data-chm="">Ver todos</button>' : ''}</div>` +
+      `<label class="chmFiltro">Filtrar por bairro <small class="muted">(ou toque num bairro do mapa)</small><select data-chm-filtro><option value="">Todos os bairros (${lista.length})</option>${[...grupos.entries()].map(([code, l]) => [code, g.zones.find(z => z.code === code)?.name || code, l.length]).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')).map(([code, nome, n]) => `<option value="${esc(code)}"${code === sel ? ' selected' : ''}>${esc(nome)} (${n})</option>`).join('')}</select></label>` +
       `<div class="chmLista">${mostrar.map(c => `<div class="chmItem">${tag(c.prioridade)}<span class="chmTxt"><strong>${esc(c.tipo)}</strong><br><small>${esc(c.bairro_nome)} · ${c.pessoas} ${c.pessoas === 1 ? 'pessoa' : 'pessoas'} · ${esc(c.protocolo)}</small>${c.origem ? `<small class="chmMais">Origem: ${esc(c.origem)}</small>` : ''}</span><small class="chmSt">${STATUS[c.status] || esc(c.status)}<br>${hora(c.aberto_em)}</small></div>`).join('') || '<p class="muted">Nenhum chamado aberto.</p>'}</div></section>` +
       '</div>'
   }
@@ -143,12 +146,22 @@
     c.innerHTML = html()
     if (!c._chmLigado) {
       c._chmLigado = true
+      // o novo HTML troca os controles: devolve o foco ao filtro quando a ação veio do teclado/botão
+      const refocar = () => { const f = c.querySelector('[data-chm-filtro]'); if (f) f.focus() }
       c.addEventListener('click', ev => {
         const t = ev.target && ev.target.closest && ev.target.closest('[data-chm]')
         if (!t) return
         const code = t.getAttribute('data-chm')
         S.bairro = code && S.bairro !== code ? code : ''
         pintar()
+        if (t.tagName === 'BUTTON') refocar()
+      })
+      c.addEventListener('change', ev => {
+        const f = ev.target && ev.target.closest && ev.target.closest('[data-chm-filtro]')
+        if (!f) return
+        S.bairro = f.value
+        pintar()
+        refocar()
       })
     }
     if (!S.dados && !S.erro) carregar().then(pintar, pintar)

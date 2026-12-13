@@ -159,6 +159,8 @@
     const gestor = G.document && document.body && document.body.dataset.role === 'gestor'
     if (!gestor) try { const d = JSON.parse(ler('elo-debug-alerta')); if (d && d.id === 9999 && Array.isArray(d.versions) && d.versions.length && Array.isArray(alertas)) alertas = alertas.concat([d]) } catch (e) { }
     const api = G.eloApi
+    // avisos do INMET para Pelotas: o cidadão os recebe como alertas automáticos (js/sync.js); o mapa usa os mesmos
+    try { if (api && typeof api.inmetAlertas === 'function' && Array.isArray(alertas)) alertas = alertas.concat(api.inmetAlertas()) } catch (e) { }
     const est = api && typeof api.estado === 'function' ? api.estado() : null
     const aoVivo = api && typeof api.aoVivo === 'function' ? api.aoVivo() : null
     return { alertas: Array.isArray(alertas) ? alertas : [], picos: (est && est.picos_furg) || {}, aoVivo, agora: Date.now() }

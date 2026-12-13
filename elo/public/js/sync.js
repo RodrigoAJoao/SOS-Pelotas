@@ -88,6 +88,63 @@
     return out
   }
 
+  // ---- avisos do INMET para Pelotas: viram alertas automáticos no app do cidadão ----
+  // O aviso aparece como o INMET emitiu (riscos e instruções), com a fonte e a validade. Quando o gestor publica o
+  // aviso como alerta (fonte "INMET · aviso N ..."), o automático sai, para o cidadão não ver o mesmo aviso duas vezes.
+  // Gravidade pelo grau do INMET: Perigo Potencial (amarelo) = moderada, Perigo (laranja) = severa, Grande Perigo (vermelho) = extrema.
+  const gravidadeInmet = sev => { const t = String(sev || '').toLowerCase(); return /grande perigo/.test(t) ? 3 : /perigo potencial/.test(t) ? 1 : /perigo/.test(t) ? 2 : 0 }
+  const corInmet = sev => ['', 'amarelo', 'laranja', 'vermelho'][gravidadeInmet(sev)]
+  // Mesmos tipos do app: 0 inundação, 1 vendaval (inclui "Tempestade"), 2 chuva intensa, 3 outro risco.
+  const tipoInmet = ev => { const t = String(ev || '').toLowerCase(); return /inunda|enchente|alagamento/.test(t) ? 0 : /vendaval|vento|tempestade|ciclone|tornado/.test(t) ? 1 : /chuva/.test(t) ? 2 : 3 }
+  const horaInmet = t => /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(String(t || '')) ? String(t).slice(0, 16).replace(' ', 'T') : ''
+  // Vários avisos do mesmo evento se sobrepõem (um amarelo para a região toda e laranjas para o pior momento, um por
+  // janela de tempo). O cidadão vê um cartão por tipo de evento: o aviso mais grave em vigor agora (ou, se nenhum
+  // começou, o próximo a começar) e uma linha "Depois:" com os que continuam depois dele. Cálculo pelo código, sem IA.
+  function inmetAlertas() {
+    const v = comDebug(S.aoVivo), avisos = v && v.inmet && Array.isArray(v.inmet.avisos) ? v.inmet.avisos : []
+    if (!avisos.length) return []
+    const publicados = (a => Array.isArray(a) ? a : [])(parse(read(KEYS.alertas), []))
+      .filter(b => b && !b.closed && Array.isArray(b.versions) && Date.parse(String(b.until) + ':00-03:00') > Date.now())
+    const agora = Date.now(), ms = t => Date.parse(t + ':00-03:00')
+    const dh = t => t.slice(8, 10) + '/' + t.slice(5, 7) + ' às ' + t.slice(11, 16)
+    const refDe = av => `INMET · aviso ${av.id != null ? av.id : ''}`
+    // alertas que o gestor publicou a partir de um aviso do INMET: o aviso sai da lista automática
+    const doInmet = publicados.map(b => ({ b, fonte: b.versions.map(q => String(q && q.source || '')).find(f => f.startsWith('INMET · aviso ')) })).filter(x => x.fonte)
+    const grupos = new Map()
+    avisos.forEach((av, i) => {
+      if (!av || typeof av !== 'object') return
+      const fim = horaInmet(av.fim), ini = horaInmet(av.inicio) || fim
+      if (!fim || !(ms(fim) > agora)) return
+      if (doInmet.some(x => x.fonte.startsWith(refDe(av) + ' '))) return
+      const kind = tipoInmet(av.evento)
+      if (!grupos.has(kind)) grupos.set(kind, [])
+      grupos.get(kind).push({ av, i, ini, fim, sev: gravidadeInmet(av.severidade), cor: corInmet(av.severidade), jaComecou: ms(ini) <= agora })
+    })
+    const out = []
+    for (const [kind, lista] of grupos) {
+      const emVigor = lista.filter(x => x.jaComecou).sort((a, b) => b.sev - a.sev || ms(b.fim) - ms(a.fim))
+      const proximos = lista.filter(x => !x.jaComecou).sort((a, b) => ms(a.ini) - ms(b.ini) || b.sev - a.sev)
+      const top = emVigor[0] || proximos[0]
+      // a Defesa Civil já publicou, a partir do INMET, um alerta deste tipo tão grave quanto: o automático não repete
+      if (doInmet.some(x => x.b.kind === kind && (Number(x.b.versions[x.b.versions.length - 1].severity) || 0) >= top.sev)) continue
+      // em ordem de fim (o que acaba antes vem antes), que é a ordem em que cada um passa a ser o mais grave em vigor
+      const depois = lista.filter(x => x !== top && ms(x.fim) > ms(top.fim)).sort((a, b) => ms(a.fim) - ms(b.fim) || b.sev - a.sev)
+        .map(x => (x.cor || 'aviso') + (x.jaComecou ? ' até ' + dh(x.fim) : ' de ' + dh(x.ini) + ' até ' + (x.ini.slice(0, 10) === x.fim.slice(0, 10) ? x.fim.slice(11, 16) : dh(x.fim)))).join(' · ')
+      const av = top.av, comeca = top.jaComecou ? '' : dh(top.ini)
+      const riscos = (Array.isArray(av.riscos) ? av.riscos : []).join(' '), instr = (Array.isArray(av.instrucoes) ? av.instrucoes : [])[0] || ''
+      const action = ((comeca ? `Começa em ${comeca}. ` : '') + riscos + (instr ? ' ' + instr : '') + (depois ? ` Depois: ${depois}.` : '')).replace(/\s+/g, ' ').trim().slice(0, 800)
+      out.push({
+        id: Number.isFinite(+av.id) ? 9e8 + (+av.id % 1e8) : 9e8 + 99e6 + top.i, kind, code: 'all', until: top.fim,
+        inmet: { evento: String(av.evento || 'aviso'), cor: top.cor, comeca, depois },
+        versions: [{ code: 'all', until: top.fim, action, severity: top.sev,
+          source: `${refDe(av)} · ${av.evento || 'aviso'} (${av.severidade || 'sem grau'}${top.cor ? ', ' + top.cor : ''}) · automático`,
+          time: top.ini ? `${top.ini.slice(8, 10)}/${top.ini.slice(5, 7)}/${top.ini.slice(0, 4)}, ${top.ini.slice(11, 16)}` : '' }]
+      })
+    }
+    return out
+  }
+  const assinaturaInmet = () => JSON.stringify(inmetAlertas().map(a => [a.id, a.until, a.versions[0].severity]))
+
   async function call(method, path, body, ms) {
     if (semConexaoTeste()) { const e = new Error('sem conexão (teste do painel de debug)'); e.status = 0; throw e }
     const headers = {}
@@ -160,7 +217,10 @@
     if (SEM_SERVIDOR) return
     try {
       const v = await call('GET', '/api/ao-vivo')
+      const antes = isManager ? '' : assinaturaInmet()
       S.aoVivo = v; write(CACHE.aoVivo, JSON.stringify(v)); avisar()
+      // cidadão: aviso do INMET novo, alterado ou vencido redesenha a lista de alertas
+      if (!isManager && assinaturaInmet() !== antes && window.eloApp) window.eloApp.refresh()
     } catch { }
   }
   async function enviar() {
@@ -233,6 +293,7 @@
     send,
     estado: () => S.estado,
     aoVivo: () => comDebug(S.aoVivo),
+    inmetAlertas,
     status: () => ({ online: S.online, sincronizadoEm: S.sincronizadoEm, erro: S.erro }),
     onChange: f => { listeners.push(f) },
     sincronizar: async () => { await puxar(); await puxarAoVivo() }

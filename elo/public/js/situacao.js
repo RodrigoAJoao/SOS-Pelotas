@@ -469,7 +469,7 @@ ${m ? `<p class="muted">medição ${esc(m.replace(/^às /, 'das ').replace(/^em 
 ${riscos.length || instr.length ? `<details data-k="${esc(chave)}"><summary>Riscos e instruções</summary>
 ${riscos.length ? '<p class="es-rot">Riscos</p><ul class="es-lista">' + riscos.map(r => `<li>${esc(r)}</li>`).join('') + '</ul>' : ''}
 ${instr.length ? '<p class="es-rot">Instruções</p><ul class="es-lista">' + instr.map(r => `<li>${esc(r)}</li>`).join('') + '</ul>' : ''}
-</details>` : ''}${podePublicar ? (publicadoDoInmet(av) ? '<p class="muted">Já publicado como alerta no SOS Pelotas.</p>' : `<div class="tools"><button type="button" class="second" data-es="inmet-pub" data-i="${k}">Publicar como alerta</button></div>`) : ''}</div>`
+</details>` : ''}${podePublicar ? (publicadoDoInmet(av) ? '<p class="muted">Já publicado como alerta no SOS Pelotas.</p>' : `<p class="muted">O cidadão já vê este aviso automaticamente, como o INMET emitiu. Publicar como alerta troca pelo alerta da Defesa Civil, com a orientação que você escrever.</p><div class="tools"><button type="button" class="second" data-es="inmet-pub" data-i="${k}">Publicar como alerta</button></div>`) : ''}</div>`
       }).join('') : '<p>Nenhum aviso em vigor para Pelotas nesta leitura.</p>'
     } else corpoI = '<p class="es-num">sem dado</p>'
     trocar(q(c, 'esInmet'), `<h3>Avisos do INMET para Pelotas</h3>${corpoI}${linhaLeitura(i)}`)

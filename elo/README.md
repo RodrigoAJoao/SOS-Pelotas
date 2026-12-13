@@ -27,6 +27,7 @@ npm start
 | Pasta | O que tem |
 |---|---|
 | `public/` | O app. `index.html` (escolha de perfil), `morador.html`, `gestor.html`, `js/` (módulos novos), `sw.js` (cópia offline), `dados/` (tabelas) |
+| `public/mapa/`, `public/lib/` | Mapa de fundo de Pelotas (`pelotas.pmtiles`, 2,2 MB), fontes dos nomes de rua e as bibliotecas que o desenham (MapLibre, PMTiles, estilo Protomaps). Ver `public/mapa/LEIAME.txt` |
 | `server/` | Servidor: arquivos estáticos, estado compartilhado, fontes ao vivo (FURG, INMET), resumo por IA com conferência |
 | `dados/` | `gerar_tabelas.py`: gera `public/dados/ruas.json` e `cenario.json` a partir do kit do evento |
 | `data/` | Estado e cache do servidor (não vai para o git). Apagar `data/estado.json` zera alertas, abrigos e nível |
@@ -134,6 +135,14 @@ O terreno não diz por onde o vento passa: em 06/08/2026 a faixa destruída teve
 - **Análise por IA:** a lista mostra os bairros com mais domicílios na área do alerta (onde mais casas podem ser atingidas) e quantos domicílios de cada um ficavam no corredor de 06/08/2026. Os fatos de referência são o corredor (12.631 domicílios), os danos contados pela prefeitura (3.905 edificações) e a logística com os números da Defesa Civil (1.000 atendimentos × 15 telhas × 30 kg = 450 t).
 - **Corredor de 06/08/2026:** as contagens vêm de `public/dados/vendaval_2026-08-06.json`, gerado por `python -I dados/gerar_corredor_vendaval.py` (depois de `gerar_tabelas.py`), e entram na análise por IA.
 
+## Avisos do INMET no app do cidadão
+
+- Os avisos do INMET para Pelotas (lidos pelo servidor a cada 15 minutos) aparecem sozinhos no app do cidadão como alertas, com o texto do INMET, a fonte ("Aviso do INMET · Tempestade · laranja"), a validade e, se ainda não começou, a hora de início (`public/js/sync.js`, `inmetAlertas`). Grau do INMET: amarelo = gravidade moderada, laranja = severa, vermelho = extrema. "Tempestade" conta como vendaval.
+- **Um cartão por tipo de evento:** o INMET emite avisos sobrepostos (um amarelo para a região toda e laranjas para o pior momento, um por janela de tempo). O app mostra o mais grave em vigor agora (ou, se nenhum começou, o próximo) e uma linha "Depois:" com os que continuam, em ordem de fim. A escolha é feita pelo código, sem IA, e vale sem internet.
+- Valem para o mapa, os botões de Contatos e o guia em destaque, como os alertas publicados, e ficam guardados para uso sem internet até o fim da validade.
+- Quando o gestor publica o aviso como alerta ("Publicar como alerta" na aba Info), o aviso automático sai e fica só o alerta da Defesa Civil, com a orientação escrita por ela.
+- A janela do alerta mostra o texto do próprio alerta: "O que diz o INMET" ou "Orientação do alerta".
+
 ## Painel do gestor
 
 - **Mapa de risco (aba Histórico):** o mesmo cálculo e as mesmas cores do mapa do cidadão (`public/js/risco.js`), com o resumo de quantos bairros estão em cada cor e o nível considerado. O histórico de alagamentos continua como camada; ligado, o risco aparece como contorno.
@@ -165,10 +174,22 @@ Aparece nos dois perfis, numa tela larga, e vale só neste navegador (`localStor
 ## Regras do produto
 
 - O código faz as contas, a IA só escreve, o código confere cada número e uma pessoa aprova.
+- Avisos oficiais do INMET chegam ao cidadão como o INMET emitiu, com a fonte; texto da IA nunca chega sem aprovação.
 - O app nunca diz que alguém ou algum lugar está seguro.
 - Toda informação mostra quando foi atualizada.
 - A rua e a localização do morador ficam só no aparelho.
 - Os níveis das estações têm referências diferentes e não são comparados entre si.
+
+## Mapa de fundo (ruas, água e nomes)
+
+Todos os mapas do app (Mapa e alerta do cidadão, escolha de local, Mapa de chamados e Histórico do gestor) têm por baixo o mapa real de Pelotas, do OpenStreetMap: ruas com nome, Lagoa dos Patos, Canal São Gonçalo e arroios.
+
+- **Como funciona:** `public/js/mapa-base.js` acompanha a área visível de cada desenho e desenha o mapa real alinhado por baixo. O desenho continua por cima com tudo o que já fazia: cores de risco, toques, zoom, arrasto, histórico, pinos e locais. As áreas coloridas ficam semitransparentes para as ruas aparecerem.
+- **Sem internet:** o mapa vem do próprio app (`public/mapa/pelotas.pmtiles`, 2,2 MB, lido inteiro de uma vez) e entra na cópia offline (`sw.js`) e no APK. Nenhum pedido sai para fora do servidor.
+- **Área:** de -52,52/-31,84 a -52,15/-31,60 (zona urbana, Laranjal e São Gonçalo), zoom até 15. A zona rural e a Colônia Z3 ficam de fora.
+- **Atualizar as ruas:** rodar o recorte de novo com o programa `pmtiles` (comando no `LEIAME.txt`).
+- **Atribuição obrigatória:** "© OpenStreetMap" aparece no canto de cada mapa (licença ODbL).
+- **Sem WebGL:** o mapa real não aparece e o desenho continua como antes.
 
 ## Limites conhecidos
 
@@ -176,4 +197,5 @@ Aparece nos dois perfis, numa tela larga, e vale só neste navegador (`localStor
 - A contagem por nível é por altura do terreno, não uma mancha de inundação.
 - Pontos de apoio sugeridos são escolas fora da área baixa, não abrigos oficiais.
 - Fora de `127.0.0.1` o app precisa de HTTPS para funcionar offline no celular.
+- O mapa de fundo precisa de WebGL; não foi testado num celular real nem no iPhone.
 - O corredor do vendaval de 06/08/2026 é uma linha reta pelo relato da Defesa Civil; o traçado real não foi publicado.

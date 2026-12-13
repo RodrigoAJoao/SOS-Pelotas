@@ -1,0 +1,13 @@
+Mapa de fundo do SOS Pelotas (funciona sem internet)
+
+pelotas.pmtiles
+  Recorte de Pelotas do mapa diário do Protomaps de 13/12/2026 (dados do OpenStreetMap),
+  área -52.52,-31.84 a -52.15,-31.60, zoom 0 a 15.
+  Dados: © colaboradores do OpenStreetMap, licença ODbL (https://www.openstreetmap.org/copyright).
+  Para atualizar: pmtiles extract https://build.protomaps.com/AAAAMMDD.pmtiles pelotas.pmtiles --bbox=-52.52,-31.84,-52.15,-31.60 --maxzoom=15
+
+fonts/
+  Noto Sans Regular e Medium (0-255), de protomaps.github.io/basemaps-assets (licença SIL OFL).
+
+../lib/
+  maplibre-gl 5.24.1 (BSD-3), pmtiles 4.5.0 (BSD-3), @protomaps/basemaps 5.7.2 (BSD-3), do unpkg.com.
