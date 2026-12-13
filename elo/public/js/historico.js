@@ -204,7 +204,6 @@
     const de = inicioPeriodo(hoje, S.periodo, desdeDaBase())
     const lista = noPeriodo(S.eventos, de, hoje)
     const nomes = new Map(zonasDoMapa().map(z => [z.code, z.name]))
-    const desdeTxt = S.periodo === 'tudo' ? 'desde ' + dataBr(de) : 'de ' + dataBr(de) + ' até hoje'
     const contagens = {}
     for (const p of PERIODOS) contagens[p.id] = noPeriodo(S.eventos, inicioPeriodo(hoje, p.id, desdeDaBase()), hoje).length
     let foco = ''
@@ -215,19 +214,14 @@
       foco = '<p class="histTexto"><strong>' + esc(z) + '</strong>: ' + qtd(doBairro.length) + ' no período' +
         (soRegiao ? ' (' + soRegiao + ' só pela região ' + esc(REGIOES[regiaoDe(st.focus)] || '') + ', sem citar o bairro).' : '.') + '</p>'
     }
-    const resumo = lista.length
-      ? plural(lista.length, 'alagamento registrado', 'alagamentos registrados') + ' ' + desdeTxt + '.'
-      : 'Nenhum alagamento registrado nas fontes consultadas ' + desdeTxt + '.'
     const pintado = lista.some(e => e.zonas.length || e.regioes.length)
     const ignorados = S.ignorados
       ? '<p class="histTexto"><strong>Atenção:</strong> ' + (S.ignorados === 1 ? '1 registro da base não pôde ser mostrado' : S.ignorados + ' registros da base não puderam ser mostrados') +
         ' por erro nos dados. O mapa pode estar incompleto.</p>'
       : ''
-    const atualizado = dataValida(S.base.atualizado_em) ? ' Atualizado em ' + dataBr(S.base.atualizado_em) + '.' : ' Data de atualização indisponível.'
     return seletorHtml(contagens) +
-      '<p class="histTexto" role="status">' + resumo + '</p>' + ignorados + foco +
-      (pintado ? '<div class="histLegenda"><span class="n1">1 registro</span><span class="n2">2</span><span class="n3">3 ou mais</span><span class="reg">Região citada, sem bairro exato</span></div>' : '') +
-      '<p class="tight muted">' + esc(S.base.aviso || '') + atualizado + '</p>'
+      ignorados + foco +
+      (pintado ? '<div class="histLegenda"><span class="n1">1 registro</span><span class="n2">2</span><span class="n3">3 ou mais</span><span class="reg">Região citada, sem bairro exato</span></div>' : '')
   }
 
   // Início do histórico: o "desde" da base, se for uma data válida; senão 2024-01-01. Mesmo valor para mapa e lista.
