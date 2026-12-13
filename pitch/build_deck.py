@@ -55,6 +55,7 @@ CREAM = rgb("#FFF4D8")        # fundo da aba ativa
 PILL_BG = rgb("#F9F0D8")      # etiqueta "Cidadão / Gestor"
 PILL_TX = rgb("#72520A")
 WHITE = rgb("#FFFFFF")
+CELULAR = rgb("#081726")      # corpo e tela apagada do celular do slide da demo
 
 # Mesma paleta no seletor de cores do PowerPoint (para quem editar o arquivo).
 TEMA = {"Black": "#102B45", "White": "#FFFFFF", "Navy": "#40566B",
@@ -73,6 +74,11 @@ CONTENT_W = W - 2 * M
 HEADER_H = 104            # altura do cabeçalho, até a linha dourada
 BOTTOM = 1000             # base dos cards
 LOGO_RATIO = 1420 / 515   # proporção das imagens do logo
+
+# Tela do celular no slide da demo. O espelho do celular (scrcpy) abre dentro deste
+# retângulo: os mesmos números estão em pitch/demo-android/comum.ps1 ($QuadroSlide).
+# Ao mudar aqui, mude lá também.
+QUADRO = {"x": 745, "y": 75, "w": 430, "h": 930}
 
 # Roteiro de fala por slide (vai para as anotações do apresentador).
 NOTES = {
@@ -95,18 +101,21 @@ NOTES = {
        "morador, que são as quatro abas do app: o alerta explicado, o mapa da rua "
        "dele, os canais de socorro e o ponto de apoio mais perto. Nunca dizemos "
        "\"você está seguro\".",
-    5: "1:40–4:10 | DEMO AO VIVO (2 min 30). O lado direito do slide fica livre para o "
-       "celular espelhado (Ctrl+Alt+E abre, Ctrl+Alt+F fecha; ver pitch/demo-android). "
+    5: "1:40–1:45 | Chamada da demo. \"Agora, ao vivo, de ponta a ponta. E sem internet.\" "
+       "Avance para o slide do celular.",
+    6: "1:45–4:10 | DEMO AO VIVO. Ctrl+Alt+E abre o espelho do celular dentro da "
+       "moldura; Ctrl+Alt+F fecha (ver pitch/demo-android). "
        "1) Chega o alerta laranja. 2) Abrir o SOS Pelotas e ligar o MODO AVIÃO na "
        "frente da banca. 3) Localização: a região já alagou ou pode alagar. 4) O que "
        "fazer neste evento. 5) Canais de socorro. 6) Ponto de apoio mais perto. "
+       "No fim, feche o espelho e clique uma vez no slide antes de avançar. "
        "Tenha um vídeo de reserva gravado.",
-    6: "4:10–4:40 | Impacto. Na próxima noite de alerta, a Dona Lúcia sabe o que "
+    7: "4:10–4:40 | Impacto. Na próxima noite de alerta, a Dona Lúcia sabe o que "
        "fazer, quem chamar e para onde ir, mesmo sem internet. A Defesa Civil vê os "
        "números por bairro, e nada vai para a população sem uma pessoa aprovar. É "
        "software livre e sem cadastro: o município pode hospedar e manter. E o aviso "
        "do INMET é nacional: outra cidade troca os dados locais e usa.",
-    7: "4:40–5:00 | Fecho. Repita a mensagem central: \"O alerta avisa. O SOS Pelotas "
+    8: "4:40–5:00 | Fecho. Repita a mensagem central: \"O alerta avisa. O SOS Pelotas "
        "orienta.\" Chamada para ação: pilotar o SOS Pelotas com a Defesa Civil de Pelotas "
        "antes da próxima cheia.",
 }
@@ -265,7 +274,7 @@ def etiqueta(slide, x, y, rotulo, h=44, size=22):
     return w
 
 
-def cabecalho(slide, pagina, escuro=False):
+def cabecalho(slide, pagina, escuro=False, linha=True):
     """Cabeçalho do app: logo, etiqueta, linha dourada e o botão à direita
     (aqui, com o número do slide)."""
     fundo(slide, NAVY if escuro else WHITE)
@@ -280,7 +289,27 @@ def cabecalho(slide, pagina, escuro=False):
     _preenche(botao.text_frame,
               [{"partes": [(str(pagina), NAVY if escuro else WHITE, True)], "size": 22}],
               ancora="m", alinha="c")
-    retangulo(slide, -4, HEADER_H - 3, W + 8, 3, GOLD_ESCURO if escuro else GOLD_LINHA)
+    if linha:
+        retangulo(slide, -4, HEADER_H - 3, W + 8, 3, GOLD_ESCURO if escuro else GOLD_LINHA)
+
+
+def celular(slide):
+    """Moldura de celular no centro do slide, onde o espelho do celular abre.
+    A tela tem a mesma cor do corpo: se o celular da demo for mais largo ou mais
+    estreito que o quadro, a sobra em volta do espelho parece parte da moldura.
+    Enquanto o espelho não abre, a tela mostra o logo."""
+    q = QUADRO
+    lado, topo = 20, 28                       # borda nos lados; em cima e embaixo
+    bx, by = q["x"] - lado, q["y"] - topo
+    bw, bh = q["w"] + 2 * lado, q["h"] + 2 * topo
+    for y, h in ((300, 150), (490, 92)):      # botões de volume e de ligar
+        retangulo(slide, bx + bw - 12, y, 20, h, MID, raio=7)
+    retangulo(slide, bx, by, bw, bh, CELULAR, line=MID, raio=62, line_px=3)
+    retangulo(slide, W / 2 - 42, by + 11, 84, 6, MUTED, raio=3)          # alto-falante
+    logo_w = 230
+    logo_h = logo_w / LOGO_RATIO
+    imagem(slide, "logo-sos-escuro.png", W / 2 - logo_w / 2, H / 2 - logo_h / 2,
+           logo_w, logo_h)
 
 
 def titulo(slide, partes, sub=None):
@@ -441,15 +470,20 @@ def build(out_path):
          "body": "O mais perto de você, fora da área atingida"},
     ])
 
-    # 5 — Demo ao vivo: o lado direito fica livre para o celular espelhado
+    # 5 — Chamada da demo
     s = deck.add_slide()
     cabecalho(s, 5, escuro=True)
     frase(s, [("Ao vivo, de ponta a ponta.", WHITE), ("E sem internet", GOLD_ESCURO)],
           y=452)
 
-    # 6 — Impacto: da persona para a cidade (inovação, modelo e expansão)
+    # 6 — Demo ao vivo: moldura de celular no centro, onde o espelho abre
     s = deck.add_slide()
-    cabecalho(s, 6)
+    cabecalho(s, 6, escuro=True, linha=False)
+    celular(s)
+
+    # 7 — Impacto: da persona para a cidade (inovação, modelo e expansão)
+    s = deck.add_slide()
+    cabecalho(s, 7)
     titulo(s, [("Da Dona Lúcia ", NAVY), ("para a cidade inteira", GOLD)])
     cards_grade(s, [
         {"title": "Para a Dona Lúcia",
@@ -462,9 +496,9 @@ def build(out_path):
          "body": "O aviso do INMET é nacional: basta trocar os dados locais"},
     ])
 
-    # 7 — Encerramento
+    # 8 — Encerramento
     s = deck.add_slide()
-    cabecalho(s, 7, escuro=True)
+    cabecalho(s, 8, escuro=True)
     frase(s, [("O alerta avisa.", MID), (f"O {APP} orienta", GOLD_ESCURO)], y=412,
           extra="Vamos pilotar com a Defesa Civil de Pelotas antes da próxima cheia")
 

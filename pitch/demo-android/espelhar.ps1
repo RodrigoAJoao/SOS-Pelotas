@@ -1,28 +1,35 @@
 ﻿<#
 .SYNOPSIS
-Abre o espelho do celular Android (scrcpy) no lado direito da tela, por cima dos slides.
+Abre o espelho do celular Android (scrcpy) por cima dos slides, dentro da moldura de celular
+do slide da demo (no centro da tela).
 
 .EXAMPLE
-.\espelhar.ps1                 # celular com 80% da altura da tela, no lado direito
-.\espelhar.ps1 -ComBorda       # com moldura, para conferir a posição no projetor
-.\espelhar.ps1 -AlturaPct 70 -MargemPct 10
-.\espelhar.ps1 -X 1400 -Y 100 -Altura 860
+.\espelhar.ps1                              # dentro da moldura do slide
+.\espelhar.ps1 -TamanhoPct 96               # um pouco menor que a tela da moldura
+.\espelhar.ps1 -DeslocaX 4 -DeslocaY -6     # ajuste fino, em pixels
+.\espelhar.ps1 -ComBorda                    # janela com borda, para conferir a posição
+.\espelhar.ps1 -X 760 -Y 80 -Altura 920     # posição fixa, em pixels
+.\espelhar.ps1 -NaDireita                   # sem a moldura: no lado direito da tela
 #>
 param(
-    [int]$AlturaPct = 80,      # altura do celular, em % da altura da tela
-    [int]$MargemPct = 6,       # distância da borda direita, em % da largura da tela
+    [int]$TamanhoPct = 100,    # tamanho em relação à tela da moldura (100 = encaixa)
+    [int]$DeslocaX = 0,        # ajuste fino em pixels: positivo vai para a direita
+    [int]$DeslocaY = 0,        # ajuste fino em pixels: positivo vai para baixo
+    [switch]$NaDireita,        # sem a moldura: celular no lado direito da tela
+    [int]$AlturaPct = 80,      # com -NaDireita: altura do celular, em % da altura da tela
+    [int]$MargemPct = 6,       # com -NaDireita: distância da borda direita, em % da largura
     [int]$X = -1,              # posição e tamanho fixos, em pixels (passam por cima do cálculo)
     [int]$Y = -1,
     [int]$Largura = 0,
     [int]$Altura = 0,
-    [switch]$ComBorda,         # janela com moldura (para ajustar); sem isso, sem moldura
+    [switch]$ComBorda,         # janela com borda (para ajustar); sem isso, sem borda
     [string]$Serial,           # só se houver mais de um celular conectado
     [switch]$Oculto            # usado pelo atalho de teclado: erros em caixa de mensagem
 )
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
 
-function Start-Espelho([string]$Scrcpy, [string]$Adb, [string[]]$Argumentos) {
+function Start-Espelho([string]$Scrcpy, [string]$Adb, [string[]]$Argumentos, $Geo) {
     # O scrcpy é programa de console. Rodando por um cmd escondido, aparece só a janela do celular,
     # e o que ele escreve vai para um arquivo de log, lido se der erro.
     $partes = @('"' + $Scrcpy + '"') + @($Argumentos | ForEach-Object { '"' + $_ + '"' })
@@ -36,10 +43,16 @@ function Start-Espelho([string]$Scrcpy, [string]$Adb, [string[]]$Argumentos) {
     $psi.WorkingDirectory = Split-Path $Scrcpy
     $p = [System.Diagnostics.Process]::Start($psi)
 
-    # Se o scrcpy fechar nos primeiros segundos, algo deu errado.
+    # Se o scrcpy fechar nos primeiros segundos, algo deu errado. Enquanto espera, põe a janela
+    # no lugar assim que ela aparece ($Geo vem vazio quando a janela tem borda).
     for ($i = 0; $i -lt 12; $i++) {
         Start-Sleep -Milliseconds 500
         if ($p.HasExited) { break }
+        if ($Geo) {
+            $aberto = Get-Process -Name 'scrcpy' -ErrorAction SilentlyContinue |
+                Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1
+            if ($aberto) { [void](Move-Janela $aberto.MainWindowHandle $Geo) }
+        }
     }
     if ($p.HasExited) {
         $log = ''
@@ -63,7 +76,9 @@ try {
 
     $serial = Resolve-Celular $adb $Serial
     $tela = Get-TelaCelular $adb $serial
-    $geo = Get-Geometria -Monitor (Get-Monitor) -Tela $tela -AlturaPct $AlturaPct -MargemPct $MargemPct `
+    $geo = Get-Geometria -Monitor (Get-Monitor) -Tela $tela -TamanhoPct $TamanhoPct `
+                         -DeslocaX $DeslocaX -DeslocaY $DeslocaY -NaDireita:$NaDireita `
+                         -AlturaPct $AlturaPct -MargemPct $MargemPct `
                          -X $X -Y $Y -Largura $Largura -Altura $Altura
 
     $argumentos = @(
@@ -84,7 +99,8 @@ try {
     if (-not $Oculto) {
         Write-Host "Celular $serial | janela em x=$($geo.X) y=$($geo.Y), $($geo.Largura)x$($geo.Altura) px"
     }
-    Start-Espelho $scrcpy $adb $argumentos
+    $ajuste = if ($ComBorda) { $null } else { $geo }
+    Start-Espelho $scrcpy $adb $argumentos $ajuste
     if (-not $Oculto) { Write-Host 'Espelho aberto. Para fechar: fechar-espelho.bat ou Ctrl+Alt+F.' }
     exit 0
 }

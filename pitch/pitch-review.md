@@ -1,7 +1,7 @@
 # Pitch Deck Review: SOS Pelotas
 
 **Review Date:** 13/12/2026
-**Deck Version:** `SOS-Pelotas-pitch-HackaPel-2026.pptx` (7 slides, terceira versão: mesmo conteúdo da segunda, agora na identidade visual do app)
+**Deck Version:** `SOS-Pelotas-pitch-HackaPel-2026.pptx` (8 slides, quarta versão: identidade visual do app e um slide novo, o 6, com a moldura de celular onde a demo acontece)
 **Stage:** Pré-produto, protótipo de hackathon (HackaPel 2026)
 **Industry:** Tecnologia cívica, gestão de risco e desastres
 **Reviewer:** Claude Pitch Deck Reviewer
@@ -85,22 +85,23 @@ O ponto mais forte é a história: uma pessoa, um problema que cabe numa frase (
 **Recommendations:**
 - Na fala, emendar o título com o que a IA faz ("a IA organiza os dados e tira o cidadão do escuro") e mostrar a IA funcionando na demo.
 
-### Slide 5: Demo ("Ao vivo, de ponta a ponta. E sem internet")
+### Slides 5 e 6: Demo ("Ao vivo, de ponta a ponta. E sem internet")
 
-**Content Summary:** Divisor escuro com uma frase.
+**Content Summary:** O slide 5 é um divisor escuro com uma frase. O slide 6 traz só uma moldura de celular no centro; o celular espelhado abre dentro dela.
 **Purpose:** Passar a atenção para o produto.
-**Effectiveness:** Alta, se a demo funcionar. É o slide que carrega 2 min 30.
+**Effectiveness:** Alta, se a demo funcionar. O slide 6 carrega cerca de 2 min 30.
 
 **Strengths:**
 - "Sem internet" é a afirmação mais forte do pitch e é provada ao vivo.
 
 **Weaknesses:**
 - Todo o risco do pitch está aqui.
+- O encaixe do espelho na moldura depende dos scripts de `pitch/demo-android`, que não foram testados no Windows com o celular.
 
 **Recommendations:**
 - Ligar o modo avião à vista da banca. Ter vídeo de reserva gravado e ensaiar a troca para ele em menos de 10 segundos.
 
-### Slide 6: Impacto ("Da Dona Lúcia para a cidade inteira")
+### Slide 7: Impacto ("Da Dona Lúcia para a cidade inteira")
 
 **Content Summary:** Quatro cards: para a Dona Lúcia, para a Defesa Civil, para Pelotas, para outras cidades.
 **Purpose:** Cobrir inovação, modelo de sustentação e expansão.
@@ -118,7 +119,7 @@ O ponto mais forte é a história: uma pessoa, um problema que cabe numa frase (
 - Se a Coinpel ou a Defesa Civil confirmarem interesse até a apresentação, dizer o nome em voz alta: vale mais que qualquer texto no slide.
 - Ter de cabeça um número do kit para a pergunta sobre escala (38.166 domicílios nos polígonos de cota até 4 m).
 
-### Slide 7: Encerramento ("O alerta avisa. O SOS Pelotas orienta")
+### Slide 8: Encerramento ("O alerta avisa. O SOS Pelotas orienta")
 
 **Content Summary:** Mensagem central e a chamada "Vamos pilotar com a Defesa Civil de Pelotas antes da próxima cheia".
 **Purpose:** Fixar a frase e pedir o próximo passo.
@@ -153,7 +154,7 @@ O ponto mais forte é a história: uma pessoa, um problema que cabe numa frase (
 
 #### 1. Narrative Flow and Story Arc -- 8/10
 
-Estrutura de Aristóteles completa: história (2), problema (3), solução (4), prova (5), benefícios (6), chamada (7). Cada slide cria a pergunta que o seguinte responde. Perde pontos porque o trecho depois da demo depende de a demo ter corrido bem; se ela falhar, o slide 6 soa como promessa.
+Estrutura de Aristóteles completa: história (2), problema (3), solução (4), prova (5 e 6), benefícios (7), chamada (8). Cada slide cria a pergunta que o seguinte responde. Perde pontos porque o trecho depois da demo depende de a demo ter corrido bem; se ela falhar, o slide 7 soa como promessa.
 
 #### 2. Problem/Solution Clarity -- 8/10
 
@@ -190,10 +191,10 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 | Critério (peso) | Onde o deck atende | Lacuna |
 |---|---|---|
 | Solução para o problema (20) | Slides 3 e 4, demo | Nenhuma relevante |
-| Inovação (20) | Posicionamento "pela dor, não pela IA" no slide 4, regra da IA no slide 6, uso offline | A IA precisa aparecer funcionando na demo, porque o edital exige IA agregada |
-| Protótipo usual e testável (15) | Slide 5 | Depende da demo; ter vídeo de reserva |
+| Inovação (20) | Posicionamento "pela dor, não pela IA" no slide 4, regra da IA no slide 7, uso offline | A IA precisa aparecer funcionando na demo, porque o edital exige IA agregada |
+| Protótipo usual e testável (15) | Slides 5 e 6 | Depende da demo; ter vídeo de reserva |
 | Expansão (15) | Card "Para outras cidades" | Sem número de alcance |
-| Pitch (15) | Sete slides, pouco texto, mensagem central repetida | Ensaiar com cronômetro |
+| Pitch (15) | Oito slides, pouco texto, mensagem central repetida | Ensaiar com cronômetro |
 | Modelo de negócio (10) | Card "Para Pelotas" | Quem hospeda e mantém |
 | Título (4) | "SOS Pelotas, do alerta à ação" | Nenhuma |
 
@@ -201,7 +202,7 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 
 ## Design and Visual Communication Notes
 
-- Sete slides, um assunto por slide. Atende ao pedido de visual simples e à orientação do edital contra texto em excesso.
+- Oito slides, um assunto por slide. Atende ao pedido de visual simples e à orientação do edital contra texto em excesso.
 - Esta versão usa a identidade do app: azul-marinho e dourado, o logo SOS com o pino, o cabeçalho branco com a linha dourada e os ícones das quatro abas no slide 4. As cores, o logo e os ícones vêm dos arquivos do app (`sos.css`, `sos.svg`, `morador.html`).
 - Por seguir a identidade, o deck deixa as regras de cor, peso e cantos da skill `prznt-deck`. O linter dela acusa essas diferenças; a tela 16:9, as margens e a letra Arial continuam.
 - Os subtítulos e o texto dos cards estão em corpo 17; os títulos dos cards, em corpo 20 a 30. Não foi testado em projetor.
@@ -213,7 +214,7 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 
 ## Top 5 Improvements
 
-### 1. Reservar o slide 6 para inovação, modelo e expansão
+### 1. Reservar o slide 7 para inovação, modelo e expansão
 
 **Current State:** Aplicado. A tabela "antes × com o SOS Pelotas" deu lugar a quatro cards.
 **Recommended Change:** Manter.
@@ -232,7 +233,7 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 ### 3. Conseguir uma frase de quem usaria
 
 **Current State:** Nenhuma validação externa.
-**Recommended Change:** Uma frase da Defesa Civil ou da Coinpel, dita em voz alta no slide 6.
+**Recommended Change:** Uma frase da Defesa Civil ou da Coinpel, dita em voz alta no slide 7.
 **Expected Impact:** Transforma "pronto para o município" em compromisso.
 **Implementation Difficulty:** Medium
 **Priority:** Immediate
@@ -271,7 +272,7 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 **Severity:** High
 **Trigger:** IA em situação de risco de vida.
 **Suggested Verbal Response:** "A IA não calcula e não decide. O código faz as contas, a IA redige, e uma pessoa da Defesa Civil aprova antes de chegar à população. O app nunca diz 'você está seguro'."
-**Deck Fix:** O slide 6 traz a regra ("a IA escreve, uma pessoa aprova").
+**Deck Fix:** O slide 7 traz a regra ("a IA escreve, uma pessoa aprova").
 
 ### Objection 3: "Quem mantém isso depois do hackathon?"
 
@@ -279,7 +280,7 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 **Severity:** High
 **Trigger:** "Pronto para o município hospedar" não nomeia ninguém.
 **Suggested Verbal Response:** Dizer quem foi consultado e o que respondeu. Se ninguém confirmou, dizer que é software livre, que roda num servidor comum e que o pedido do pitch é justamente o piloto.
-**Deck Fix:** Nome do parceiro no slide 6, se houver.
+**Deck Fix:** Nome do parceiro no slide 7, se houver.
 
 ### Objection 4: "A Dona Lúcia vai baixar um app?"
 
@@ -287,7 +288,7 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 **Severity:** Medium
 **Trigger:** Persona de meia-idade, sozinha, em pânico.
 **Suggested Verbal Response:** "Não precisa de loja nem de cadastro. Abre por um link, que pode ir no próprio alerta ou num QR code na UBS e na escola, e fica guardado no celular para funcionar sem internet."
-**Deck Fix:** QR code no slide 7.
+**Deck Fix:** QR code no slide 8.
 
 ### Objection 5: "Funciona sem internet como, se os dados mudam?"
 
@@ -341,7 +342,7 @@ A demo ao vivo e offline é validação técnica forte para o estágio. Não há
 
 - **Time.** Ausente por limite de tempo; coberto em voz alta.
 - **Validação com usuário ou parceiro.** Não existe ainda.
-- **Custo e manutenção.** Uma linha no slide 6.
+- **Custo e manutenção.** Uma linha no slide 7.
 - **Concorrência, mercado e finanças.** Não se aplicam ao formato; preparar só as respostas.
 
 ---
