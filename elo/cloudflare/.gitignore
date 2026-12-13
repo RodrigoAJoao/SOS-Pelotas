@@ -1,0 +1,4 @@
+node_modules/
+# estado local do wrangler (banco D1 local, saídas de conferência)
+.wrangler/
+.dev.vars

@@ -1,0 +1,16 @@
+{
+  "appId": "br.com.elopelotas.app",
+  "appName": "SOS Pelotas",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native"
+    }
+  }
+}

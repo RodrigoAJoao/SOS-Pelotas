@@ -18,17 +18,38 @@
 
   const S = {
     estado: parse(read(CACHE.estado)), aoVivo: parse(read(CACHE.aoVivo)),
-    online: false, tentou: false, sincronizadoEm: null, erro: null
+    online: false, tentou: false, sincronizadoEm: null, erro: null, pinRecusado: false
   }
   if (S.estado && S.estado._lido_em) S.sincronizadoEm = S.estado._lido_em
   const listeners = []
   const enviado = { alertas: null, abrigos: null } // último texto que o servidor e este navegador têm em comum
   let enviando = false, ultimoEnvio = 0
 
-  const url = p => new URL(String(p).replace(/^\//, ''), location.href)
+  // Endereço do servidor: o mesmo do site, ou o de js/config.js (window.ELO_API) no app instalado (APK).
+  // Só https (o PIN do gestor vai num cabeçalho); http só para o computador ou o emulador do Android (10.0.2.2).
+  const API_OK = /^https:\/\/|^http:\/\/(127\.0\.0\.1|localhost|10\.0\.2\.2)(:\d+)?(\/|$)/
+  const API = typeof window.ELO_API === 'string' && API_OK.test(window.ELO_API) ? window.ELO_API.replace(/\/+$/, '') + '/' : ''
+  const url = p => new URL(String(p).replace(/^\//, ''), API || location.href)
+
+  // PIN do gestor: só é pedido quando o servidor responde 401 (servidor com GESTOR_PIN).
+  const PIN_KEY = 'elo-gestor-pin'
+  let pin = ''
+  try { pin = sessionStorage.getItem(PIN_KEY) || '' } catch { }
+  function guardarPin(v) {
+    pin = v
+    try { if (v) sessionStorage.setItem(PIN_KEY, v); else sessionStorage.removeItem(PIN_KEY) } catch { }
+  }
+  function pedirPin(errado) {
+    const v = window.prompt(errado ? 'PIN incorreto. Digite o PIN do gestor:' : 'Digite o PIN do gestor:', '')
+    if (v === null || !v.trim()) { S.pinRecusado = true; pintar(); return false }
+    guardarPin(v.trim()); S.pinRecusado = false; pintar()
+    return true
+  }
+
   async function call(method, path, body, ms) {
     const headers = {}
     if (body !== undefined) headers['content-type'] = 'application/json'
+    if (pin && method !== 'GET') headers['x-gestor-pin'] = pin
     const r = await fetch(url(path), {
       method, headers, cache: 'no-store',
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -42,7 +63,16 @@
     return j
   }
 
-  const send = (method, path, body) => call(method, path, body)
+  // Envio do gestor: se o servidor pedir PIN (401), pergunta e tenta mais uma vez.
+  async function send(method, path, body) {
+    try { return await call(method, path, body) } catch (e) {
+      if (e.status !== 401 || !isManager) throw e
+      const tinha = !!pin
+      guardarPin('')
+      if (!pedirPin(tinha)) throw e
+      return await call(method, path, body)
+    }
+  }
 
   function aplicar(e) {
     let mudou = false
@@ -67,7 +97,11 @@
     if (mudou && window.eloApp) window.eloApp.refresh()
   }
 
+  // App instalado (APK) sem endereço de servidor: não há com quem falar; não adianta tentar.
+  const SEM_SERVIDOR = window.ELO_APK === true && !API
   async function puxar() {
+    // erro preenchido: a tela "Minha rua" também mostra que está usando os dados guardados
+    if (SEM_SERVIDOR) { S.online = false; S.tentou = true; S.erro = 'app sem servidor configurado'; avisar(); return }
     const t0 = Date.now()
     try {
       const e = await call('GET', '/api/estado')
@@ -80,13 +114,15 @@
     avisar()
   }
   async function puxarAoVivo() {
+    if (SEM_SERVIDOR) return
     try {
       const v = await call('GET', '/api/ao-vivo')
       S.aoVivo = v; write(CACHE.aoVivo, JSON.stringify(v)); avisar()
     } catch { }
   }
   async function enviar() {
-    if (!isManager || enviando || !S.online) return
+    // Sem PIN depois de o gestor cancelar o pedido: não insiste a cada 2,5 s; a faixa oferece "Digitar PIN".
+    if (!isManager || enviando || !S.online || S.pinRecusado) return
     enviando = true
     try {
       for (const k of ['alertas', 'abrigos']) {
@@ -94,7 +130,7 @@
         if (enviado[k] === null || local === enviado[k]) continue
         const lista = parse(local, [])
         if (!Array.isArray(lista)) continue
-        try { await call('PUT', '/api/' + k, lista); enviado[k] = local; ultimoEnvio = Date.now(); S.erro = null }
+        try { await send('PUT', '/api/' + k, lista); enviado[k] = local; ultimoEnvio = Date.now(); S.erro = null }
         catch (e) { S.erro = String(e.message || e); break }
       }
     } finally { enviando = false; pintar() }
@@ -122,10 +158,23 @@
     if (!S.tentou) txt = 'Conectando ao servidor…'
     else if (S.online) {
       txt = 'Atualizado ' + quando(S.sincronizadoEm)
+      if (pendente() && S.pinRecusado) {
+        alerta = true
+        faixa.className = 'alerta'
+        faixa.textContent = txt + ' · alterações não enviadas: falta o PIN do gestor. '
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Digitar PIN'
+        b.onclick = () => { if (pedirPin(false)) enviar() }
+        faixa.appendChild(b)
+        return
+      }
       if (pendente()) txt += ' · enviando alterações…'
     } else {
       alerta = true
-      txt = S.sincronizadoEm ? 'Sem conexão. Mostrando os dados guardados ' + quando(S.sincronizadoEm) + '.' : 'Sem conexão com o servidor. Mostrando só o que está neste aparelho.'
+      // Diz o motivo certo: app sem servidor, aparelho sem internet, ou servidor que não respondeu.
+      const motivo = SEM_SERVIDOR ? 'Este app ainda não está ligado ao servidor do SOS Pelotas.'
+        : navigator.onLine === false ? 'Sem internet.'
+        : 'O servidor do SOS Pelotas não respondeu.'
+      txt = motivo + (S.sincronizadoEm ? ' Mostrando os dados guardados ' + quando(S.sincronizadoEm) + '.' : ' Mostrando só o que está neste aparelho.')
     }
     faixa.className = alerta ? 'alerta' : ''
     faixa.textContent = txt

@@ -22,7 +22,8 @@ function page(html,role){
   s=once(s,"frameZone();render();before=signature()\n",
            "window.eloApp={isManager,geo,keys:{pubKey,houseKey},state:()=>({page,area,pointer,focus}),refresh:()=>{before='';refresh()},go,ic,setLoc:(c,p)=>setLoc(c,p)}\nframeZone();render();before=signature()\n",'api');
   // 4) módulos carregados antes do script principal
-  const mods=['sync.js','mapa-gestos.js',...(role==='gestor'?['historico.js','chamados.js','situacao.js','impacto.js']:['historico.js','vendaval.js','risco.js','impacto.js'])].map(m=>`<script src="js/${m}"></script>`).join('');
+  // config.js primeiro: diz ao sync.js onde está o servidor (vazio = o mesmo do site; no APK, o hospedado)
+  const mods=['config.js','sync.js','mapa-gestos.js',...(role==='gestor'?['historico.js','chamados.js','situacao.js','impacto.js']:['historico.js','vendaval.js','risco.js','impacto.js'])].map(m=>`<script src="js/${m}"></script>`).join('');
   const css='<style>#elo .serviceChoice .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}'+
     'html body #elo#elo .serviceChoice .tools>button{width:100%;min-width:0;margin:0;height:auto;padding-inline:8px;line-height:1.25;font-size:min(var(--labelSize),4.2vw)}'+
     'html body #elo#elo section[aria-label="Telefones de emergência"] .numbers{margin-top:0}'+
@@ -310,6 +311,20 @@ idx=once(idx,"const inicio=new URLSearchParams",JSON.parse("\"// Painel de debug
 idx=once(idx,"view.replaceChildren(child)\n}","view.replaceChildren(child)\n eloDebugUi(role)\n}",'debug ao abrir perfil');
 idx=once(idx,"view.hidden=true;launch.hidden=false;view.replaceChildren();child=null;","view.hidden=true;launch.hidden=false;view.replaceChildren();child=null;eloDebugUi('');",'debug ao voltar');
 idx=once(idx,"return dataOf(bulletKey,[]).filter(","return [...dataOf(bulletKey,[]),...eloDebugAlertas()].filter(",'debug nos avisos do lancador');
+// ---- PWA e APK (da branch do Diogo): instalar na tela inicial e abrir como app ----
+// Manifesto, ícones e convite para instalar (js/instalar.js). js/config.js também no lançador: no APK ele traz
+// window.ELO_APK. O app instalado (APK ou PWA) é o do cidadão: abre direto nele; no site, a escolha de perfil fica.
+idx=once(idx,'<title>Elo Pelotas · Segurança e localização</title>',
+  '<title>Elo Pelotas · Segurança e localização</title>'+
+  '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icones/icone.svg" type="image/svg+xml">'+
+  '<link rel="apple-touch-icon" href="icones/icone-180.png"><meta name="theme-color" content="#102b45">'+
+  '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">'+
+  '<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="SOS Pelotas">'+
+  '<script src="js/config.js"></script><script src="js/instalar.js" defer></script>','pwa');
+idx=once(idx,"get('p')||defaultStart\n","get('p')||(window.ELO_APK===true||matchMedia('(display-mode: standalone)').matches?'cidadao-app':'')||defaultStart\n",'app instalado abre no cidadao');
+// App instalado (Android 15+ desenha por baixo das barras do sistema): o contêiner ganha margem do tamanho das
+// barras. Dentro do iframe essas medidas chegam zeradas, por isso é aqui. Fora do app instalado, env() dá 0.
+idx=once(idx,'</style></head><body>','#view{box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style></head><body>','margem das barras do sistema');
 // Tema SOS Pelotas (branch "interface", Jonas Roy): só cores, logo e nome; o layout não muda.
 // As cores vêm de tema-sos.json; as regras de cor e de logo ficam em public/sos.css.
 {

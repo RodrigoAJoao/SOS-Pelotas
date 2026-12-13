@@ -1,6 +1,7 @@
 // estado.js: estado compartilhado em um arquivo JSON, com escrita atômica.
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { vazio, sanear } from './estado-base.js';
 
 const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -37,22 +38,6 @@ export async function gravarJsonAtomico(arquivo, dados) {
   }
 }
 
-// picos_furg: { [id do alerta]: { valor_cm, medido_em, desde, nivel_cenario_m } }, o maior nível medido desde o início
-// de cada alerta de inundação (pico provisório), guardado porque a FURG só mantém 5 dias.
-const vazio = () => ({ atualizado_em: null, alertas: [], abrigos: [], nivel: null, resumo_aprovado: null, impactos: {}, picos_furg: {} });
-
-function sanear(bruto) {
-  const e = vazio();
-  if (!bruto || typeof bruto !== 'object') return e;
-  if (typeof bruto.atualizado_em === 'string') e.atualizado_em = bruto.atualizado_em;
-  if (Array.isArray(bruto.alertas)) e.alertas = bruto.alertas;
-  if (Array.isArray(bruto.abrigos)) e.abrigos = bruto.abrigos;
-  if (bruto.nivel && typeof bruto.nivel === 'object') e.nivel = bruto.nivel;
-  if (bruto.resumo_aprovado && typeof bruto.resumo_aprovado === 'object') e.resumo_aprovado = bruto.resumo_aprovado;
-  if (bruto.impactos && typeof bruto.impactos === 'object' && !Array.isArray(bruto.impactos)) e.impactos = bruto.impactos;
-  if (bruto.picos_furg && typeof bruto.picos_furg === 'object' && !Array.isArray(bruto.picos_furg)) e.picos_furg = bruto.picos_furg;
-  return e;
-}
 
 /**
  * Abre (ou cria) o estado. `ler()` devolve uma cópia; `alterar(fn)` aplica a mudança,

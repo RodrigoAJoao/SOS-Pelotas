@@ -1,8 +1,12 @@
-// sw.js: deixa o Elo abrir sem internet depois de aberto uma vez.
+// sw.js: deixa o SOS Pelotas abrir sem internet depois de aberto uma vez.
 // Regra: rede primeiro (para ninguém ficar com versão velha), cópia guardada quando a rede falha.
 // As rotas /api não passam por aqui: o sync.js guarda o último estado por conta própria.
-const CACHE = 'elo-v31'
-const BASE = ['./', 'sos.css', 'sos.svg', 'index.html', 'morador.html', 'gestor.html', 'js/sync.js', 'js/mapa-gestos.js', 'js/minha-rua.js', 'js/situacao.js', 'js/historico.js', 'js/chat.js', 'js/chamados.js', 'js/impacto.js', 'js/vendaval.js', 'js/risco.js', 'dados/exemplo/chamados.json', 'dados/ruas.json', 'dados/cenario.json', 'dados/historico_alagamentos.json']
+const CACHE = 'elo-v32'
+const BASE = ['./', 'sos.css', 'sos.svg', 'index.html', 'morador.html', 'gestor.html', 'manifest.webmanifest',
+  'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/icone.svg', 'js/config.js', 'js/instalar.js',
+  'js/sync.js', 'js/mapa-gestos.js', 'js/minha-rua.js', 'js/situacao.js', 'js/historico.js', 'js/chat.js', 'js/chamados.js',
+  'js/impacto.js', 'js/vendaval.js', 'js/risco.js', 'dados/exemplo/chamados.json', 'dados/ruas.json', 'dados/cenario.json',
+  'dados/historico_alagamentos.json']
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)

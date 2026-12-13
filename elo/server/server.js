@@ -1,25 +1,32 @@
-// server.js: rotas da API e arquivos estáticos do Elo. Só módulos nativos do Node 22.
+// server.js: servidor Node do Elo (uso local e hospedagens com Node). Só módulos nativos do Node 22.
+// As rotas da API ficam em api.js, o mesmo módulo que o Worker da Cloudflare usa; aqui ficam só
+// a porta, os arquivos estáticos, o estado em disco e a leitura do corpo com limite de tamanho.
 import http from 'node:http';
 import path from 'node:path';
-import crypto from 'node:crypto';
 import { promises as fs, createReadStream } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { abrirEstado, lerJson } from './estado.js';
+import { abrirEstado, lerJson, gravarJsonAtomico } from './estado.js';
 import { criarFontes } from './fontes.js';
-import { montarFatos, gerarResumo, cenarioValido, MODELO_PADRAO } from './ia.js';
-import {
-  analisarImpacto, fatosDoImpacto, INSTRUCAO_IMPACTO, textoModeloImpacto, analisePublica, alertaVigente, ultimaVersao,
-  inicioDoAlerta, picoDesde, indiceDoNivel,
-} from './impacto.js';
+import { cenarioValido } from './ia.js';
+import { criarApi, redigir, ErroHttp, LIMITE_CORPO, LOCAL, PIN_MINIMO } from './api.js';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(AQUI, '..');
 
-const LIMITE_CORPO = 1024 * 1024; // 1 MB
-const MAX_ITENS = 500; // tamanho máximo das listas de alertas e de abrigos
-const RESUMOS_POR_HORA = 30;
-const RESUMOS_GUARDADOS = 20;
 const AUSENTE = Symbol('arquivo ausente');
+
+/**
+ * Pode abrir o servidor neste endereço? Fora do próprio computador, o painel do gestor publica
+ * alertas para a cidade inteira: sem GESTOR_PIN forte, qualquer pessoa publicaria um alerta falso.
+ * Devolve a mensagem do problema, ou null se pode abrir.
+ */
+export function problemaParaAbrir(host, env) {
+  if (LOCAL.includes(host)) return null;
+  const pin = (env.GESTOR_PIN ?? '').trim();
+  if (!pin) return `Servidor em ${host} (acessível pela rede) sem GESTOR_PIN: defina GESTOR_PIN para proteger o painel do gestor.`;
+  if (pin.length < PIN_MINIMO) return `GESTOR_PIN curto demais: use pelo menos ${PIN_MINIMO} caracteres quando o servidor fica acessível pela rede.`;
+  return null;
+}
 
 const TIPOS = {
   '.html': 'text/html; charset=utf-8',
@@ -39,14 +46,6 @@ const TIPOS = {
   '.woff2': 'font/woff2',
 };
 
-class ErroHttp extends Error {
-  constructor(status, mensagem, cabecalhos = {}) {
-    super(mensagem);
-    this.status = status;
-    this.cabecalhos = cabecalhos;
-  }
-}
-
 function responderJson(res, status, corpo, cabecalhos = {}) {
   const texto = JSON.stringify(corpo);
   res.writeHead(status, {
@@ -59,8 +58,8 @@ function responderJson(res, status, corpo, cabecalhos = {}) {
   res.end(texto);
 }
 
-/** Lê o corpo como JSON, com limite de 1 MB. Corpo vazio vira {}. */
-function lerCorpo(req) {
+/** Lê o corpo como texto, com limite de 1 MB (a interpretação do JSON fica em api.js). */
+function lerTexto(req) {
   return new Promise((resolver, rejeitar) => {
     if (Number(req.headers['content-length']) > LIMITE_CORPO) {
       req.resume();
@@ -82,20 +81,9 @@ function lerCorpo(req) {
       pedacos.push(p);
     });
     req.on('error', () => rejeitar(new ErroHttp(400, 'Não foi possível ler o corpo do pedido.')));
-    req.on('end', () => {
-      if (estourou) return;
-      const texto = Buffer.concat(pedacos).toString('utf8').trim();
-      if (!texto) { resolver({}); return; }
-      try {
-        resolver(JSON.parse(texto));
-      } catch {
-        rejeitar(new ErroHttp(400, 'O corpo não é um JSON válido.'));
-      }
-    });
+    req.on('end', () => { if (!estourou) resolver(Buffer.concat(pedacos).toString('utf8')); });
   });
 }
-
-const textoCurto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 /**
  * Resolve um caminho de URL dentro da pasta pública. Devolve null se o pedido tentar sair dela.
@@ -119,7 +107,7 @@ export function caminhoEstatico(dirPublic, caminhoUrl) {
 }
 
 /**
- * Monta o servidor (sem abrir a porta). Devolve { servidor, fontes }.
+ * Monta o servidor (sem abrir a porta). Devolve { servidor, fontes, versao, iaConfigurada, modeloIA }.
  */
 export async function criarApp({
   dirPublic = path.join(RAIZ, 'public'),
@@ -132,316 +120,51 @@ export async function criarApp({
   const pacote = await lerJson(path.join(RAIZ, 'package.json'), {}).catch(() => ({}));
   const versao = pacote?.version ?? '0.0.0';
 
-  const chaveIA = (env.OPENROUTER_API_KEY ?? '').trim();
-  const modeloIA = (env.AI_MODEL ?? '').trim() || MODELO_PADRAO;
-  // Nada que vá para log ou resposta pode carregar a chave.
-  const semSegredo = (t) => (chaveIA ? String(t).split(chaveIA).join('[oculto]') : String(t));
-  const log = (t) => registrar(semSegredo(t));
-
+  const log = redigir(env, registrar); // estado, fontes e rotas: nenhum log escreve a chave da IA
   const estado = await abrirEstado(path.join(dirData, 'estado.json'), { registrar: log });
-  const fontes = fontesDeFora ?? criarFontes({ arquivoCache: path.join(dirData, 'cache-fontes.json'), env, fetchImpl, registrar: log });
+  const arquivoCache = path.join(dirData, 'cache-fontes.json');
+  const fontes = fontesDeFora ?? criarFontes({
+    env,
+    fetchImpl,
+    registrar: log,
+    armazem: { ler: () => lerJson(arquivoCache, null), gravar: (retrato) => gravarJsonAtomico(arquivoCache, retrato) },
+    lerQueryDcrs: () => fs.readFile(path.join(AQUI, 'dcrs-query.graphql'), 'utf8'),
+  });
 
-  // ----- cenário -----
-  async function carregarCenario() {
+  // ----- cenário (contagens por bairro para o resumo) -----
+  async function lerCenario() {
     const real = path.join(dirPublic, 'dados', 'cenario.json');
     try {
       const c = await lerJson(real, AUSENTE);
       if (c !== AUSENTE) {
         if (cenarioValido(c)) return { cenario: c, exemplo: false };
-        log('[resumo] public/dados/cenario.json fora do formato combinado; contagens do cenário omitidas');
+        api.log('[resumo] public/dados/cenario.json fora do formato combinado; contagens do cenário omitidas');
         return { cenario: null, exemplo: false };
       }
     } catch {
-      log('[resumo] public/dados/cenario.json ilegível; contagens do cenário omitidas');
+      api.log('[resumo] public/dados/cenario.json ilegível; contagens do cenário omitidas');
       return { cenario: null, exemplo: false };
     }
     const exemplo = await lerJson(path.join(dirData, 'fixtures', 'cenario-exemplo.json'), null).catch(() => null);
     return cenarioValido(exemplo) ? { cenario: exemplo, exemplo: true } : { cenario: null, exemplo: false };
   }
 
-  // vendaval de 06/08/2026: corredor e contagens (gerado por dados/gerar_corredor_vendaval.py)
-  async function carregarVendaval() {
-    const v = await lerJson(path.join(dirPublic, 'dados', 'vendaval_2026-08-06.json'), null).catch(() => null);
-    return v && typeof v === 'object' && v.por_zona && typeof v.por_zona === 'object' ? v : null;
-  }
-  // ----- histórico de alagamentos (arquivo do Diogo) -----
-  async function carregarHistorico() {
-    const h = await lerJson(path.join(dirPublic, 'dados', 'historico_alagamentos.json'), null).catch(() => null);
-    return h && Array.isArray(h.eventos) ? h : null;
-  }
-  const nomesDoCenario = (c) => new Map((c?.bairros ?? []).filter((b) => b?.code && b?.nome).map((b) => [b.code, String(b.nome).slice(0, 80)]));
-
-  // ----- pico provisório dos alertas de inundação -----
-  // O maior nível medido pela FURG desde o início de cada alerta vigente. Só cresce enquanto o alerta vale e
-  // fica guardado no estado, porque a FURG só mantém 5 dias. O nível previsto no alerta sempre ganha dele.
-  function calcularPicos(e, serie, niveis) {
-    const picos = {};
-    for (const a of e.alertas ?? []) {
-      if (!a || a.kind !== 0) continue;
-      const id = String(a.id);
-      const anterior = e.picos_furg?.[id] ?? null;
-      const inicio = inicioDoAlerta(a);
-      // alerta encerrado ou vencido: o pico fica como estava
-      const pico = alertaVigente(a) && inicio ? picoDesde(serie, inicio, anterior) : anterior;
-      if (!pico) continue;
-      const idx = niveis ? indiceDoNivel(niveis, pico.valor_cm / 100) : null;
-      picos[id] = { ...pico, nivel_cenario_m: idx !== null && idx >= 0 ? Math.round(niveis[idx] * 10) / 10 : null };
-    }
-    return picos;
-  }
-  let filaPicos = Promise.resolve();
-  function atualizarPicos() {
-    const tarefa = filaPicos.then(async () => {
-      const serie = fontes.serieFurg?.() ?? [];
-      const { cenario } = await carregarCenario();
-      const niveis = Array.isArray(cenario?.niveis_m) ? cenario.niveis_m : null;
-      const atual = estado.ler();
-      const novos = calcularPicos(atual, serie, niveis);
-      // só grava se mudou: gravar carimba o estado e faz todos os aparelhos sincronizarem
-      if (JSON.stringify(novos) === JSON.stringify(atual.picos_furg ?? {})) return atual.picos_furg ?? {};
-      const novo = await estado.alterar((e) => { e.picos_furg = calcularPicos(e, serie, niveis); });
-      return novo.picos_furg;
-    });
-    filaPicos = tarefa.catch((e) => log(`[picos] não atualizados: ${String(e?.message ?? e).slice(0, 200)}`));
-    return tarefa;
-  }
-  fontes.onAtualizar?.((nome) => (nome === 'furg' ? atualizarPicos() : undefined));
-
-  // ----- análises de impacto à espera de aprovação -----
-  const impactos = new Map(); // id -> análise
-  let analisando = false;
-
-  // ----- resumos à espera de aprovação -----
-  const resumos = new Map(); // id -> resumo
-  let gerando = false;
-  let janelaResumos = { n: 0, ate: 0 };
-
-  // ----- rotas da API -----
-  const rotas = {
-    'GET /api/saude': async () => ({
-      ok: true,
-      versao,
-      ia_configurada: Boolean(chaveIA),
-      fontes: fontes.status(),
-    }),
-
-    'GET /api/estado': async () => estado.ler(),
-
-    'GET /api/ao-vivo': async () => fontes.aoVivo(),
-
-    'PUT /api/alertas': async (req) => gravarLista(req, 'alertas'),
-    'PUT /api/abrigos': async (req) => gravarLista(req, 'abrigos'),
-
-    'POST /api/nivel': async (req) => {
-      const c = await lerCorpo(req);
-      if (typeof c.valor_m !== 'number' || !Number.isFinite(c.valor_m) || c.valor_m < 0 || c.valor_m > 6) {
-        throw new ErroHttp(400, 'valor_m deve ser um número entre 0 e 6 (metros).');
-      }
-      if (c.tipo !== 'observado' && c.tipo !== 'previsto') throw new ErroHttp(400, 'tipo deve ser "observado" ou "previsto".');
-      const por = textoCurto(c.por, 80);
-      if (!por) throw new ErroHttp(400, 'Informe quem está publicando (campo "por").');
-      const nivel = {
-        valor_m: Math.round(c.valor_m * 100) / 100,
-        tipo: c.tipo,
-        referencia: textoCurto(c.referencia, 120),
-        informado_em: new Date().toISOString(),
-        por,
-      };
-      const novo = await estado.alterar((e) => { e.nivel = nivel; });
-      return { ok: true, nivel: novo.nivel, atualizado_em: novo.atualizado_em };
-    },
-
-    'DELETE /api/nivel': async (req) => {
-      const novo = await estado.alterar((e) => { e.nivel = null; });
-      return { ok: true, nivel: null, atualizado_em: novo.atualizado_em };
-    },
-
-    'POST /api/resumo': async (req) => {
-      const c = await lerCorpo(req);
-      let nivel_m = null;
-      if (c.nivel_m !== undefined && c.nivel_m !== null) {
-        if (typeof c.nivel_m !== 'number' || !Number.isFinite(c.nivel_m) || c.nivel_m < 0 || c.nivel_m > 6) {
-          throw new ErroHttp(400, 'nivel_m deve ser um número entre 0 e 6 (metros).');
-        }
-        nivel_m = Math.round(c.nivel_m * 100) / 100;
-      }
-      if (gerando) throw new ErroHttp(409, 'Já existe um resumo sendo gerado. Espere terminar.');
-      const agora = Date.now();
-      if (janelaResumos.ate <= agora) janelaResumos = { n: 0, ate: agora + 3_600_000 };
-      if (janelaResumos.n >= RESUMOS_POR_HORA) throw new ErroHttp(429, 'Limite de resumos por hora atingido.');
-      janelaResumos.n++;
-      gerando = true;
-      try {
-        const carregado = await carregarCenario();
-        const { cenario, exemplo } = nivel_m === null ? { cenario: null, exemplo: false } : carregado;
-        // nomes dos bairros (para os alertas por bairro), tirados do cenário quando ele existe
-        const nomesBairros = new Map((carregado.cenario?.bairros ?? []).filter((b) => b?.code && b?.nome).map((b) => [b.code, String(b.nome).slice(0, 80)]));
-        const fatos = montarFatos({ estado: estado.ler(), aoVivo: fontes.aoVivo(), nivel_m, cenario, cenarioExemplo: exemplo, nomesBairros });
-        const r = await gerarResumo({ fatos, chave: chaveIA, modelo: modeloIA, fetchImpl, registrar: log });
-        const resumo = {
-          id: crypto.randomUUID(),
-          fatos,
-          texto: r.texto,
-          sugestoes: r.sugestoes,
-          conferencia: r.conferencia,
-          origem: r.origem,
-          tentativas: r.tentativas,
-          modelo: r.modelo,
-          gerado_em: new Date().toISOString(),
-          aviso: r.aviso,
-          nivel_m,
-        };
-        resumos.set(resumo.id, resumo);
-        while (resumos.size > RESUMOS_GUARDADOS) resumos.delete(resumos.keys().next().value);
-        return resumo;
-      } finally {
-        gerando = false;
-      }
-    },
-
-    // Análise de impacto: regiões que podem ser afetadas por um alerta publicado.
-    'POST /api/impacto': async (req) => {
-      const c = await lerCorpo(req);
-      if ((typeof c.alerta_id !== 'number' && typeof c.alerta_id !== 'string') || c.alerta_id === '') throw new ErroHttp(400, 'Informe o alerta_id.');
-      const alerta = estado.ler().alertas.find((a) => a && String(a.id) === String(c.alerta_id));
-      if (!alerta) throw new ErroHttp(404, 'Alerta não encontrado no servidor. Espere a publicação chegar ao servidor e tente de novo.');
-      if (!alertaVigente(alerta)) throw new ErroHttp(409, 'Este alerta não está vigente.');
-      if (analisando) throw new ErroHttp(409, 'Já existe uma análise sendo gerada. Espere terminar.');
-      const agora = Date.now();
-      if (janelaResumos.ate <= agora) janelaResumos = { n: 0, ate: agora + 3_600_000 };
-      if (janelaResumos.n >= RESUMOS_POR_HORA) throw new ErroHttp(429, 'Limite de análises por hora atingido.');
-      janelaResumos.n++;
-      analisando = true;
-      try {
-        const { cenario } = await carregarCenario();
-        const historico = await carregarHistorico();
-        const aoVivo = fontes.aoVivo();
-        const picos = await atualizarPicos().catch(() => estado.ler().picos_furg ?? {});
-        const pico = picos?.[String(alerta.id)] ?? null;
-        const vendaval = alerta.kind === 1 ? await carregarVendaval() : null;
-        const analise = analisarImpacto({ alerta, cenario, historico, aoVivo, nomesBairros: nomesDoCenario(cenario), pico, vendaval });
-        const fatos = fatosDoImpacto(analise, aoVivo);
-        const r = await gerarResumo({
-          fatos, chave: chaveIA, modelo: modeloIA, fetchImpl, registrar: log,
-          instrucao: INSTRUCAO_IMPACTO, textoFixo: () => textoModeloImpacto(analise),
-        });
-        const item = {
-          id: crypto.randomUUID(),
-          alerta_id: alerta.id,
-          versao: analise.versao,
-          analise,
-          previa: analisePublica(analise),
-          fatos,
-          texto: r.texto,
-          sugestoes: r.sugestoes,
-          conferencia: r.conferencia,
-          origem: r.origem,
-          tentativas: r.tentativas,
-          modelo: r.modelo,
-          gerado_em: new Date().toISOString(),
-          aviso: r.aviso,
-          historico_disponivel: Boolean(historico),
-        };
-        impactos.set(item.id, item);
-        while (impactos.size > RESUMOS_GUARDADOS) impactos.delete(impactos.keys().next().value);
-        return item;
-      } finally {
-        analisando = false;
-      }
-    },
-
-    'POST /api/impacto/aprovar': async (req) => {
-      const c = await lerCorpo(req);
-      const aprovado_por = textoCurto(c.aprovado_por, 80);
-      if (typeof c.id !== 'string' || !c.id) throw new ErroHttp(400, 'Informe o id da análise.');
-      if (!aprovado_por) throw new ErroHttp(400, 'Informe quem aprova (campo "aprovado_por").');
-      const r = impactos.get(c.id);
-      if (!r) throw new ErroHttp(404, 'Análise não encontrada ou vencida. Gere outra.');
-      if (!r.conferencia.ok) throw new ErroHttp(409, 'Esta análise não passou na conferência e não pode ser aprovada.');
-      const alerta = estado.ler().alertas.find((a) => a && String(a.id) === String(r.alerta_id));
-      if (!alerta || !alertaVigente(alerta)) throw new ErroHttp(409, 'O alerta foi encerrado ou venceu.');
-      if (String(ultimaVersao(alerta).time ?? '') !== r.versao) throw new ErroHttp(409, 'O alerta foi atualizado depois da análise. Gere outra.');
-      const publicada = {
-        alerta_id: r.alerta_id,
-        versao: r.versao,
-        ...analisePublica(r.analise),
-        texto: r.texto,
-        origem: r.origem,
-        gerado_em: r.gerado_em,
-        aprovado_por,
-        aprovado_em: new Date().toISOString(),
-      };
-      const novo = await estado.alterar((e) => {
-        const vivos = new Set(e.alertas.map((a) => String(a?.id)));
-        const lista = Object.fromEntries(Object.entries(e.impactos ?? {}).filter(([k]) => vivos.has(k)));
-        lista[String(r.alerta_id)] = publicada;
-        e.impactos = lista;
-      });
-      impactos.delete(c.id);
-      return { ok: true, impacto: novo.impactos[String(r.alerta_id)], atualizado_em: novo.atualizado_em };
-    },
-
-    'POST /api/resumo/aprovar': async (req) => {
-      const c = await lerCorpo(req);
-      const aprovado_por = textoCurto(c.aprovado_por, 80);
-      if (typeof c.id !== 'string' || !c.id) throw new ErroHttp(400, 'Informe o id do resumo.');
-      if (!aprovado_por) throw new ErroHttp(400, 'Informe quem aprova (campo "aprovado_por").');
-      const r = resumos.get(c.id);
-      if (!r) throw new ErroHttp(404, 'Resumo não encontrado ou vencido. Gere outro.');
-      if (!r.conferencia.ok) throw new ErroHttp(409, 'Este resumo não passou na conferência e não pode ser aprovado.');
-      const aprovado = {
-        texto: r.texto,
-        sugestoes: r.sugestoes,
-        aprovado_por,
-        aprovado_em: new Date().toISOString(),
-        gerado_em: r.gerado_em,
-        nivel_m: r.nivel_m ?? null,
-        origem: r.origem,
-      };
-      const novo = await estado.alterar((e) => { e.resumo_aprovado = aprovado; });
-      resumos.delete(c.id);
-      return { ok: true, aprovado_em: aprovado.aprovado_em, resumo_aprovado: novo.resumo_aprovado, atualizado_em: novo.atualizado_em };
-    },
-  };
-
-  async function gravarLista(req, campo) {
-    const lista = await lerCorpo(req);
-    if (!Array.isArray(lista)) throw new ErroHttp(400, `O corpo deve ser a lista inteira de ${campo}.`);
-    if (lista.length > MAX_ITENS) throw new ErroHttp(400, `Lista de ${campo} com mais de ${MAX_ITENS} itens.`);
-    if (!lista.every((x) => x && typeof x === 'object' && !Array.isArray(x))) throw new ErroHttp(400, `Cada item de ${campo} deve ser um objeto.`);
-    const novo = await estado.alterar((e) => {
-      e[campo] = lista;
-      // análise de impacto de alerta apagado não fica para trás
-      if (campo === 'alertas') {
-        const vivos = new Set(lista.map((x) => String(x.id)));
-        e.impactos = Object.fromEntries(Object.entries(e.impactos ?? {}).filter(([k]) => vivos.has(k)));
-        e.picos_furg = Object.fromEntries(Object.entries(e.picos_furg ?? {}).filter(([k]) => vivos.has(k)));
-      }
-    });
-    // alerta novo de inundação já sai com o pico provisório (a leitura de até 1 h antes conta)
-    if (campo === 'alertas') {
-      const picos = await atualizarPicos().catch(() => null);
-      if (picos) return { ok: true, total: lista.length, atualizado_em: estado.ler().atualizado_em };
-    }
-    return { ok: true, total: lista.length, atualizado_em: novo.atualizado_em };
-  }
-
-  const caminhosApi = new Map(); // caminho -> métodos aceitos
-  for (const chave of Object.keys(rotas)) {
-    const [metodo, caminho] = chave.split(' ');
-    caminhosApi.set(caminho, [...(caminhosApi.get(caminho) ?? []), metodo]);
-  }
+  const lerHistorico = () => lerJson(path.join(dirPublic, 'dados', 'historico_alagamentos.json'), null).catch(() => null);
+  const lerVendaval = () => lerJson(path.join(dirPublic, 'dados', 'vendaval_2026-08-06.json'), null).catch(() => null);
+  const api = criarApi({ estado, fontes, lerCenario, lerHistorico, lerVendaval, env, fetchImpl, registrar, versao });
 
   async function tratarApi(req, res, caminho) {
-    const rota = rotas[`${req.method} ${caminho}`];
-    if (!rota) {
-      const metodos = caminhosApi.get(caminho);
-      if (metodos) throw new ErroHttp(405, 'Método não aceito nesta rota.', { Allow: metodos.join(', ') });
-      throw new ErroHttp(404, 'Rota não encontrada.');
-    }
-    const corpo = await rota(req);
-    const { __status = 200, ...resto } = corpo;
-    responderJson(res, __status, Array.isArray(corpo) ? corpo : resto);
+    const r = await api.tratar({
+      metodo: req.method,
+      caminho,
+      consulta: new URL(req.url ?? '/', 'http://local').searchParams,
+      cabecalhos: req.headers,
+      ip: req.socket.remoteAddress,
+      texto: () => lerTexto(req),
+    });
+    // Depois de um corpo grande demais, fecha a conexão em vez de continuar lendo.
+    const extra = r.status === 413 ? { Connection: 'close' } : {};
+    responderJson(res, r.status, r.corpo, { ...r.cabecalhos, ...extra });
   }
 
   async function tratarEstatico(req, res, caminho) {
@@ -486,19 +209,17 @@ export async function criarApp({
       else await tratarEstatico(req, res, caminho);
     } catch (e) {
       const status = e instanceof ErroHttp ? e.status : 500;
-      if (status === 500) log(`[erro] ${req.method} ${caminho.slice(0, 80)}: ${String(e?.message ?? e).slice(0, 200)}`);
+      if (status === 500) api.log(`[erro] ${req.method} ${caminho.slice(0, 80)}: ${String(e?.message ?? e).slice(0, 200)}`);
       if (res.headersSent) { res.destroy(); return; }
-      // Depois de um corpo grande demais, fecha a conexão em vez de continuar lendo.
-      const extra = status === 413 ? { Connection: 'close' } : {};
-      responderJson(res, status, { erro: status === 500 ? 'Erro interno do servidor.' : e.message }, { ...(e.cabecalhos ?? {}), ...extra });
+      responderJson(res, status, { erro: status === 500 ? 'Erro interno do servidor.' : e.message }, e.cabecalhos ?? {});
     } finally {
-      if (ehApi) log(`${req.method} ${caminho.slice(0, 80)} ${res.statusCode} ${Date.now() - inicio}ms`);
+      if (ehApi) api.log(`${req.method} ${caminho.slice(0, 80)} ${res.statusCode} ${Date.now() - inicio}ms`);
     }
   });
   servidor.requestTimeout = 60_000;
   servidor.headersTimeout = 20_000;
 
-  return { servidor, fontes, versao, iaConfigurada: Boolean(chaveIA), modeloIA };
+  return { servidor, fontes, versao, iaConfigurada: api.iaConfigurada, modeloIA: api.modeloIA };
 }
 
 // ----- início (quando chamado direto: node server/server.js) -----
@@ -508,6 +229,11 @@ const chamadoDireto = process.argv[1]
 if (chamadoDireto) {
   const HOST = process.env.HOST || '127.0.0.1';
   const PORT = Number(process.env.PORT) || 8787;
+  const problema = problemaParaAbrir(HOST, process.env);
+  if (problema) {
+    console.error(problema);
+    process.exit(1);
+  }
   const app = await criarApp();
   app.servidor.on('error', (e) => {
     console.error(e.code === 'EADDRINUSE' ? `A porta ${PORT} já está em uso. Mude com PORT=...` : `Falha ao abrir a porta: ${e.code ?? e.message}`);
@@ -516,7 +242,7 @@ if (chamadoDireto) {
   app.servidor.listen(PORT, HOST, async () => {
     console.log(`Elo ${app.versao} em http://${HOST}:${PORT}`);
     console.log(app.iaConfigurada ? `IA configurada (modelo ${app.modeloIA}).` : 'IA não configurada: o resumo usa o texto-modelo.');
-    if (!['127.0.0.1', 'localhost', '::1'].includes(HOST)) console.log('Atenção: servidor acessível pela rede, sem HTTPS e sem senha do gestor: qualquer pessoa na rede pode publicar alertas.');
+    console.log(process.env.GESTOR_PIN?.trim() ? 'Painel do gestor protegido pelo PIN de GESTOR_PIN.' : 'Painel do gestor sem PIN (só neste computador).');
     await app.fontes.iniciar();
   });
   const encerrar = () => {

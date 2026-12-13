@@ -13,8 +13,11 @@ cd elo
 npm start
 ```
 
-- Abre em `http://127.0.0.1:8787`. Link direto do morador: `http://127.0.0.1:8787/?p=cidadao-app`.
-- O painel do gestor não tem senha: use o servidor só no próprio computador (127.0.0.1) ou numa rede de confiança.
+- Abre em `http://127.0.0.1:8787`, na escolha de perfil. Link direto do morador: `http://127.0.0.1:8787/?p=cidadao-app`; do gestor: `?p=gestor-pc`.
+- Sem `GESTOR_PIN`, o painel do gestor grava sem senha, mas só a partir do próprio computador (pedidos com cabeçalho de proxy ou de outro endereço são recusados).
+- Na internet (ou em qualquer `HOST` que não seja 127.0.0.1), o servidor só abre com `GESTOR_PIN` de pelo menos 8 caracteres (use 12 ou mais, misturando letras e números). O painel pede o PIN na primeira publicação.
+- Atrás da hospedagem (proxy), defina `TRUST_PROXY_HOPS` com o número de proxies na frente (1 no Render) para o limite de tentativas de PIN usar o endereço real de quem tenta. Sem isso, `X-Forwarded-For` é ignorado.
+- `public/js/config.js` (`window.ELO_API`) diz ao app onde está o servidor. Vazio: o mesmo endereço do site. No APK, o endereço `https://` do servidor hospedado.
 - A chave da IA vem de `../secret.env` (`OPENROUTER_API_KEY`, `AI_MODEL`). Sem chave, `npm run start:sem-ia`: o resumo sai de um texto-modelo.
 - `HOST` e `PORT` mudam o endereço. `DCRS_ATIVO=1` liga a leitura da rede da Defesa Civil RS (só com autorização deles).
 - Testes do servidor: `npm test`.
@@ -66,6 +69,40 @@ Os eventos ficam em `public/dados/historico_alagamentos.json`, editado à mão. 
 - `fontes`: pelo menos uma, com `nome` e `url` (só `https://`).
 
 Só entram alagamentos que aconteceram, com data e lugar escritos numa fonte pública; alertas e previsões ficam de fora. Depois de editar, rode `npm test`: o teste recusa bairro inexistente, data errada e evento sem fonte. A base é incompleta (notícias e registros públicos), e o app diz isso na tela.
+
+## Publicar na Cloudflare
+
+O servidor roda de graça num Worker da Cloudflare (pasta `cloudflare/`), sempre ligado, em `https://elo-pelotas.<sua-conta>.workers.dev`. As rotas são as mesmas do servidor Node (`server/api.js`); os arquivos do app (`public/`) saem direto da Cloudflare; alertas, abrigos, nível, cache das fontes e resumos à espera ficam num banco D1. A cada 10 minutos uma tarefa agendada lê FURG e INMET.
+
+Primeira vez (dentro de `elo/cloudflare`):
+
+```
+npm install
+npx wrangler login                 # abre o navegador para entrar na conta Cloudflare
+npm run criar-banco                # copie o database_id que aparecer para wrangler.jsonc
+npx wrangler secret put GESTOR_PIN # digite o PIN do gestor (12+ caracteres); ele fica só na Cloudflare
+npx wrangler secret put OPENROUTER_API_KEY   # opcional, para o resumo por IA
+npm run deploy
+```
+
+Depois, a cada mudança: `npm run deploy` (gere as páginas antes, se mexeu no protótipo). Para testar no computador com o motor da Cloudflare: `npm run dev` (PIN de teste em `.dev.vars`, que não vai para o git).
+
+O app instalado (APK) usa esse endereço: em `apk/`, `ELO_API=https://elo-pelotas.<sua-conta>.workers.dev npm run apk`.
+
+Segurança na Cloudflare:
+- Sem `GESTOR_PIN`, ou com PIN de menos de 8 caracteres, o Worker não grava nada. Use 12 ou mais, misturando letras e números.
+- Gravações e tentativas de PIN: no máximo 20 por minuto por endereço (IPv6 conta pelo /64), contadas pela própria Cloudflare (`ratelimits` em `wrangler.jsonc`).
+- `TRUST_PROXY_HOPS` não vale aqui: o endereço vem do `cf-connecting-ip`, posto pela Cloudflare.
+- `public/_headers` põe cabeçalhos de segurança nas páginas (política de conteúdo, sem exibição dentro de outros sites).
+
+Limites do plano grátis: 100 mil chamadas de API por dia e 100 mil gravações no D1 por dia (sobra para a demo).
+
+## App instalado (PWA e APK)
+
+- PWA: `public/manifest.webmanifest`, os ícones em `public/icones/` e o convite para instalar (`js/instalar.js`: passo a passo no iPhone, botão "Instalar" no Android). O app instalado abre direto no cidadão; no site, a escolha de perfil continua.
+- APK (Android, com Capacitor, pasta `apk/`): `npm install` e depois `ELO_API=https://<endereço do servidor> npm run apk` (no PowerShell: `$env:ELO_API='https://...'; npm run apk`). O `preparar.mjs` copia `public/` inteiro para dentro do APK, sem o `sw.js`, e grava `js/config.js` com o endereço do servidor e `window.ELO_APK = true`. Gere as páginas antes, se mexeu no protótipo.
+- O APK conversa com o servidor hospedado: publique o servidor de novo (`npm run deploy` em `cloudflare/`) antes de gerar o APK, para os dois estarem na mesma versão.
+- Os ícones do Android em `apk/android/app/src/main/res/` ainda são os padrão do Capacitor; dá para gerá-los a partir de `public/icones/icone-512.png`.
 
 ## Análise de impacto do alerta (IA)
 
