@@ -2,15 +2,34 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "elo",
+      "name": "sos-pelotas",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["--env-file=secret.env", "elo/server/server.js"],
+      "runtimeArgs": [
+        "sos-pelotas/server/server.js"
+      ],
       "port": 8787
     },
     {
-      "name": "elo-estatico",
-      "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8790", "--bind", "127.0.0.1", "--directory", "elo/public"],
+      "name": "sos-pelotas-ia",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "--env-file=secret.env",
+        "sos-pelotas/server/server.js"
+      ],
+      "port": 8787
+    },
+    {
+      "name": "sos-pelotas-estatico",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8790",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "sos-pelotas/public"
+      ],
       "port": 8790
     }
   ]
