@@ -3,6 +3,9 @@
 Abre o espelho do celular Android (scrcpy) por cima dos slides, dentro da moldura de celular
 do slide da demo (no centro da tela).
 
+Com -AltTab, o espelho abre como janela comum, na mesma posição: fica atrás da apresentação
+em tela cheia e o Alt+Tab alterna entre os slides e o celular.
+
 .EXAMPLE
 .\espelhar.ps1                              # dentro da moldura do slide
 .\espelhar.ps1 -TamanhoPct 96               # um pouco menor que a tela da moldura
@@ -10,6 +13,7 @@ do slide da demo (no centro da tela).
 .\espelhar.ps1 -ComBorda                    # janela com borda, para conferir a posição
 .\espelhar.ps1 -X 745 -Y 75 -Altura 930     # posição fixa, em pixels (a moldura em 1920 x 1080)
 .\espelhar.ps1 -NaDireita                   # sem a moldura: no lado direito da tela
+.\espelhar.ps1 -AltTab                      # janela comum: o Alt+Tab alterna slides e celular
 #>
 param(
     [int]$TamanhoPct = 100,    # tamanho em relação à tela da moldura (100 = encaixa)
@@ -22,6 +26,7 @@ param(
     [int]$Y = -1,
     [int]$Largura = 0,
     [int]$Altura = 0,
+    [switch]$AltTab,           # não fica sempre por cima: o Alt+Tab alterna slides e celular
     [switch]$ComBorda,         # janela com borda (para ajustar); sem isso, sem borda
     [string]$Serial,           # só se houver mais de um celular conectado
     [switch]$Oculto            # usado pelo atalho de teclado: erros em caixa de mensagem
@@ -64,7 +69,9 @@ try {
     if (-not $adb) { throw 'O adb não foi encontrado junto do scrcpy. Rode instalar.bat de novo.' }
 
     if (Get-Process -Name 'scrcpy' -ErrorAction SilentlyContinue) {
-        if (-not $Oculto) { Write-Host 'O espelho já está aberto.' }
+        if (-not $Oculto) {
+            Write-Host 'O espelho já está aberto. Para trocar de modo, feche antes (fechar-espelho.bat ou Ctrl+Alt+F).'
+        }
         exit 0
     }
 
@@ -82,19 +89,28 @@ try {
         "--window-y=$($geo.Y)",
         "--window-width=$($geo.Largura)",
         "--window-height=$($geo.Altura)",
-        '--always-on-top',        # fica por cima da apresentação em tela cheia
         '--show-touches',         # mostra no telão onde o dedo toca o celular
         '--stay-awake',           # a tela do celular não apaga enquanto está no cabo
         '--no-audio',             # som do celular não sai no notebook
         '--disable-screensaver'   # a proteção de tela do notebook não liga
     )
+    # Sempre por cima: aparece sobre a apresentação em tela cheia e só some ao fechar.
+    # Com -AltTab é uma janela comum: fica atrás dos slides até ser chamada com Alt+Tab.
+    if (-not $AltTab) { $argumentos += '--always-on-top' }
     if (-not $ComBorda) { $argumentos += '--window-borderless' }
 
     if (-not $Oculto) {
         Write-Host "Celular $serial | janela em x=$($geo.X) y=$($geo.Y), $($geo.Largura)x$($geo.Altura) px"
     }
     Start-Espelho $scrcpy $adb $argumentos
-    if (-not $Oculto) { Write-Host 'Espelho aberto. Para fechar: fechar-espelho.bat ou Ctrl+Alt+F.' }
+    if (-not $Oculto) {
+        if ($AltTab) {
+            Write-Host 'Espelho aberto em modo Alt+Tab: ele não fica por cima dos slides.'
+            Write-Host 'Inicie a apresentação. Alt+Tab traz o celular; Alt+Tab de novo volta para os slides.'
+        } else {
+            Write-Host 'Espelho aberto. Para fechar: fechar-espelho.bat ou Ctrl+Alt+F.'
+        }
+    }
     exit 0
 }
 catch {

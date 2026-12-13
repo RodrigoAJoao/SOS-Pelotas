@@ -4,6 +4,8 @@ O [scrcpy](https://github.com/Genymobile/scrcpy) mostra a tela do celular numa j
 
 A janela abre dentro da moldura de celular do slide 6, no centro da tela, por cima da apresentação em tela cheia. Abre e fecha com atalhos de teclado.
 
+Há também um modo em que o espelho fica aberto atrás dos slides e aparece com **Alt+Tab** (seção 5).
+
 ## O que tem nesta pasta
 
 | Arquivo | Para quê |
@@ -11,6 +13,7 @@ A janela abre dentro da moldura de celular do slide 6, no centro da tela, por ci
 | `instalar.bat` | Uma vez, com internet: instala o scrcpy (com o adb junto) e cria os atalhos de teclado |
 | `abrir-espelho.bat` | Abre o espelho (o mesmo que **Ctrl+Alt+E**) |
 | `fechar-espelho.bat` | Fecha o espelho (o mesmo que **Ctrl+Alt+F**) |
+| `abrir-espelho-alt-tab.bat` | Abre o espelho como janela comum, para alternar com **Alt+Tab** (seção 5) |
 | `servidor-pelo-cabo-ligar.bat` / `-desligar.bat` | Plano B se o Wi-Fi do evento falhar (ver abaixo) |
 | `*.ps1` | Os scripts que os `.bat` chamam |
 
@@ -70,6 +73,28 @@ O espelho fica por cima de qualquer janela, no centro da tela. Para mostrar o pa
 
 Publiquem o alerta antes do modo avião: depois dele, o celular não recebe nada novo, e é isso que a demo prova.
 
+## 5. Alternativa: alternar com Alt+Tab
+
+Em vez de abrir e fechar o espelho no meio do pitch, dá para deixá-lo aberto atrás dos slides e trazê-lo com **Alt+Tab**. O celular aparece na hora, sem a espera de 2 ou 3 segundos, e ao voltar o foco já está nos slides.
+
+Este modo não foi testado com o PowerPoint em tela cheia. Ensaiem no projetor antes de escolher entre ele e os atalhos da seção 4.
+
+1. Feche o espelho, se estiver aberto (Ctrl+Alt+F), e feche as janelas que não vão ser usadas.
+2. Dê dois cliques em `abrir-espelho-alt-tab.bat`. O celular abre na posição da moldura, como janela comum. Os ajustes de posição da seção 3 valem aqui também, por exemplo `abrir-espelho-alt-tab.bat -DeslocaX 4`.
+3. Inicie a apresentação em tela cheia (F5). Ela cobre o celular.
+4. **Acerte a ordem do Alt+Tab, uma vez:** segure Alt e aperte Tab até a janela "SOS Pelotas" ficar selecionada, e solte. O celular aparece dentro da moldura. Aperte Alt+Tab de novo para voltar aos slides.
+5. **No slide 6:** Alt+Tab traz o celular. **No fim da demo:** Alt+Tab volta para os slides.
+
+Cuidados:
+- **Depois do passo 4, não abram outra janela.** O Alt+Tab troca para a última janela usada; se for outra, é ela que aparece no telão.
+- **Não cliquem no slide durante a demo.** O clique traz o PowerPoint para a frente, esconde o celular e avança o slide. Mexam só no celular.
+- **Painel do gestor no navegador:** com três janelas, segurem Alt e apertem Tab até a janela certa, olhando as miniaturas.
+- **Miniaturas no telão:** enquanto o Alt está apertado, o Windows mostra as miniaturas das janelas abertas. Apertem e soltem rápido.
+- **Barra de tarefas:** se ela aparecer no telão enquanto o celular está na frente, ative Configurações > Personalização > Barra de tarefas > Comportamentos da barra de tarefas > Ocultar automaticamente a barra de tarefas.
+- **Se o Alt+Tab trouxer a janela errada no palco:** Ctrl+Alt+F e depois Ctrl+Alt+E abrem o celular por cima dos slides, como na seção 4.
+
+Para voltar ao modo normal, feche o espelho (Ctrl+Alt+F) e abra com Ctrl+Alt+E.
+
 ## Plano B: sem Wi-Fi no evento
 
 Tudo pelo cabo, sem internet nenhuma:
@@ -91,6 +116,7 @@ Limites do plano B:
 - [ ] Não Perturbe ligado e rotação travada
 - [ ] Projetor em **Duplicar**
 - [ ] Ctrl+Alt+E e Ctrl+Alt+F testados com o PowerPoint em tela cheia
+- [ ] Se for usar o modo Alt+Tab: espelho aberto, ordem acertada (seção 5, passo 4) e nenhuma outra janela aberta
 - [ ] Modo avião testado com o espelho aberto
 - [ ] Vídeo de reserva pronto
 
@@ -101,7 +127,9 @@ Limites do plano B:
 | "Nenhum celular encontrado" | Use um cabo de dados (alguns só carregam), troque a porta USB e desbloqueie o celular. No Windows, alguns celulares precisam do driver USB do fabricante (Samsung: "Samsung Android USB Driver") |
 | "O celular ainda não autorizou este computador" | Desbloqueie e toque em Permitir. Se a pergunta não aparecer: Opções do desenvolvedor > Revogar autorizações de depuração USB, e ligue o cabo de novo |
 | Erro com `INJECT_EVENTS` (Xiaomi) | Passo 3 da preparação do celular |
-| O espelho ficou atrás do PowerPoint | Ctrl+Alt+F e Ctrl+Alt+E de novo, com a apresentação já em tela cheia |
+| O espelho ficou atrás do PowerPoint | Ctrl+Alt+F e Ctrl+Alt+E de novo, com a apresentação já em tela cheia. No modo Alt+Tab ele fica atrás de propósito: Alt+Tab traz |
+| No modo Alt+Tab, aparece outra janela | Segure Alt e aperte Tab até "SOS Pelotas". Para não depender da ordem: Ctrl+Alt+F e Ctrl+Alt+E |
+| No modo Alt+Tab, o celular some | Alguém clicou no slide ou em outra janela: Alt+Tab traz de volta |
 | O celular fica fora da moldura | Confira Win+P > Duplicar e se o slide 6 está em tela cheia. O script mede a tela em pixels reais, então a escala do Windows (125% ou 150%) não muda a posição. Se ainda ficar fora, ajuste com `-DeslocaX`, `-DeslocaY` e `-TamanhoPct`, ou fixe com `-X`, `-Y` e `-Altura` |
 | O atalho não responde | Rode `instalar.bat` de novo (a pasta pode ter mudado) ou use `abrir-espelho.bat` |
 | O passador de slides mexe no celular | O foco ficou no espelho: clique uma vez no slide |
